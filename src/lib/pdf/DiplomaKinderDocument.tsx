@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { Document, Page, View, Text, Image, Svg, Path } from "@react-pdf/renderer";
-import { MONTHS, PAPER_SIZE, type LicenseCommonProps, type LicenseStudent } from "./LicenciaBasicaDocument";
+import { CREST_RATIO, getCrestDataUri, MONTHS, PAPER_SIZE, type LicenseCommonProps, type LicenseStudent } from "./LicenciaBasicaDocument";
 
 /**
  * Diploma de Egreso de Educación Parvularia (Kínder), según el diseño entregado
@@ -16,22 +14,12 @@ const GOLD = "#c4981f";
 const MARGIN = 20;
 /** Marco exterior del diseño original: posición y tamaño. */
 const FRAME = { x: 12, y: 12, width: 1512, height: 1000 };
-const CREST_RATIO = 900 / 638;
 
 const BODY_LINES = [
   { y: 710, text: "por haber culminado con esfuerzo, alegría y entusiasmo el nivel de Transición 2 (Kínder)," },
   { y: 751, text: "demostrando curiosidad, buenos sentimientos y deseos de aprender." },
   { y: 793, text: "Felicitaciones por este gran paso hacia la Educación Básica." },
 ];
-
-function getCrestDataUri(): string | null {
-  try {
-    const path = join(process.cwd(), "public", "images", "escudo-chile-diploma.png");
-    return `data:image/png;base64,${readFileSync(path).toString("base64")}`;
-  } catch {
-    return null;
-  }
-}
 
 /** La hoja de un niño(a) -- la misma para la impresión individual y la de todo el curso. */
 export function DiplomaKinderPage({

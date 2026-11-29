@@ -49,13 +49,16 @@ export const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "j
 /** Margen de la hoja hasta la orla (las impresoras no llegan al borde) y ancho de la orla. */
 const MARGIN = 24;
 const BAND = 28;
-const CREST_WIDTH = 132;
-const CREST_HEIGHT = 99;
+/** Proporción (ancho / alto) del archivo del escudo. */
+export const CREST_RATIO = 900 / 638;
+const CREST_WIDTH = 138;
+const CREST_HEIGHT = CREST_WIDTH / CREST_RATIO;
 const TOP_GAP = CREST_WIDTH + 34;
 
-function getCrestDataUri(): string | null {
+/** Escudo de Chile, el mismo en todas las licencias y diplomas. */
+export function getCrestDataUri(): string | null {
   try {
-    const path = join(process.cwd(), "public", "images", "escudo-chile.png");
+    const path = join(process.cwd(), "public", "images", "escudo-chile-diploma.png");
     return `data:image/png;base64,${readFileSync(path).toString("base64")}`;
   } catch {
     return null;
