@@ -14,6 +14,7 @@ import { InformesFilterBar } from "@/features/reports/InformesFilterBar";
 import { listParvulariaCourses } from "@/services/parvularia";
 import { listPersonalityCourses } from "@/services/personality";
 import { currentSemester } from "@/config/personality";
+import { listEarlyCourses } from "@/services/early-personality";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -48,9 +49,21 @@ async function getEnsenanzaBasicaCourses(academicYearId: string): Promise<Course
     .map((c) => ({ id: c.id, label: `${c.level} ${c.letter}`.trim(), matricula: matriculaByCourse.get(c.id) ?? 0 }));
 }
 
-function CourseCardGrid({ tipo, courses, extraParams }: { tipo: string; courses: CourseCard[]; extraParams: string }) {
+function CourseCardGrid({
+  tipo,
+  courses,
+  extraParams,
+  emptyTitle = "Sin cursos de Enseñanza Básica",
+  emptyDescription = "Este informe aplica solo a 1° a 8° Básico.",
+}: {
+  tipo: string;
+  courses: CourseCard[];
+  extraParams: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+}) {
   if (courses.length === 0) {
-    return <EmptyState icon={Users} title="Sin cursos de Enseñanza Básica" description="Este informe aplica solo a 1° a 8° Básico." />;
+    return <EmptyState icon={Users} title={emptyTitle} description={emptyDescription} />;
   }
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -95,6 +108,7 @@ export default async function InformesPage({
 
   const courses = selectedYearId && canBasica && nivel === "basica" ? await getEnsenanzaBasicaCourses(selectedYearId) : [];
   const semester = currentSemester();
+  const earlyCourses = selectedYearId && nivel === "prebasica" ? await listEarlyCourses(selectedYearId) : [];
 
   return (
     <div>
@@ -131,45 +145,74 @@ export default async function InformesPage({
           <EmptyState icon={FileBarChart} title="Sin años académicos registrados" />
         </div>
       ) : nivel === "prebasica" ? (
-        <div className="mt-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <Baby className="h-5 w-5 text-brand-700" /> Informe Pedagógico de Educación Parvularia
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Evaluación conceptual (L, ML, PL, N/O) por indicador y semestre, para Prekínder y Kínder.
-              </p>
-            </div>
-            {canAdminParvularia && (
-              <LinkButton href="/plataforma/informes/parvularia/indicadores" variant="secondary" size="sm">
-                <ListChecks className="h-4 w-4" /> Administrar indicadores
-              </LinkButton>
-            )}
-          </div>
-          <div className="mt-4">
-            {parvulariaCourses.length === 0 ? (
-              <EmptyState
-                icon={Baby}
-                title="Sin cursos de Prekínder o Kínder"
-                description={canBasica ? "No hay cursos de Educación Parvularia activos este año." : "No tienes cursos de Prekínder o Kínder asignados este año."}
-              />
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {parvulariaCourses.map((c) => (
-                  <Link key={c.id} href={`/plataforma/informes/parvularia/${c.id}?year=${selectedYearId}`}>
-                    <Card className="h-full transition-shadow hover:shadow-md">
-                      <CardBody className="flex flex-col items-center gap-1 py-4 text-center">
-                        <span className="text-sm font-semibold text-slate-900">{c.label}</span>
-                        <span className="text-xs text-slate-500">{c.matricula} niño{c.matricula === 1 ? "" : "s"}(as)</span>
-                        <span className="mt-1 text-[11px] font-medium text-brand-700">Ver curso</span>
-                      </CardBody>
-                    </Card>
-                  </Link>
-                ))}
+        <div className="mt-8 space-y-10">
+          <section>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <Baby className="h-5 w-5 text-brand-700" /> Informe Pedagógico de Educación Parvularia
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Evaluación conceptual (L, ML, PL, N/O) por indicador y semestre, para Prekínder y Kínder.
+                </p>
               </div>
-            )}
-          </div>
+              {canAdminParvularia && (
+                <LinkButton href="/plataforma/informes/parvularia/indicadores" variant="secondary" size="sm">
+                  <ListChecks className="h-4 w-4" /> Administrar indicadores
+                </LinkButton>
+              )}
+            </div>
+            <div className="mt-4">
+              {parvulariaCourses.length === 0 ? (
+                <EmptyState
+                  icon={Baby}
+                  title="Sin cursos de Prekínder o Kínder"
+                  description={canBasica ? "No hay cursos de Educación Parvularia activos este año." : "No tienes cursos de Prekínder o Kínder asignados este año."}
+                />
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {parvulariaCourses.map((c) => (
+                    <Link key={c.id} href={`/plataforma/informes/parvularia/${c.id}?year=${selectedYearId}`}>
+                      <Card className="h-full transition-shadow hover:shadow-md">
+                        <CardBody className="flex flex-col items-center gap-1 py-4 text-center">
+                          <span className="text-sm font-semibold text-slate-900">{c.label}</span>
+                          <span className="text-xs text-slate-500">{c.matricula} niño{c.matricula === 1 ? "" : "s"}(as)</span>
+                          <span className="mt-1 text-[11px] font-medium text-brand-700">Ver curso</span>
+                        </CardBody>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+                  <HeartHandshake className="h-5 w-5 text-brand-700" /> Informe de Personalidad
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Prekínder y Kínder: indicadores (L, ML, NL, NO), observaciones y síntesis para la familia, por semestre o anual.
+                </p>
+              </div>
+              {canAdminParvularia && (
+                <LinkButton href="/plataforma/informes/personalidad-parvularia/indicadores" variant="secondary" size="sm">
+                  <ListChecks className="h-4 w-4" /> Editar indicadores
+                </LinkButton>
+              )}
+            </div>
+            <div className="mt-4">
+              <CourseCardGrid
+                tipo="personalidad-parvularia"
+                courses={earlyCourses}
+                extraParams={`year=${selectedYearId}&periodo=sem${semester}`}
+                emptyTitle="Sin cursos de Prekínder o Kínder"
+                emptyDescription="Lo registra la educadora a cargo (profesora jefe) del curso, UTP o Dirección."
+              />
+            </div>
+          </section>
         </div>
       ) : (
         <div className="mt-8 space-y-10">

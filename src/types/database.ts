@@ -581,6 +581,54 @@ export type PersonalityReportRow = {
   updated_at: string;
 };
 
+/** Informe de Personalidad de Prekínder y Kínder (supabase/migrations/0061_early_personality_reports.sql). */
+export type EarlyPersonalityValue = "L" | "ML" | "NL" | "NO";
+export type EarlyPersonalityLevel = "Ambos" | ParvulariaLevel;
+export type EarlyPersonalityPeriod = "sem1" | "sem2" | "anual";
+
+export type EarlyPersonalityGroupRow = {
+  id: string;
+  section: string;
+  title: string;
+  has_observations: boolean;
+  sort_order: number;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EarlyPersonalityIndicatorRow = {
+  id: string;
+  group_id: string;
+  level: EarlyPersonalityLevel;
+  text: string;
+  sort_order: number;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EarlyPersonalityReportRow = {
+  id: string;
+  student_id: string;
+  academic_year_id: string;
+  period: EarlyPersonalityPeriod;
+  /** { id del indicador: valor } */
+  ratings: Record<string, EarlyPersonalityValue>;
+  /** { id del grupo: observación } */
+  group_observations: Record<string, string>;
+  description: string | null;
+  strengths: string | null;
+  support_areas: string | null;
+  family_suggestions: string | null;
+  family_agreements: string | null;
+  report_date: string | null;
+  delivery_date: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 /** Pre-matrícula en línea (supabase/migrations/0059_matricula_prematricula.sql). */
 export type PrematriculaStatus = "pendiente" | "revisada" | "aceptada" | "rechazada" | "matriculada";
 
@@ -1626,6 +1674,9 @@ export interface Database {
       parvularia_evaluations: CrudTable<ParvulariaEvaluationRow>;
       parvularia_report_notes: CrudTable<ParvulariaReportNoteRow>;
       personality_reports: CrudTable<PersonalityReportRow>;
+      early_personality_groups: CrudTable<EarlyPersonalityGroupRow>;
+      early_personality_indicators: CrudTable<EarlyPersonalityIndicatorRow>;
+      early_personality_reports: CrudTable<EarlyPersonalityReportRow>;
       events: CrudTable<EventRow>;
       contact_messages: CrudTable<ContactMessageRow>;
       testimonials: CrudTable<TestimonialRow>;
