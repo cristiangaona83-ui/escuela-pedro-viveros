@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { LicenciaBasicaDocument } from "@/lib/pdf/LicenciaBasicaDocument";
+import { DiplomaKinderDocument } from "@/lib/pdf/DiplomaKinderDocument";
+import { parvulariaLevelOf } from "@/config/parvularia";
 import { getDirectorSignature } from "@/lib/pdf/director-signature";
 import { isOctavoBasico } from "@/lib/pdf/academic-certificate-wording";
 import { getCourseSubjectAverages } from "@/services/report-data";
@@ -15,8 +17,9 @@ export const runtime = "nodejs";
 const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
 
 /**
- * Licencia de Enseñanza Básica de los estudiantes elegidos de un 8° Básico, una
- * hoja por estudiante:
+ * Licencias de los estudiantes elegidos de un curso, una hoja por estudiante:
+ * Licencia de Enseñanza Básica (8° Básico) o Diploma de Egreso (Kínder), según
+ * el curso:
  * GET ?course_id=...&year=<academic_year_id>&date=YYYY-MM-DD&paper=carta|oficio[&firma=1][&descargar=1]&student_id=...&student_id=...
  * Con descargar=1 el PDF se guarda como archivo; sin él se abre en el navegador (para imprimir).
  */
@@ -45,8 +48,9 @@ export async function GET(request: Request) {
     supabase.from("courses").select("level, letter").eq("id", courseId).eq("academic_year_id", yearId).maybeSingle(),
   ]);
   if (!year || !course) return NextResponse.json({ error: "Curso o año no encontrado" }, { status: 404 });
-  if (!isOctavoBasico(course.level)) {
-    return NextResponse.json({ error: "La Licencia de Enseñanza Básica aplica solo a 8° Básico" }, { status: 400 });
+  const isKinder = parvulariaLevelOf(course.level) === "Kínder";
+  if (!isKinder && !isOctavoBasico(course.level)) {
+    return NextResponse.json({ error: "Las licencias se emiten solo para 8° Básico y Kínder" }, { status: 400 });
   }
 
   // Solo estudiantes con matrícula activa en ese curso y año, aunque la URL pida otros.
@@ -60,8 +64,9 @@ export async function GET(request: Request) {
     searchParams.get("firma") === "1" ? getDirectorSignature() : Promise.resolve(null),
   ]);
 
+  const buildDocument = isKinder ? DiplomaKinderDocument : LicenciaBasicaDocument;
   const buffer = await renderToBuffer(
-    LicenciaBasicaDocument({
+    buildDocument({
       students: reports.map((r) => ({ studentName: r.studentName, studentRun: r.studentRun })),
       school: {
         name: profile.name,
@@ -80,7 +85,7 @@ export async function GET(request: Request) {
   );
 
   const { error: auditError } = await supabase.rpc("log_audit", {
-    p_action: "emitir_licencia_basica",
+    p_action: isKinder ? "emitir_diploma_kinder" : "emitir_licencia_basica",
     p_module: "informes",
     p_entity: "courses",
     p_entity_id: courseId,
@@ -97,7 +102,7 @@ export async function GET(request: Request) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `${searchParams.get("descargar") === "1" ? "attachment" : "inline"}; filename="licencia-basica-${year.year}-${slugify(`${course.level} ${course.letter}`)}-${suffix}.pdf"`,
+      "Content-Disposition": `${searchParams.get("descargar") === "1" ? "attachment" : "inline"}; filename="${isKinder ? "diploma" : "licencia-basica"}-${year.year}-${slugify(`${course.level} ${course.letter}`)}-${suffix}.pdf"`,
       "Cache-Control": "no-store",
     },
   });

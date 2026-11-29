@@ -24,12 +24,17 @@ export function LicenciaForm({
   academicYearId,
   defaultDate,
   students,
+  kind = "basica",
 }: {
   courseId: string;
   academicYearId: string;
   defaultDate: string;
   students: LicenseCandidate[];
+  /** "kinder": diploma conmemorativo, sin calificaciones. */
+  kind?: "basica" | "kinder";
 }) {
+  const graded = kind === "basica";
+  const noun = graded ? "licencia" : "diploma";
   const approvedIds = students.filter((s) => s.approved).map((s) => s.id);
   const [selected, setSelected] = useState<Set<string>>(() => new Set(approvedIds));
   const [date, setDate] = useState(defaultDate);
@@ -56,9 +61,9 @@ export function LicenciaForm({
 
   // En el orden de la nómina, para que las hojas salgan ordenadas.
   const chosen = students.filter((s) => selected.has(s.id));
-  const unapproved = chosen.filter((s) => !s.approved).length;
+  const unapproved = graded ? chosen.filter((s) => !s.approved).length : 0;
   const canPrint = chosen.length > 0 && Boolean(date);
-  const count = `${chosen.length} licencia${chosen.length === 1 ? "" : "s"}`;
+  const count = `${chosen.length} ${noun}${chosen.length === 1 ? "" : "s"}`;
   const chosenIds = chosen.map((s) => s.id);
 
   return (
@@ -66,7 +71,7 @@ export function LicenciaForm({
       <Card>
         <CardBody className="flex flex-wrap items-end gap-4">
           <div className="w-48">
-            <label htmlFor="license-date" className="mb-1 block text-xs font-medium text-slate-500">Fecha de la licencia</label>
+            <label htmlFor="license-date" className="mb-1 block text-xs font-medium text-slate-500">Fecha {graded ? "de la licencia" : "del diploma"}</label>
             <Input id="license-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
           <div className="w-48">
@@ -112,9 +117,11 @@ export function LicenciaForm({
             <Button type="button" variant="secondary" size="sm" onClick={() => setSelected(new Set(students.map((s) => s.id)))}>
               Marcar todos
             </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setSelected(new Set(approvedIds))}>
-              Solo con notas aprobadas ({approvedIds.length})
-            </Button>
+            {graded && (
+              <Button type="button" variant="secondary" size="sm" onClick={() => setSelected(new Set(approvedIds))}>
+                Solo con notas aprobadas ({approvedIds.length})
+              </Button>
+            )}
             <Button type="button" variant="secondary" size="sm" onClick={() => setSelected(new Set())}>
               Desmarcar
             </Button>
@@ -126,7 +133,7 @@ export function LicenciaForm({
                   <th className="w-10 py-2 pr-3"><span className="sr-only">Seleccionar</span></th>
                   <th className="py-2 pr-3">Estudiante</th>
                   <th className="py-2 pr-3">RUN</th>
-                  <th className="py-2 pr-3">Calificaciones</th>
+                  {graded && <th className="py-2 pr-3">Calificaciones</th>}
                   <th className="py-2 pr-3">Acciones</th>
                 </tr>
               </thead>
@@ -138,16 +145,18 @@ export function LicenciaForm({
                     </td>
                     <td className="py-2 pr-3 text-slate-800">{s.name}</td>
                     <td className="py-2 pr-3 text-slate-600">{formatRun(s.run)}</td>
-                    <td className="py-2 pr-3">
-                      {s.average === null ? (
-                        <Badge tone="neutral">Sin calificaciones</Badge>
-                      ) : (
-                        <Badge tone={s.approved ? "success" : "warning"}>
-                          Promedio {s.average.toFixed(1).replace(".", ",")}
-                          {s.failedSubjects > 0 && ` · ${s.failedSubjects} bajo 4,0`}
-                        </Badge>
-                      )}
-                    </td>
+                    {graded && (
+                      <td className="py-2 pr-3">
+                        {s.average === null ? (
+                          <Badge tone="neutral">Sin calificaciones</Badge>
+                        ) : (
+                          <Badge tone={s.approved ? "success" : "warning"}>
+                            Promedio {s.average.toFixed(1).replace(".", ",")}
+                            {s.failedSubjects > 0 && ` · ${s.failedSubjects} bajo 4,0`}
+                          </Badge>
+                        )}
+                      </td>
+                    )}
                     <td className="py-2 pr-3">
                       {date && (
                         <div className="flex flex-wrap gap-2">

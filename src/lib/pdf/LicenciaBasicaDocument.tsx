@@ -11,7 +11,7 @@ import { formatRun } from "@/lib/utils";
 export type LicensePaper = "carta" | "oficio";
 
 /** Tamaños en puntos, apaisados. Oficio = 216 x 330 mm. */
-const PAPER_SIZE: Record<LicensePaper, [number, number]> = {
+export const PAPER_SIZE: Record<LicensePaper, [number, number]> = {
   carta: [792, 612],
   oficio: [935.43, 612.28],
 };
@@ -44,7 +44,7 @@ export interface LicenseCommonProps {
 
 const BLUE = "#1795c9";
 const INK = "#111111";
-const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+export const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /** Margen de la hoja hasta la orla (las impresoras no llegan al borde) y ancho de la orla. */
 const MARGIN = 24;
