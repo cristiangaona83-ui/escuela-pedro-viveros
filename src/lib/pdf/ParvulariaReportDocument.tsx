@@ -13,8 +13,8 @@ const BORDER = "#dce8e2";
 
 const SIGNATURE_AREA_HEIGHT = 74;
 const SIGNATURE_BLOCK_WIDTH = 160;
-// La firma (120) + timbre (60) + separación de DirectorSignatureImage miden 186: el bloque del Director debe ser más ancho.
-const DIRECTOR_BLOCK_WIDTH = 200;
+// La firma (138) + timbre (58) + separación de DirectorSignatureImage miden 200: el bloque del Director debe ser más ancho.
+const DIRECTOR_BLOCK_WIDTH = 204;
 const SIGNATURE_LINE_WIDTH = 150;
 
 export interface ParvulariaReportContext {
@@ -140,6 +140,7 @@ export function ParvulariaReportPage({ report, context }: { report: ParvulariaRe
               directorSignatureDataUri={context.directorSignatureDataUri}
               stampDataUri={context.stampDataUri}
               lineStyle={{ marginTop: 0, width: SIGNATURE_LINE_WIDTH }}
+              maxHeight={SIGNATURE_AREA_HEIGHT - 6}
             />
           </View>
           <Text style={pdfStyles.signatureName}>{context.directorName}</Text>

@@ -4,6 +4,7 @@ import { getLogoDataUri } from "./DocumentHeader";
 import { SITE } from "@/config/site";
 import { formatDate } from "@/lib/utils";
 import { gradeToWords } from "./academic-certificate-wording";
+import { fitSignature } from "./signature-image";
 import type { InstitutionalProfile } from "@/services/school-config";
 
 export interface SubjectAverageRow {
@@ -39,13 +40,15 @@ export interface LinkedSubjectRow {
 /** Alto de la zona reservada para la firma del Director sobre "Director" -- ver comentario en CertificateSignatureFooter. */
 const SIGNATURE_MARK_HEIGHT = 100;
 
-/** Ancho de la firma del Director cuando va sola vs. cuando va acompañada del timbre (se angosta un poco para que la fila quepa dentro de signatureBlock sin salirse). */
-const DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP = 120;
-const STAMP_SIZE = 60;
-const SIGNATURE_ROW_GAP = 6;
+/** Espacio máximo de la firma del Director cuando va sola vs. cuando va acompañada del timbre (se angosta para que la fila quepa en signatureBlock). */
+const DIRECTOR_SIGNATURE_WIDTH_ALONE = 190;
+const DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP = 138;
+const DIRECTOR_SIGNATURE_MAX_HEIGHT = 82;
+const STAMP_SIZE = 58;
+const SIGNATURE_ROW_GAP = 4;
 
 /** Ancho de la línea bajo la firma en cada variante -- ancho fijo (no "100%") a propósito, ver comentario de más abajo. */
-const NO_STAMP_LINE_WIDTH = pdfStyles.directorSignatureImage.width as number;
+const NO_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_ALONE;
 const WITH_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP + SIGNATURE_ROW_GAP + STAMP_SIZE;
 
 /**
@@ -80,9 +83,12 @@ export function DirectorSignatureImage({
   directorSignatureDataUri,
   stampDataUri,
   lineStyle,
+  maxHeight = DIRECTOR_SIGNATURE_MAX_HEIGHT,
 }: {
   directorSignatureDataUri?: string | null;
   stampDataUri?: string | null;
+  /** Alto máximo de la firma, para documentos con menos espacio. */
+  maxHeight?: number;
   /** Override puntual de la línea -- CertificateSignatureFooter pasa marginTop:0 y width:pdfStyles.signatureBlock.width. */
   lineStyle?: { marginTop?: number; width?: number };
 }) {
@@ -93,7 +99,7 @@ export function DirectorSignatureImage({
     return (
       <View style={{ alignItems: "center" }}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-        <Image src={directorSignatureDataUri} style={pdfStyles.directorSignatureImage} />
+        <Image src={directorSignatureDataUri} style={{ ...fitSignature(directorSignatureDataUri, DIRECTOR_SIGNATURE_WIDTH_ALONE, maxHeight), objectFit: "contain" }} />
         <View style={{ ...pdfStyles.signatureLine, marginTop: 4, width: NO_STAMP_LINE_WIDTH, ...lineStyle }} />
       </View>
     );
@@ -102,7 +108,7 @@ export function DirectorSignatureImage({
     <View style={{ alignItems: "center" }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: SIGNATURE_ROW_GAP }}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-        <Image src={directorSignatureDataUri} style={{ width: DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP, alignSelf: "center" }} />
+        <Image src={directorSignatureDataUri} style={{ ...fitSignature(directorSignatureDataUri, DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP, maxHeight), objectFit: "contain" }} />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
         <Image src={stampDataUri} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain" }} />
       </View>
@@ -283,10 +289,8 @@ export function CertificateSignatureFooter({
       {/* alignItems "flex-start" (no el "flex-end" de pdfStyles.footerRow) + una zona reservada de la
           misma altura en ambos bloques antes del nombre: así "Profesor(a) Jefe" y "Director" quedan a
           la misma altura sin importar que el bloque del Director tenga una línea extra (nombre del
-          establecimiento) debajo. SIGNATURE_MARK_HEIGHT ~= alto de la firma sin timbre (la más alta de
-          las dos variantes) a pdfStyles.directorSignatureImage.width con la proporción real del
-          archivo (1672x941), más la línea que va debajo de la firma (ver DirectorSignatureImage), con
-          un pelo de margen. */}
+          establecimiento) debajo. SIGNATURE_MARK_HEIGHT cubre el alto máximo de la firma
+          (DIRECTOR_SIGNATURE_MAX_HEIGHT) más la línea que va debajo (ver DirectorSignatureImage). */}
       <View style={[pdfStyles.footerRow, { marginTop: 8, alignItems: "flex-start" }]}>
         <View style={pdfStyles.signatureBlock}>
           <View style={{ height: SIGNATURE_MARK_HEIGHT, width: "100%", justifyContent: "flex-end", alignItems: "center" }}>

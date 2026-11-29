@@ -1,5 +1,6 @@
 import { Document, Page, View, Text, Image, Svg, Path } from "@react-pdf/renderer";
 import { CREST_RATIO, getCrestDataUri, MONTHS, PAPER_SIZE, type LicenseCommonProps, type LicenseStudent } from "./LicenciaBasicaDocument";
+import { fitSignature } from "./signature-image";
 
 /**
  * Diploma de Egreso de Educación Parvularia (Kínder), según el diseño entregado
@@ -136,11 +137,11 @@ export function DiplomaKinderPage({
       ))}
 
       {signatureDataUri && (
-        <View style={{ position: "absolute", top: Y(884) - 70 * f, left: C(1230) - 170 * f, width: 340 * f, height: 70 * f, flexDirection: "row", justifyContent: "center", alignItems: "flex-end", columnGap: 8 * f }}>
+        <View style={{ position: "absolute", top: Y(894) - 86 * f, left: C(1230) - 190 * f, width: 380 * f, height: 86 * f, flexDirection: "row", justifyContent: "center", alignItems: "flex-end", columnGap: 8 * f }}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          <Image src={signatureDataUri} style={{ width: 170 * f, height: 70 * f, objectFit: "contain" }} />
+          <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, 265 * f, 86 * f), objectFit: "contain" }} />
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {stampDataUri && <Image src={stampDataUri} style={{ width: 70 * f, height: 70 * f, objectFit: "contain" }} />}
+          {stampDataUri && <Image src={stampDataUri} style={{ width: 82 * f, height: 82 * f, objectFit: "contain" }} />}
         </View>
       )}
 

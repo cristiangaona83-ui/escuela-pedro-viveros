@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Document, Page, View, Text, Image, Svg, Path } from "@react-pdf/renderer";
 import { formatRun } from "@/lib/utils";
+import { fitSignature } from "./signature-image";
 
 /**
  * Licencia de Enseñanza Básica (8° Básico), hoja completa lista para imprimir
@@ -260,7 +261,7 @@ export function LicenciaBasicaPage({
       <View style={{ position: "absolute", right: side, bottom: MARGIN + BAND + 52, width: 330 * k, alignItems: "center" }}>
         <View style={{ height: 62, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", columnGap: 8 }}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {signatureDataUri && <Image src={signatureDataUri} style={{ width: 120, height: 60, objectFit: "contain" }} />}
+          {signatureDataUri && <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, 185, 62), objectFit: "contain" }} />}
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
           {signatureDataUri && stampDataUri && <Image src={stampDataUri} style={{ width: 60, height: 60, objectFit: "contain" }} />}
         </View>

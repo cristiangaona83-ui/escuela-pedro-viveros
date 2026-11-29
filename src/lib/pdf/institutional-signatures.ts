@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { downloadAsDataUri } from "@/lib/supabase/storage-server";
+import { enhanceSignature } from "@/lib/pdf/signature-image";
 import { getInstitutionalStampConfig } from "@/services/school-config";
 import type { InstitutionalSignatureKind } from "@/types/database";
 
@@ -40,7 +41,9 @@ export async function getActiveSignatureDataUri(
     const { data: row, error: rowError } = await query.maybeSingle();
     if (rowError || !row) return null;
 
-    return await downloadAsDataUri(supabase, row.bucket, row.storage_path);
+    const dataUri = await downloadAsDataUri(supabase, row.bucket, row.storage_path);
+    // La firma del Director se limpia y recorta para que se vea más nítida y grande (el archivo no cambia).
+    return kind === "director" ? await enhanceSignature(dataUri) : dataUri;
   } catch (err) {
     console.error("[institutional-signatures] Error inesperado obteniendo la firma activa", { kind, err });
     return null;
