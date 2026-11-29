@@ -31,6 +31,11 @@ export function isEnsenanzaBasica(level: string): boolean {
   return basicaGrade(level) !== null;
 }
 
+/** true solo para "8° Básico": la Licencia de Enseñanza Básica se entrega a quienes lo egresan. */
+export function isOctavoBasico(level: string): boolean {
+  return basicaGrade(level) === 8;
+}
+
 /**
  * "5° Básico", "A" -> "Quinto Año A de Enseñanza Básica".
  * Sin letra (curso siguiente, todavía sin paralelo asignado) -> "Quinto Año de Enseñanza Básica".
