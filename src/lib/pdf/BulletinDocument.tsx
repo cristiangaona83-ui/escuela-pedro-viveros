@@ -7,7 +7,7 @@ import { SITE } from "@/config/site";
 import { isSafeColor, isSafeUrl, safeAlignment, safeFontSizePx, safeImageWidth, formatBulletinDate, type BulletinAlignment } from "@/lib/bulletin-content";
 import { findDirectorNameBlockIndex } from "@/lib/director-name";
 import type { DirectorSignature } from "@/lib/pdf/director-signature";
-import { fitSignature } from "./signature-image";
+import { fitSignature, SIGNATURE_STANDARD } from "./signature-image";
 
 const bulletinStyles = StyleSheet.create({
   weekLine: { fontSize: 10.5, textAlign: "center", marginTop: -14, marginBottom: 20, color: "#5c6b66" },
@@ -263,10 +263,7 @@ function renderBlocks(nodes: JSONContent[] | undefined, keyPrefix = "b", depth =
   });
 }
 
-const SIGNATURE_WIDTH_ALONE = 145;
-const SIGNATURE_WIDTH_WITH_STAMP = 132;
-const SIGNATURE_MAX_HEIGHT = 74;
-const STAMP_SIZE = 60;
+const STAMP_SIZE = SIGNATURE_STANDARD.stamp;
 
 /** react-pdf solo soporta PNG y JPEG -- una firma/timbre WEBP se omite en vez de romper el PDF. */
 function isPdfImageDataUri(value: string | null | undefined): value is string {
@@ -283,13 +280,10 @@ const FLEX_ALIGN: Record<BulletinAlignment, "flex-start" | "center" | "flex-end"
 function SignatureImages({ signature, align }: { signature: DirectorSignature; align: BulletinAlignment }) {
   const stamp = isPdfImageDataUri(signature.stampDataUri) ? signature.stampDataUri : null;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", columnGap: 6, alignSelf: FLEX_ALIGN[align], marginTop: 10, marginBottom: 2 }} wrap={false}>
+    <View style={{ flexDirection: "row", alignItems: "center", columnGap: SIGNATURE_STANDARD.gap, alignSelf: FLEX_ALIGN[align], marginTop: 10, marginBottom: 2 }} wrap={false}>
       <PdfImage
         src={signature.signatureDataUri}
-        style={{
-          ...fitSignature(signature.signatureDataUri, stamp ? SIGNATURE_WIDTH_WITH_STAMP : SIGNATURE_WIDTH_ALONE, SIGNATURE_MAX_HEIGHT),
-          objectFit: "contain",
-        }}
+        style={{ ...fitSignature(signature.signatureDataUri, SIGNATURE_STANDARD.maxWidth, SIGNATURE_STANDARD.maxHeight), objectFit: "contain" }}
       />
       {stamp && <PdfImage src={stamp} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain" }} />}
     </View>

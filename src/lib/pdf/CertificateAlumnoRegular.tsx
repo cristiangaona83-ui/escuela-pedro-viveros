@@ -1,7 +1,7 @@
 import { Document, Page, View, Text, Image } from "@react-pdf/renderer";
 import { pdfStyles } from "./styles";
 import { getLogoDataUri } from "./DocumentHeader";
-import { DirectorSignatureImage, DIRECTOR_BLOCK_WIDTH } from "./OfficialCertificateShared";
+import { DirectorSignatureImage } from "./OfficialCertificateShared";
 import { SITE } from "@/config/site";
 import { formatDate, formatRun } from "@/lib/utils";
 import type { InstitutionalProfile } from "@/services/school-config";
@@ -96,7 +96,7 @@ export function CertificateAlumnoRegular({
         <Text style={pdfStyles.paragraph}>San Antonio, {formatDate(issuedAt, { day: "numeric", month: "long", year: "numeric" })}.</Text>
 
         <View style={pdfStyles.footerRow}>
-          <View style={[pdfStyles.signatureBlock, { width: DIRECTOR_BLOCK_WIDTH }]}>
+          <View style={pdfStyles.signatureBlock}>
             <View style={{ marginTop: 4 }}>
               <DirectorSignatureImage
                 directorSignatureDataUri={showDirectorSignatureImage ? directorSignatureDataUri : null}

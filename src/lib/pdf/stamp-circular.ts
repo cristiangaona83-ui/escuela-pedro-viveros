@@ -5,14 +5,12 @@ import type { DirectorSignature } from "@/lib/pdf/director-signature";
 // El worker se importa de forma estática (no por ruta dinámica) para que
 // quede incluido en el despliegue: pdfjs lo busca en globalThis.pdfjsWorker.
 import "pdfjs-dist/legacy/build/pdf.worker.mjs";
+import { SIGNATURE_STANDARD } from "./signature-image";
 
 export type CircularStampMode = "above-name" | "appended-page";
 
-const SIGNATURE_WIDTH_ALONE = 145;
-const SIGNATURE_WIDTH_WITH_STAMP = 132;
-const STAMP_SIZE = 60;
-const IMAGE_GAP = 6;
-const MAX_IMAGE_HEIGHT = 74;
+const STAMP_SIZE = SIGNATURE_STANDARD.stamp;
+const IMAGE_GAP = SIGNATURE_STANDARD.gap;
 
 interface NameLine {
   pageIndex: number;
@@ -99,8 +97,7 @@ async function findDirectorNameLine(pdfBytes: Uint8Array, directorName: string):
 }
 
 function layoutImages(signature: PDFImage, stamp: PDFImage | null) {
-  const sigWidth = stamp ? SIGNATURE_WIDTH_WITH_STAMP : SIGNATURE_WIDTH_ALONE;
-  const sigScale = Math.min(sigWidth / signature.width, MAX_IMAGE_HEIGHT / signature.height);
+  const sigScale = Math.min(SIGNATURE_STANDARD.maxWidth / signature.width, SIGNATURE_STANDARD.maxHeight / signature.height);
   const sig = { width: signature.width * sigScale, height: signature.height * sigScale };
   const st = stamp ? { width: STAMP_SIZE, height: STAMP_SIZE } : null;
   const totalWidth = sig.width + (st ? IMAGE_GAP + st.width : 0);

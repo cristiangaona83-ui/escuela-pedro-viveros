@@ -22,10 +22,10 @@ function SignatureImages({ signature, align }: { signature: BulletinSignatureVie
   return (
     <div className={cn("mt-4 mb-1 flex items-center gap-2", JUSTIFY[align])}>
       {/* eslint-disable-next-line @next/next/no-img-element -- imagen pública pequeña de Storage; sin optimización necesaria */}
-      <img src={signature.signatureUrl} alt="Firma del Director" className={cn("h-auto max-h-24 min-w-0 object-contain", signature.stampUrl ? "w-36 sm:w-40" : "w-40 sm:w-44")} />
+      <img src={signature.signatureUrl} alt="Firma del Director" className="h-auto max-h-[4.75rem] w-auto max-w-[8.5rem] min-w-0 object-contain" />
       {signature.stampUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- ídem
-        <img src={signature.stampUrl} alt="Timbre institucional" className="h-16 w-16 object-contain" />
+        <img src={signature.stampUrl} alt="Timbre institucional" className="h-[4.5rem] w-[4.5rem] object-contain" />
       )}
     </div>
   );

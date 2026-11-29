@@ -1,6 +1,6 @@
 import { Document, Page, View, Text, Image, Svg, Path } from "@react-pdf/renderer";
 import { CREST_RATIO, getCrestDataUri, MONTHS, PAPER_SIZE, type LicenseCommonProps, type LicenseStudent } from "./LicenciaBasicaDocument";
-import { fitSignature } from "./signature-image";
+import { fitSignature, SIGNATURE_STANDARD } from "./signature-image";
 
 /**
  * Diploma de Egreso de Educación Parvularia (Kínder), según el diseño entregado
@@ -17,9 +17,9 @@ const MARGIN = 20;
 const FRAME = { x: 12, y: 12, width: 1512, height: 1000 };
 
 const BODY_LINES = [
-  { y: 710, text: "por haber culminado con esfuerzo, alegría y entusiasmo el nivel de Transición 2 (Kínder)," },
-  { y: 751, text: "demostrando curiosidad, buenos sentimientos y deseos de aprender." },
-  { y: 793, text: "Felicitaciones por este gran paso hacia la Educación Básica." },
+  { y: 698, text: "por haber culminado con esfuerzo, alegría y entusiasmo el nivel de Transición 2 (Kínder)," },
+  { y: 739, text: "demostrando curiosidad, buenos sentimientos y deseos de aprender." },
+  { y: 781, text: "Felicitaciones por este gran paso hacia la Educación Básica." },
 ];
 
 /** La hoja de un niño(a) -- la misma para la impresión individual y la de todo el curso. */
@@ -49,7 +49,13 @@ export function DiplomaKinderPage({
   // Un nombre largo se achica lo necesario para quedar en una sola línea.
   const nameSize = Math.min(46 * f, (1130 * f) / (studentName.length * 0.62));
 
-  const signature = signatureDataUri ? fitSignature(signatureDataUri, 200 * f, 96 * f) : null;
+  // Tamaño estándar, acotado al espacio libre entre el texto y la línea de firma.
+  const signatureRoom = 96 * sy;
+  const signatureSize = signatureDataUri
+    ? fitSignature(signatureDataUri, SIGNATURE_STANDARD.maxWidth, Math.min(SIGNATURE_STANDARD.maxHeight, signatureRoom))
+    : null;
+  const stampSize = Math.min(SIGNATURE_STANDARD.stamp, signatureRoom);
+  const signatureHeight = Math.max(signatureSize?.height ?? 0, stampDataUri ? stampSize : 0);
 
   /** Texto de una línea centrado en la altura `y` del diseño. */
   function line(y: number, size: number, text: string, style: object = {}, spacing = 0) {
@@ -70,7 +76,7 @@ export function DiplomaKinderPage({
   /** Línea y rótulo de una firma. */
   function signatureLabel(center: number, label: string) {
     return (
-      <View style={{ position: "absolute", top: Y(908) - 13 * f, left: center - 200 * f, width: 400 * f }}>
+      <View style={{ position: "absolute", top: Y(922) - 13 * f, left: center - 200 * f, width: 400 * f }}>
         <Text style={{ fontSize: 22 * f, textAlign: "center", letterSpacing: 4 * f, paddingLeft: 4 * f, fontFamily: "Times-Bold" }}>{label}</Text>
       </View>
     );
@@ -98,11 +104,11 @@ export function DiplomaKinderPage({
   }
 
   const rule = (y: number, from: number, to: number) => `M ${n(C(from))} ${n(Y(y))} H ${n(C(to))}`;
-  const thinRules = [rule(260, 458, 582), rule(260, 956, 1080), rule(946, 554, 626), rule(946, 910, 982)].join(" ");
+  const thinRules = [rule(260, 458, 582), rule(260, 956, 1080), rule(956, 554, 626), rule(956, 910, 982)].join(" ");
   const divider = [rule(466, 590, 742), rule(466, 794, 946)].join(" ");
   const diamond = `M ${n(C(768))} ${n(Y(466) - 15 * f)} L ${n(C(783))} ${n(Y(466))} L ${n(C(768))} ${n(Y(466) + 15 * f)} L ${n(C(753))} ${n(Y(466))} Z`;
   const nameRule = rule(664, 188, 1350);
-  const signatureRules = [rule(886, 137, 477), rule(886, 1060, 1400)].join(" ");
+  const signatureRules = [rule(900, 137, 477), rule(900, 1060, 1400)].join(" ");
 
   return (
     <Page size={PAPER_SIZE[paper]} style={{ fontFamily: "Times-Roman", color: NAVY }}>
@@ -138,26 +144,32 @@ export function DiplomaKinderPage({
         <View key={l.y}>{line(l.y, 31, l.text)}</View>
       ))}
 
-      {/* Firma centrada sobre la línea de Dirección; el timbre va a su derecha, sin taparla. */}
-      {signatureDataUri && signature && (
-        // eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML
-        <Image
-          src={signatureDataUri}
-          style={{ position: "absolute", top: Y(892) - signature.height, left: C(1230) - signature.width / 2, ...signature, objectFit: "contain" }}
-        />
-      )}
-      {signature && stampDataUri && (
-        // eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML
-        <Image
-          src={stampDataUri}
-          style={{ position: "absolute", top: Y(892) - 86 * f, left: C(1230) + signature.width / 2 + 2 * f, width: 82 * f, height: 82 * f, objectFit: "contain" }}
-        />
+      {/* Firma y timbre juntos, centrados sobre la línea de Dirección. */}
+      {signatureDataUri && signatureSize && (
+        <View
+          style={{
+            position: "absolute",
+            top: Y(898) - signatureHeight,
+            left: C(1230) - 170 * f,
+            width: 340 * f,
+            height: signatureHeight,
+            flexDirection: "row",
+            justifyContent: "center",
+            alignItems: "flex-end",
+            columnGap: SIGNATURE_STANDARD.gap,
+          }}
+        >
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
+          <Image src={signatureDataUri} style={{ ...signatureSize, objectFit: "contain" }} />
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
+          {stampDataUri && <Image src={stampDataUri} style={{ width: stampSize, height: stampSize, objectFit: "contain" }} />}
+        </View>
       )}
 
       {signatureLabel(C(307), "EDUCADORA")}
       {signatureLabel(C(1230), "DIRECCIÓN")}
-      {line(879, 28, `${school.commune}, ${issueDay} de ${MONTHS[issueMonth - 1]} de ${issueYear}`, { fontFamily: "Times-Italic" })}
-      {line(945, 23, "Diploma conmemorativo", { fontFamily: "Times-Italic" })}
+      {line(893, 28, `${school.commune}, ${issueDay} de ${MONTHS[issueMonth - 1]} de ${issueYear}`, { fontFamily: "Times-Italic" })}
+      {line(955, 23, "Diploma conmemorativo", { fontFamily: "Times-Italic" })}
     </Page>
   );
 }

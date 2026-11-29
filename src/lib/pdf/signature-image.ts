@@ -7,6 +7,12 @@
  * El archivo original en Storage no se modifica.
  */
 
+/**
+ * Tamaño estándar (en puntos) de la firma y el timbre del Director, el mismo en
+ * todos los documentos. El conjunto firma + timbre va siempre centrado.
+ */
+export const SIGNATURE_STANDARD = { maxWidth: 100, maxHeight: 56, stamp: 54, gap: 4 } as const;
+
 /** Ancho mínimo y máximo (px) de la imagen resultante. */
 const MIN_WIDTH = 900;
 const MAX_WIDTH = 1400;
@@ -14,7 +20,7 @@ const MAX_WIDTH = 1400;
 const INK_THRESHOLD = 0.35;
 /** Si más que esta parte de la imagen parece "tinta", no es una firma sobre fondo claro: se deja como está. */
 const MAX_INK_SHARE = 0.45;
-/** Grosor de trazo buscado, como parte del ancho de la firma (cerca de 1,5 pt impresa). */
+/** Grosor de trazo buscado, como parte del ancho de la firma (cerca de 1 pt impresa). */
 const TARGET_STROKE_SHARE = 0.012;
 const MAX_THICKEN_RADIUS = 4;
 

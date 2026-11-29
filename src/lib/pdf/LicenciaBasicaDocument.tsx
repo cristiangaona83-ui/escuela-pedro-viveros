@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Document, Page, View, Text, Image, Svg, Path } from "@react-pdf/renderer";
 import { formatRun } from "@/lib/utils";
-import { fitSignature } from "./signature-image";
+import { fitSignature, SIGNATURE_STANDARD } from "./signature-image";
 
 /**
  * Licencia de Enseñanza Básica (8° Básico), hoja completa lista para imprimir
@@ -234,12 +234,12 @@ export function LicenciaBasicaPage({
       <View style={{ position: "absolute", top: 172, left: side, width: width - side * 2 }}>
         <Text style={{ fontSize: 31 * k, fontFamily: "Times-Bold", textAlign: "center" }}>LICENCIA DE ENSEÑANZA BÁSICA</Text>
 
-        <Blank size={17 * k} style={{ marginTop: paper === "oficio" ? 21 : 28 }}>
+        <Blank size={17 * k} style={{ marginTop: 28 }}>
           {school.name.toLocaleUpperCase("es-CL")}
         </Blank>
         <Text style={{ fontSize: 10.5 * k, textAlign: "center", marginTop: 2 }}>(Nombre Completo del Establecimiento Educacional)</Text>
 
-        <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: paper === "oficio" ? 13 : 18 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", marginTop: 18 }}>
           <Text style={{ fontSize: body, paddingBottom: 1 }}>Certifica que Don(ña) </Text>
           <Blank size={nameSize} style={{ flex: 1, marginLeft: 4 }}>
             {name}
@@ -259,12 +259,13 @@ export function LicenciaBasicaPage({
       </View>
 
       <View style={{ position: "absolute", right: side, bottom: MARGIN + BAND + 52, width: 330 * k, alignItems: "center" }}>
-        <View style={{ height: 62, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", columnGap: 8 }}>
-          {/* La firma es más alta que su zona: sube hacia el espacio libre y cruza un poco la línea del nombre. */}
+        <View style={{ height: 62, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", columnGap: SIGNATURE_STANDARD.gap }}>
+          {signatureDataUri && (
+            // eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML
+            <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, SIGNATURE_STANDARD.maxWidth, SIGNATURE_STANDARD.maxHeight), objectFit: "contain" }} />
+          )}
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {signatureDataUri && <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, 230, paper === "oficio" ? 86 : 94), objectFit: "contain", marginBottom: -7 }} />}
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {signatureDataUri && stampDataUri && <Image src={stampDataUri} style={{ width: 66, height: 66, objectFit: "contain" }} />}
+          {signatureDataUri && stampDataUri && <Image src={stampDataUri} style={{ width: SIGNATURE_STANDARD.stamp, height: SIGNATURE_STANDARD.stamp, objectFit: "contain" }} />}
         </View>
         <Blank size={12.5 * k} style={{ width: "100%" }}>
           {school.director}
