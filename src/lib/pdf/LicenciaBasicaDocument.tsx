@@ -248,9 +248,9 @@ export function LicenciaBasicaPage({
           </Blank>
         </View>
 
-        <Text style={{ fontSize: body, lineHeight: 1.65, textAlign: "justify", marginTop: 14 }}>
-          ha aprobado todos los cursos correspondientes a la Enseñanza Básica y por tanto, ha dado cumplimiento a la obligatoriedad escolar
-          dispuesta en el artículo 19, Nº 10 de la Constitución Política de la República de Chile.
+        <Text hyphenationCallback={(word) => [word]} style={{ fontSize: body, lineHeight: 1.65, textAlign: "justify", marginTop: 14 }}>
+          ha aprobado todos los cursos correspondientes a la Enseñanza Básica, dando cumplimiento a la obligatoriedad escolar de este nivel
+          educativo, conforme a lo dispuesto en el artículo 19, N.º 10, de la Constitución Política de la República de Chile.
         </Text>
       </View>
 

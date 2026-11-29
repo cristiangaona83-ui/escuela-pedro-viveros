@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Printer, Eye } from "lucide-react";
+import { Printer, Eye, Download } from "lucide-react";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -36,9 +36,11 @@ export function LicenciaForm({
   const [paper, setPaper] = useState("carta");
   const [signature, setSignature] = useState(false);
 
-  function href(ids: string[]): string {
+  /** Con `download` el PDF se guarda en el equipo; sin él se abre para verlo o imprimirlo. */
+  function href(ids: string[], download = false): string {
     const params = new URLSearchParams({ course_id: courseId, year: academicYearId, date, paper });
     if (signature) params.set("firma", "1");
+    if (download) params.set("descargar", "1");
     for (const id of ids) params.append("student_id", id);
     return `/plataforma/api/informes/licencia?${params.toString()}`;
   }
@@ -56,7 +58,8 @@ export function LicenciaForm({
   const chosen = students.filter((s) => selected.has(s.id));
   const unapproved = chosen.filter((s) => !s.approved).length;
   const canPrint = chosen.length > 0 && Boolean(date);
-  const label = `Imprimir ${chosen.length} licencia${chosen.length === 1 ? "" : "s"}`;
+  const count = `${chosen.length} licencia${chosen.length === 1 ? "" : "s"}`;
+  const chosenIds = chosen.map((s) => s.id);
 
   return (
     <div className="space-y-4">
@@ -77,14 +80,19 @@ export function LicenciaForm({
             <input type="checkbox" checked={signature} onChange={(e) => setSignature(e.target.checked)} />
             Incluir firma y timbre digitales del Director
           </label>
-          <div className="ml-auto">
+          <div className="ml-auto flex flex-wrap gap-2">
             {canPrint ? (
-              <a href={href(chosen.map((s) => s.id))} target="_blank" rel="noopener noreferrer" className={buttonClassName("primary")}>
-                <Printer className="h-4 w-4" /> {label}
-              </a>
+              <>
+                <a href={href(chosenIds, true)} className={buttonClassName("primary")}>
+                  <Download className="h-4 w-4" /> Descargar {count}
+                </a>
+                <a href={href(chosenIds)} target="_blank" rel="noopener noreferrer" className={buttonClassName("secondary")}>
+                  <Printer className="h-4 w-4" /> Imprimir
+                </a>
+              </>
             ) : (
               <Button type="button" disabled>
-                <Printer className="h-4 w-4" /> {label}
+                <Download className="h-4 w-4" /> Descargar {count}
               </Button>
             )}
           </div>
@@ -142,14 +150,22 @@ export function LicenciaForm({
                     </td>
                     <td className="py-2 pr-3">
                       {date && (
-                        <a
-                          href={href([s.id])}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
-                        >
-                          <Eye className="h-3.5 w-3.5" /> Ver PDF
-                        </a>
+                        <div className="flex flex-wrap gap-2">
+                          <a
+                            href={href([s.id], true)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-100"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Descargar
+                          </a>
+                          <a
+                            href={href([s.id])}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                          >
+                            <Eye className="h-3.5 w-3.5" /> Ver PDF
+                          </a>
+                        </div>
                       )}
                     </td>
                   </tr>

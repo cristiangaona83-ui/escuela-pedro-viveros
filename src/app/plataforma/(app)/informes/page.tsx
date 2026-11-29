@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileBarChart, AlertTriangle, Users, Baby, ListChecks, HeartHandshake, Award } from "lucide-react";
+import { FileBarChart, AlertTriangle, Users, Baby, ListChecks, HeartHandshake } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -9,7 +9,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/server";
 import { listAcademicYears, getActiveAcademicYear, levelSortIndex } from "@/services/courses";
 import { listOpenPeriods } from "@/services/academic-scope";
-import { isEnsenanzaBasica, isOctavoBasico } from "@/lib/pdf/academic-certificate-wording";
+import { isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { InformesFilterBar } from "@/features/reports/InformesFilterBar";
 import { listParvulariaCourses } from "@/services/parvularia";
 import { listPersonalityCourses } from "@/services/personality";
@@ -33,7 +33,7 @@ interface CourseCard {
   matricula: number;
 }
 
-async function getEnsenanzaBasicaCourses(academicYearId: string): Promise<(CourseCard & { level: string })[]> {
+async function getEnsenanzaBasicaCourses(academicYearId: string): Promise<CourseCard[]> {
   const supabase = await createClient();
   const [{ data: courses }, { data: enrollments }] = await Promise.all([
     supabase.from("courses").select("id, level, letter").eq("academic_year_id", academicYearId).eq("active", true),
@@ -46,7 +46,7 @@ async function getEnsenanzaBasicaCourses(academicYearId: string): Promise<(Cours
   return (courses ?? [])
     .filter((c) => isEnsenanzaBasica(c.level))
     .sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter))
-    .map((c) => ({ id: c.id, level: c.level, label: `${c.level} ${c.letter}`.trim(), matricula: matriculaByCourse.get(c.id) ?? 0 }));
+    .map((c) => ({ id: c.id, label: `${c.level} ${c.letter}`.trim(), matricula: matriculaByCourse.get(c.id) ?? 0 }));
 }
 
 function CourseCardGrid({
@@ -247,22 +247,6 @@ export default async function InformesPage({
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               No reemplaza el Certificado Anual de Estudios oficial emitido por el MINEDUC.
-            </div>
-          </section>
-
-          <section>
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              <Award className="h-5 w-5 text-brand-700" /> Licencia de Enseñanza Básica
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">Para los estudiantes de 8° Básico, con los datos del establecimiento, lista para imprimir.</p>
-            <div className="mt-4">
-              <CourseCardGrid
-                tipo="licencia"
-                courses={courses.filter((c) => isOctavoBasico(c.level))}
-                extraParams={`year=${selectedYearId}`}
-                emptyTitle="Sin curso de 8° Básico"
-                emptyDescription="No hay un 8° Básico activo en el año seleccionado."
-              />
             </div>
           </section>
           </>

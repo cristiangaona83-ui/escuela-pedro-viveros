@@ -17,7 +17,8 @@ const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin"] as con
 /**
  * Licencia de Enseñanza Básica de los estudiantes elegidos de un 8° Básico, una
  * hoja por estudiante:
- * GET ?course_id=...&year=<academic_year_id>&date=YYYY-MM-DD&paper=carta|oficio[&firma=1]&student_id=...&student_id=...
+ * GET ?course_id=...&year=<academic_year_id>&date=YYYY-MM-DD&paper=carta|oficio[&firma=1][&descargar=1]&student_id=...&student_id=...
+ * Con descargar=1 el PDF se guarda como archivo; sin él se abre en el navegador (para imprimir).
  */
 export async function GET(request: Request) {
   const session = await getSessionContext();
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="licencia-basica-${year.year}-${slugify(`${course.level} ${course.letter}`)}-${suffix}.pdf"`,
+      "Content-Disposition": `${searchParams.get("descargar") === "1" ? "attachment" : "inline"}; filename="licencia-basica-${year.year}-${slugify(`${course.level} ${course.letter}`)}-${suffix}.pdf"`,
       "Cache-Control": "no-store",
     },
   });
