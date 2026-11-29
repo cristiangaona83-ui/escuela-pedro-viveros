@@ -564,6 +564,23 @@ export type ParvulariaReportNoteRow = {
   updated_at: string;
 };
 
+/** Informe de Desarrollo Personal y Social, 1° a 8° Básico (supabase/migrations/0060_personality_reports.sql). */
+/** Escala: Logrado, En Desarrollo, Por Lograr, No Observado. */
+export type PersonalityValue = "L" | "ED" | "PL" | "NO";
+
+export type PersonalityReportRow = {
+  id: string;
+  student_id: string;
+  academic_year_id: string;
+  semester: 1 | 2;
+  /** { clave del indicador (config/personality.ts): valor } */
+  ratings: Record<string, PersonalityValue>;
+  observations: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 /** Pre-matrícula en línea (supabase/migrations/0059_matricula_prematricula.sql). */
 export type PrematriculaStatus = "pendiente" | "revisada" | "aceptada" | "rechazada" | "matriculada";
 
@@ -1608,6 +1625,7 @@ export interface Database {
       parvularia_indicators: CrudTable<ParvulariaIndicatorRow>;
       parvularia_evaluations: CrudTable<ParvulariaEvaluationRow>;
       parvularia_report_notes: CrudTable<ParvulariaReportNoteRow>;
+      personality_reports: CrudTable<PersonalityReportRow>;
       events: CrudTable<EventRow>;
       contact_messages: CrudTable<ContactMessageRow>;
       testimonials: CrudTable<TestimonialRow>;

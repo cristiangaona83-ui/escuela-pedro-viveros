@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileBarChart, AlertTriangle, Users, Baby, ListChecks } from "lucide-react";
+import { FileBarChart, AlertTriangle, Users, Baby, ListChecks, HeartHandshake } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -12,10 +12,15 @@ import { listOpenPeriods } from "@/services/academic-scope";
 import { isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { InformesFilterBar } from "@/features/reports/InformesFilterBar";
 import { listParvulariaCourses } from "@/services/parvularia";
+import { listPersonalityCourses } from "@/services/personality";
+import { currentSemester } from "@/config/personality";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
-/** Informes de Enseñanza Básica: solo Dirección/UTP/Administrativo. Prebásica también la educadora (ver sus cursos). */
+/**
+ * Informes de calificaciones de Básica: solo Dirección/UTP/Administrativo. El profesor(a) jefe ve además el
+ * Informe de Desarrollo Personal y Social de su curso, y la educadora los de Prebásica.
+ */
 const BASICA_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
 const PARVULARIA_ADMIN_ROLES = ["director", "utp", "superadmin"] as const;
 
@@ -80,11 +85,16 @@ export default async function InformesPage({
   const roles = session?.roles ?? [];
   const canBasica = canWrite(roles, [...BASICA_ROLES]);
   const canAdminParvularia = canWrite(roles, [...PARVULARIA_ADMIN_ROLES]);
-  // Sin acceso a Básica (ej. educadora), se entra directo a Prebásica.
-  const nivel = canBasica && sp.nivel !== "prebasica" ? "basica" : "prebasica";
+  const [personalityCourses, parvulariaCourses] = selectedYearId
+    ? await Promise.all([listPersonalityCourses(selectedYearId), listParvulariaCourses(selectedYearId)])
+    : [[], []];
+  // Quien no emite informes de calificaciones ve solo los niveles donde tiene cursos (profesor jefe / educadora).
+  const showBasica = canBasica || personalityCourses.length > 0;
+  const showPrebasica = canBasica || parvulariaCourses.length > 0 || !showBasica;
+  const nivel = (sp.nivel === "prebasica" && showPrebasica) || !showBasica ? "prebasica" : "basica";
 
-  const courses = selectedYearId && nivel === "basica" ? await getEnsenanzaBasicaCourses(selectedYearId) : [];
-  const parvulariaCourses = selectedYearId && nivel === "prebasica" ? await listParvulariaCourses(selectedYearId) : [];
+  const courses = selectedYearId && canBasica && nivel === "basica" ? await getEnsenanzaBasicaCourses(selectedYearId) : [];
+  const semester = currentSemester();
 
   return (
     <div>
@@ -97,7 +107,7 @@ export default async function InformesPage({
         Informes organizados por curso: calificaciones para Enseñanza Básica (1° a 8° Básico) e informes pedagógicos para Educación Parvularia (Prekínder y Kínder).
       </p>
 
-      {canBasica && (
+      {showBasica && showPrebasica && (
         <div className="mt-6">
           <Tabs
             basePath="/plataforma/informes"
@@ -113,7 +123,7 @@ export default async function InformesPage({
       )}
 
       <div className="mt-6">
-        <InformesFilterBar academicYears={academicYears} periods={yearPeriods} year={selectedYearId} period={selectedPeriodId} showPeriod={nivel === "basica"} />
+        <InformesFilterBar academicYears={academicYears} periods={yearPeriods} year={selectedYearId} period={selectedPeriodId} showPeriod={canBasica && nivel === "basica"} />
       </div>
 
       {!selectedYearId ? (
@@ -163,6 +173,8 @@ export default async function InformesPage({
         </div>
       ) : (
         <div className="mt-8 space-y-10">
+          {canBasica && (
+          <>
           <section>
             <h2 className="text-lg font-semibold text-slate-900">Informe Semestral</h2>
             <p className="mt-1 text-xs text-slate-500">Resultados del período seleccionado arriba.</p>
@@ -192,6 +204,20 @@ export default async function InformesPage({
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               No reemplaza el Certificado Anual de Estudios oficial emitido por el MINEDUC.
+            </div>
+          </section>
+          </>
+          )}
+
+          <section>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <HeartHandshake className="h-5 w-5 text-brand-700" /> Informe de Desarrollo Personal y Social
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Informe de personalidad de 1° a 8° Básico: 12 indicadores (L, ED, PL, NO) y observaciones del profesor(a) jefe, por semestre.
+            </p>
+            <div className="mt-4">
+              <CourseCardGrid tipo="personalidad" courses={personalityCourses} extraParams={`year=${selectedYearId}&sem=${semester}`} />
             </div>
           </section>
         </div>
