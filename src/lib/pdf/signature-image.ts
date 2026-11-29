@@ -1,8 +1,8 @@
 /**
  * Mejora de la firma escaneada antes de estamparla en un documento:
- * quita el fondo (papel blanco o grisáceo), refuerza el trazo, recorta los
- * márgenes vacíos -- así la firma se ve más grande en el mismo espacio -- y la
- * lleva a una resolución suficiente para imprimir.
+ * quita el fondo (papel blanco o grisáceo), recorta los márgenes vacíos, la
+ * lleva a una resolución suficiente para imprimir y engrosa el trazo si es muy
+ * fino (en un documento, la firma se imprime a pocos centímetros).
  *
  * El archivo original en Storage no se modifica.
  */
@@ -14,6 +14,9 @@ const MAX_WIDTH = 1400;
 const INK_THRESHOLD = 0.35;
 /** Si más que esta parte de la imagen parece "tinta", no es una firma sobre fondo claro: se deja como está. */
 const MAX_INK_SHARE = 0.45;
+/** Grosor de trazo buscado, como parte del ancho de la firma (cerca de 1,5 pt impresa). */
+const TARGET_STROKE_SHARE = 0.012;
+const MAX_THICKEN_RADIUS = 4;
 
 /** Ante cualquier problema devuelve la imagen original: un documento nunca se queda sin firma por este paso. */
 export async function enhanceSignature(dataUri: string | null): Promise<string | null> {
@@ -59,7 +62,7 @@ export async function enhanceSignature(dataUri: string | null): Promise<string |
       // Color de la tinta sin la mezcla con el papel, algo más oscuro.
       for (let c = 0; c < 3; c++) {
         const pure = paper - (paper - flat[i * 3 + c]) / Math.max(linear, 0.2);
-        out[i * 4 + c] = Math.round(Math.min(255, Math.max(0, pure)) * 0.75);
+        out[i * 4 + c] = Math.round(Math.min(255, Math.max(0, pure)) * 0.82);
       }
       // Exponente < 1: engrosa levemente los trazos tenues.
       out[i * 4 + 3] = Math.round(Math.pow(linear, 0.75) * 255);
@@ -80,9 +83,13 @@ export async function enhanceSignature(dataUri: string | null): Promise<string |
       height: Math.min(height, bottom + pad + 1) - Math.max(0, top - pad),
     };
 
-    const png = await sharp(out, { raw: { width, height, channels: 4 } })
+    const resized = await sharp(out, { raw: { width, height, channels: 4 } })
       .extract(box)
       .resize({ width: Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, box.width)), kernel: "lanczos3" })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const size = { width: resized.info.width, height: resized.info.height };
+    const png = await sharp(thickenStrokes(resized.data, size.width, size.height), { raw: { ...size, channels: 4 } })
       .sharpen({ sigma: 0.8 })
       .png({ compressionLevel: 9 })
       .toBuffer();
@@ -91,6 +98,49 @@ export async function enhanceSignature(dataUri: string | null): Promise<string |
     console.error("[signature-image] no se pudo mejorar la firma; se usa la original", err);
     return dataUri;
   }
+}
+
+/**
+ * Engrosa los trazos finos hasta `TARGET_STROKE_SHARE`: cada píxel toma la
+ * tinta más intensa que tenga a pocos píxeles de distancia. Un trazo que ya es
+ * suficientemente grueso no se toca.
+ */
+function thickenStrokes(rgba: Buffer, width: number, height: number): Buffer {
+  // Grosor medio de un trazo ≈ 2 × área / borde.
+  const inked = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && rgba[(y * width + x) * 4 + 3] >= 128;
+  let area = 0;
+  let edge = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!inked(x, y)) continue;
+      area++;
+      if (!inked(x - 1, y) || !inked(x + 1, y) || !inked(x, y - 1) || !inked(x, y + 1)) edge++;
+    }
+  }
+  if (edge === 0) return rgba;
+  const radius = Math.min(MAX_THICKEN_RADIUS, Math.round((width * TARGET_STROKE_SHARE - (2 * area) / edge) / 2));
+  if (radius < 1) return rgba;
+
+  const offsets: [number, number][] = [];
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) if (dx * dx + dy * dy <= radius * radius + 1) offsets.push([dx, dy]);
+  }
+  const result = Buffer.from(rgba);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const alpha = rgba[(y * width + x) * 4 + 3];
+      if (alpha < 8) continue;
+      for (const [dx, dy] of offsets) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        const target = (ny * width + nx) * 4;
+        if (result[target + 3] >= alpha) continue;
+        rgba.copy(result, target, (y * width + x) * 4, (y * width + x) * 4 + 4);
+      }
+    }
+  }
+  return result;
 }
 
 function luminance(rgb: Uint8Array, i: number): number {

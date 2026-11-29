@@ -41,20 +41,20 @@ export interface LinkedSubjectRow {
 const SIGNATURE_MARK_HEIGHT = 100;
 
 /** Espacio máximo de la firma del Director cuando va sola vs. cuando va acompañada del timbre (se angosta para que la fila quepa en signatureBlock). */
-const DIRECTOR_SIGNATURE_WIDTH_ALONE = 220;
-const DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP = 192;
-const DIRECTOR_SIGNATURE_MAX_HEIGHT = 108;
-const STAMP_SIZE = 62;
-/** El timbre monta un poco sobre el final de la firma, como al timbrar a mano. */
-const STAMP_OVERLAP = 6;
+const DIRECTOR_SIGNATURE_WIDTH_ALONE = 145;
+const DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP = 132;
+const DIRECTOR_SIGNATURE_MAX_HEIGHT = 74;
+const STAMP_SIZE = 58;
+/** Separación entre la firma y el timbre, para que no la tape. */
+const STAMP_GAP = 4;
 /** La parte baja de la firma cruza la línea: así crece sin alargar el documento. */
-const SIGNATURE_LINE_OVERLAP = 8;
+const SIGNATURE_LINE_OVERLAP = 4;
 /** Ancho del bloque del Director (firma + timbre). */
-export const DIRECTOR_BLOCK_WIDTH = 250;
+export const DIRECTOR_BLOCK_WIDTH = 200;
 
 /** Ancho de la línea bajo la firma en cada variante -- ancho fijo (no "100%") a propósito, ver comentario de más abajo. */
 const NO_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_ALONE;
-const WITH_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP + STAMP_SIZE - STAMP_OVERLAP;
+const WITH_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP + STAMP_GAP + STAMP_SIZE;
 
 /**
  * Firma del Director + timbre institucional, uno al lado del otro (firma a
@@ -118,7 +118,7 @@ export function DirectorSignatureImage({
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
         <Image src={directorSignatureDataUri} style={{ ...fitSignature(directorSignatureDataUri, DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP, maxHeight), objectFit: "contain" }} />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-        <Image src={stampDataUri} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain", marginLeft: -STAMP_OVERLAP }} />
+        <Image src={stampDataUri} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain", marginLeft: STAMP_GAP }} />
       </View>
       <View style={{ ...pdfStyles.signatureLine, marginTop: 4, width: WITH_STAMP_LINE_WIDTH, ...lineStyle }} />
     </View>

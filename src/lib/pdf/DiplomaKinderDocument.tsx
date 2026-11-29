@@ -49,6 +49,8 @@ export function DiplomaKinderPage({
   // Un nombre largo se achica lo necesario para quedar en una sola línea.
   const nameSize = Math.min(46 * f, (1130 * f) / (studentName.length * 0.62));
 
+  const signature = signatureDataUri ? fitSignature(signatureDataUri, 200 * f, 96 * f) : null;
+
   /** Texto de una línea centrado en la altura `y` del diseño. */
   function line(y: number, size: number, text: string, style: object = {}, spacing = 0) {
     const fontSize = size * f;
@@ -136,14 +138,20 @@ export function DiplomaKinderPage({
         <View key={l.y}>{line(l.y, 31, l.text)}</View>
       ))}
 
-      {/* A la derecha del texto, donde hay espacio libre sobre la línea de Dirección. */}
-      {signatureDataUri && (
-        <View style={{ position: "absolute", top: Y(897) - 116 * f, left: C(stampDataUri ? 1196 : 1090), width: 280 * f, height: 116 * f, flexDirection: "row", justifyContent: "center", alignItems: "flex-end" }}>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, 220 * f, 116 * f), objectFit: "contain" }} />
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {stampDataUri && <Image src={stampDataUri} style={{ width: 88 * f, height: 88 * f, objectFit: "contain", marginLeft: -26 * f }} />}
-        </View>
+      {/* Firma centrada sobre la línea de Dirección; el timbre va a su derecha, sin taparla. */}
+      {signatureDataUri && signature && (
+        // eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML
+        <Image
+          src={signatureDataUri}
+          style={{ position: "absolute", top: Y(892) - signature.height, left: C(1230) - signature.width / 2, ...signature, objectFit: "contain" }}
+        />
+      )}
+      {signature && stampDataUri && (
+        // eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML
+        <Image
+          src={stampDataUri}
+          style={{ position: "absolute", top: Y(892) - 86 * f, left: C(1230) + signature.width / 2 + 2 * f, width: 82 * f, height: 82 * f, objectFit: "contain" }}
+        />
       )}
 
       {signatureLabel(C(307), "EDUCADORA")}

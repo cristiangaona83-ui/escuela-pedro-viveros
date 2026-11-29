@@ -263,10 +263,10 @@ function renderBlocks(nodes: JSONContent[] | undefined, keyPrefix = "b", depth =
   });
 }
 
-const SIGNATURE_WIDTH_ALONE = 250;
-const SIGNATURE_WIDTH_WITH_STAMP = 220;
-const SIGNATURE_MAX_HEIGHT = 115;
-const STAMP_SIZE = 72;
+const SIGNATURE_WIDTH_ALONE = 145;
+const SIGNATURE_WIDTH_WITH_STAMP = 132;
+const SIGNATURE_MAX_HEIGHT = 74;
+const STAMP_SIZE = 60;
 
 /** react-pdf solo soporta PNG y JPEG -- una firma/timbre WEBP se omite en vez de romper el PDF. */
 function isPdfImageDataUri(value: string | null | undefined): value is string {
