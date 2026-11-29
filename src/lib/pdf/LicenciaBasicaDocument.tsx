@@ -47,6 +47,11 @@ const BLUE = "#1795c9";
 const INK = "#111111";
 export const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
+/** En la licencia la firma y el timbre van un poco más pequeños que el tamaño estándar. */
+const SIGNATURE_SCALE = 0.85;
+const SIGNATURE_WIDTH = SIGNATURE_STANDARD.maxWidth * SIGNATURE_SCALE;
+const SIGNATURE_HEIGHT = SIGNATURE_STANDARD.maxHeight * SIGNATURE_SCALE;
+const STAMP_SIZE = SIGNATURE_STANDARD.stamp * SIGNATURE_SCALE;
 /** Margen de la hoja hasta la orla (las impresoras no llegan al borde) y ancho de la orla. */
 const MARGIN = 24;
 const BAND = 28;
@@ -262,10 +267,10 @@ export function LicenciaBasicaPage({
         <View style={{ height: 62, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", columnGap: SIGNATURE_STANDARD.gap }}>
           {signatureDataUri && (
             // eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML
-            <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, SIGNATURE_STANDARD.maxWidth, SIGNATURE_STANDARD.maxHeight), objectFit: "contain" }} />
+            <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, SIGNATURE_WIDTH, SIGNATURE_HEIGHT), objectFit: "contain" }} />
           )}
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {signatureDataUri && stampDataUri && <Image src={stampDataUri} style={{ width: SIGNATURE_STANDARD.stamp, height: SIGNATURE_STANDARD.stamp, objectFit: "contain" }} />}
+          {signatureDataUri && stampDataUri && <Image src={stampDataUri} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain" }} />}
         </View>
         <Blank size={12.5 * k} style={{ width: "100%" }}>
           {school.director}
