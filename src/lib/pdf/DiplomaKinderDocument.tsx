@@ -136,12 +136,13 @@ export function DiplomaKinderPage({
         <View key={l.y}>{line(l.y, 31, l.text)}</View>
       ))}
 
+      {/* A la derecha del texto, donde hay espacio libre sobre la línea de Dirección. */}
       {signatureDataUri && (
-        <View style={{ position: "absolute", top: Y(894) - 86 * f, left: C(1230) - 190 * f, width: 380 * f, height: 86 * f, flexDirection: "row", justifyContent: "center", alignItems: "flex-end", columnGap: 8 * f }}>
+        <View style={{ position: "absolute", top: Y(897) - 116 * f, left: C(stampDataUri ? 1196 : 1090), width: 280 * f, height: 116 * f, flexDirection: "row", justifyContent: "center", alignItems: "flex-end" }}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, 265 * f, 86 * f), objectFit: "contain" }} />
+          <Image src={signatureDataUri} style={{ ...fitSignature(signatureDataUri, 220 * f, 116 * f), objectFit: "contain" }} />
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-          {stampDataUri && <Image src={stampDataUri} style={{ width: 82 * f, height: 82 * f, objectFit: "contain" }} />}
+          {stampDataUri && <Image src={stampDataUri} style={{ width: 88 * f, height: 88 * f, objectFit: "contain", marginLeft: -26 * f }} />}
         </View>
       )}
 

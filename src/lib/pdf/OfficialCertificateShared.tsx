@@ -41,15 +41,20 @@ export interface LinkedSubjectRow {
 const SIGNATURE_MARK_HEIGHT = 100;
 
 /** Espacio máximo de la firma del Director cuando va sola vs. cuando va acompañada del timbre (se angosta para que la fila quepa en signatureBlock). */
-const DIRECTOR_SIGNATURE_WIDTH_ALONE = 190;
-const DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP = 138;
-const DIRECTOR_SIGNATURE_MAX_HEIGHT = 82;
-const STAMP_SIZE = 58;
-const SIGNATURE_ROW_GAP = 4;
+const DIRECTOR_SIGNATURE_WIDTH_ALONE = 220;
+const DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP = 192;
+const DIRECTOR_SIGNATURE_MAX_HEIGHT = 108;
+const STAMP_SIZE = 62;
+/** El timbre monta un poco sobre el final de la firma, como al timbrar a mano. */
+const STAMP_OVERLAP = 6;
+/** La parte baja de la firma cruza la línea: así crece sin alargar el documento. */
+const SIGNATURE_LINE_OVERLAP = 8;
+/** Ancho del bloque del Director (firma + timbre). */
+export const DIRECTOR_BLOCK_WIDTH = 250;
 
 /** Ancho de la línea bajo la firma en cada variante -- ancho fijo (no "100%") a propósito, ver comentario de más abajo. */
 const NO_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_ALONE;
-const WITH_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP + SIGNATURE_ROW_GAP + STAMP_SIZE;
+const WITH_STAMP_LINE_WIDTH = DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP + STAMP_SIZE - STAMP_OVERLAP;
 
 /**
  * Firma del Director + timbre institucional, uno al lado del otro (firma a
@@ -99,18 +104,21 @@ export function DirectorSignatureImage({
     return (
       <View style={{ alignItems: "center" }}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-        <Image src={directorSignatureDataUri} style={{ ...fitSignature(directorSignatureDataUri, DIRECTOR_SIGNATURE_WIDTH_ALONE, maxHeight), objectFit: "contain" }} />
+        <Image
+          src={directorSignatureDataUri}
+          style={{ ...fitSignature(directorSignatureDataUri, DIRECTOR_SIGNATURE_WIDTH_ALONE, maxHeight), objectFit: "contain", marginBottom: -SIGNATURE_LINE_OVERLAP }}
+        />
         <View style={{ ...pdfStyles.signatureLine, marginTop: 4, width: NO_STAMP_LINE_WIDTH, ...lineStyle }} />
       </View>
     );
   }
   return (
     <View style={{ alignItems: "center" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", columnGap: SIGNATURE_ROW_GAP }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: -SIGNATURE_LINE_OVERLAP }}>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
         <Image src={directorSignatureDataUri} style={{ ...fitSignature(directorSignatureDataUri, DIRECTOR_SIGNATURE_WIDTH_WITH_STAMP, maxHeight), objectFit: "contain" }} />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-        <Image src={stampDataUri} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain" }} />
+        <Image src={stampDataUri} style={{ width: STAMP_SIZE, height: STAMP_SIZE, objectFit: "contain", marginLeft: -STAMP_OVERLAP }} />
       </View>
       <View style={{ ...pdfStyles.signatureLine, marginTop: 4, width: WITH_STAMP_LINE_WIDTH, ...lineStyle }} />
     </View>
@@ -299,12 +307,12 @@ export function CertificateSignatureFooter({
           <Text style={pdfStyles.signatureName}>{homeroomTeacherName ?? "—"}</Text>
           <Text style={pdfStyles.signatureTitle}>Profesor(a) Jefe</Text>
         </View>
-        <View style={pdfStyles.signatureBlock}>
+        <View style={[pdfStyles.signatureBlock, { width: DIRECTOR_BLOCK_WIDTH }]}>
           <View style={{ height: SIGNATURE_MARK_HEIGHT, width: "100%", justifyContent: "flex-end", alignItems: "center" }}>
             <DirectorSignatureImage
               directorSignatureDataUri={directorSignatureDataUri}
               stampDataUri={stampDataUri}
-              lineStyle={{ marginTop: 0, width: pdfStyles.signatureBlock.width }}
+              lineStyle={{ marginTop: 0, width: DIRECTOR_BLOCK_WIDTH }}
             />
           </View>
           <Text style={pdfStyles.signatureName}>{profile.director}</Text>

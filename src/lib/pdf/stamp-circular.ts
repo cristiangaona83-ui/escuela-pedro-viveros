@@ -8,11 +8,11 @@ import "pdfjs-dist/legacy/build/pdf.worker.mjs";
 
 export type CircularStampMode = "above-name" | "appended-page";
 
-const SIGNATURE_WIDTH_ALONE = 170;
-const SIGNATURE_WIDTH_WITH_STAMP = 145;
-const STAMP_SIZE = 60;
+const SIGNATURE_WIDTH_ALONE = 190;
+const SIGNATURE_WIDTH_WITH_STAMP = 165;
+const STAMP_SIZE = 66;
 const IMAGE_GAP = 6;
-const MAX_IMAGE_HEIGHT = 75;
+const MAX_IMAGE_HEIGHT = 85;
 
 interface NameLine {
   pageIndex: number;
