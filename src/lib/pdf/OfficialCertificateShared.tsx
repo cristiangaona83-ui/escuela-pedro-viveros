@@ -7,9 +7,42 @@ import { gradeToWords } from "./academic-certificate-wording";
 import type { InstitutionalProfile } from "@/services/school-config";
 import { fitSignature, SIGNATURE_STANDARD } from "./signature-image";
 
+/** Una nota parcial de una asignatura, con el período en que se aplicó. */
+export interface PartialGrade {
+  score: number;
+  periodName: string;
+  periodOrder: number;
+}
+
 export interface SubjectAverageRow {
   subjectName: string;
   average: number | null;
+  /** Notas parciales que forman el promedio, en orden de aplicación. */
+  grades?: PartialGrade[];
+  /** true si las evaluaciones de la asignatura no pesan todas lo mismo (el promedio no es simple). */
+  weighted?: boolean;
+}
+
+const formatScore = (value: number) => value.toFixed(1).replace(".", ",");
+
+/** "Primer Semestre" -> "1° Sem.": rótulo corto para agrupar las notas cuando hay más de un período. */
+function shortPeriodLabel(name: string, order: number): string {
+  if (/semestre/i.test(name)) return `${order}° Sem.`;
+  if (/trimestre/i.test(name)) return `${order}° Trim.`;
+  return name || `Período ${order}`;
+}
+
+/** Notas parciales de una fila: en una línea, o una línea por período si hay más de uno. */
+function partialGradesText(grades: PartialGrade[] | undefined): string {
+  if (!grades || grades.length === 0) return "—";
+  const periods = [...new Set(grades.map((g) => g.periodOrder))].sort((a, b) => a - b);
+  if (periods.length === 1) return grades.map((g) => formatScore(g.score)).join("  ");
+  return periods
+    .map((order) => {
+      const inPeriod = grades.filter((g) => g.periodOrder === order);
+      return `${shortPeriodLabel(inPeriod[0].periodName, order)}: ${inPeriod.map((g) => formatScore(g.score)).join("  ")}`;
+    })
+    .join("\n");
 }
 
 /** Una asignatura vinculada a otra (ej. un Taller vinculado a Lenguaje, ver
@@ -38,7 +71,7 @@ export interface LinkedSubjectRow {
  */
 
 /** Alto de la zona reservada para la firma del Director sobre "Director" -- ver comentario en CertificateSignatureFooter. */
-const SIGNATURE_MARK_HEIGHT = 100;
+const SIGNATURE_MARK_HEIGHT = 64;
 
 const STAMP_SIZE = SIGNATURE_STANDARD.stamp;
 const SIGNATURE_ROW_GAP = SIGNATURE_STANDARD.gap;
@@ -185,38 +218,57 @@ export function GradesWordsTable({
   summaryRows,
   showWords,
   scoreColumnLabel = "Calificación final",
+  showPartials = true,
 }: {
   rows: SubjectAverageRow[];
   /** Filas de resumen (Promedio General, Porcentaje de Asistencia) al final de la misma tabla. */
   summaryRows?: { label: string; value: string; words?: string }[];
   showWords: boolean;
   scoreColumnLabel?: string;
+  /** Columna con todas las notas parciales de cada asignatura. */
+  showPartials?: boolean;
 }) {
   const cellPad = { padding: 3, fontSize: 8 };
   const scoreFlex = showWords ? 0.55 : 0.4;
+  // Con la columna de notas parciales, asignatura y "en palabras" ceden espacio.
+  const subjectFlex = showPartials ? 0.85 : 1;
+  const wordsFlex = showPartials ? 0.6 : 0.75;
+  const partialsFlex = showWords ? 1.1 : 1.4;
+  const weighted = showPartials && rows.some((r) => r.weighted);
+  // Filas algo más bajas cuando llevan notas parciales, para que el certificado siga cabiendo en una hoja.
+  const rowPad = showPartials ? { ...cellPad, paddingVertical: 1.5 } : cellPad;
   return (
+    <View>
     <View style={[pdfStyles.table, { marginTop: 8 }]}>
       <View style={pdfStyles.tableRowHeader}>
-        <Text style={[pdfStyles.th, cellPad]}>Asignatura o Actividad de Aprendizaje</Text>
+        <Text style={[pdfStyles.th, cellPad, { flex: subjectFlex }]}>Asignatura o Actividad de Aprendizaje</Text>
+        {showPartials && <Text style={[pdfStyles.th, cellPad, { flex: partialsFlex }]}>Notas parciales</Text>}
         <Text style={[pdfStyles.th, cellPad, { textAlign: "center", flex: scoreFlex }]}>{scoreColumnLabel}</Text>
-        {showWords && <Text style={[pdfStyles.th, cellPad, { flex: 0.75 }]}>En palabras</Text>}
+        {showWords && <Text style={[pdfStyles.th, cellPad, { flex: wordsFlex }]}>En palabras</Text>}
       </View>
       {rows.map((r) => (
-        <View style={pdfStyles.tableRow} key={r.subjectName}>
-          <Text style={[pdfStyles.td, cellPad]}>{r.subjectName}</Text>
-          <Text style={[pdfStyles.tdCenter, cellPad, { flex: scoreFlex }]}>
+        <View style={pdfStyles.tableRow} key={r.subjectName} wrap={false}>
+          <Text style={[pdfStyles.td, rowPad, { flex: subjectFlex }]}>{r.subjectName}</Text>
+          {showPartials && <Text style={[pdfStyles.td, rowPad, { flex: partialsFlex, fontSize: 7.2, lineHeight: 1.15 }]}>{partialGradesText(r.grades)}</Text>}
+          <Text style={[pdfStyles.tdCenter, rowPad, { flex: scoreFlex }]}>
             {r.average === null ? "—" : r.average.toFixed(1).replace(".", ",")}
           </Text>
-          {showWords && <Text style={[pdfStyles.td, cellPad, { flex: 0.75 }]}>{gradeToWords(r.average)}</Text>}
+          {showWords && <Text style={[pdfStyles.td, rowPad, { flex: wordsFlex }]}>{gradeToWords(r.average)}</Text>}
         </View>
       ))}
       {summaryRows?.map((r, i) => (
         <View style={i === 0 ? [pdfStyles.tableRow, { borderTopWidth: 1, borderTopColor: "#1c2624" }] : pdfStyles.tableRow} key={r.label}>
-          <Text style={[pdfStyles.td, cellPad, pdfStyles.bold]}>{r.label}</Text>
+          <Text style={[pdfStyles.td, cellPad, pdfStyles.bold, { flex: subjectFlex + (showPartials ? partialsFlex : 0) }]}>{r.label}</Text>
           <Text style={[pdfStyles.tdCenter, cellPad, { flex: scoreFlex }]}>{r.value}</Text>
-          {showWords && <Text style={[pdfStyles.td, cellPad, { flex: 0.75 }]}>{r.words ?? ""}</Text>}
+          {showWords && <Text style={[pdfStyles.td, cellPad, { flex: wordsFlex }]}>{r.words ?? ""}</Text>}
         </View>
       ))}
+    </View>
+      {weighted && (
+        <Text style={{ fontSize: 7, color: "#5c6b66", marginTop: 2 }}>
+          Las evaluaciones no tienen todas la misma ponderación: el promedio de cada asignatura considera el peso de cada una.
+        </Text>
+      )}
     </View>
   );
 }
@@ -288,7 +340,7 @@ export function CertificateSignatureFooter({
           la misma altura sin importar que el bloque del Director tenga una línea extra (nombre del
           establecimiento) debajo. SIGNATURE_MARK_HEIGHT cubre el alto de la firma o del timbre (ver
           SIGNATURE_STANDARD) más la línea que va debajo (ver DirectorSignatureImage), con margen. */}
-      <View style={[pdfStyles.footerRow, { marginTop: 8, alignItems: "flex-start" }]}>
+      <View style={[pdfStyles.footerRow, { marginTop: 4, alignItems: "flex-start" }]}>
         <View style={pdfStyles.signatureBlock}>
           <View style={{ height: SIGNATURE_MARK_HEIGHT, width: "100%", justifyContent: "flex-end", alignItems: "center" }}>
             <View style={[pdfStyles.signatureLine, { marginTop: 0 }]} />

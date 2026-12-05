@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_GRADING_CONFIG, roundGrade, computeWeightedAverage } from "@/config/grading";
 import { sortByOfficialSubjectOrder, isExcludedFromReports, isTaller } from "@/config/curriculum-subjects";
-import type { SubjectAverageRow, LinkedSubjectRow } from "@/lib/pdf/OfficialCertificateShared";
+import type { SubjectAverageRow, LinkedSubjectRow, PartialGrade } from "@/lib/pdf/OfficialCertificateShared";
 
 export interface StudentReportData {
   studentId: string;
@@ -21,10 +21,31 @@ interface EvaluationRow {
   id: string;
   subject_id: string;
   weight: number;
+  eval_date: string | null;
+  created_at: string;
+  academic_periods: { name: string; order_index: number } | null;
   subjects: { name: string; linked_subject_id: string | null } | null;
 }
 
-type ScoreEntry = { score: number | null; weight: number };
+/** Datos de evaluación que se leen para los informes (mismo select en el informe individual y el masivo). */
+const EVALUATION_SELECT = "id, subject_id, weight, eval_date, created_at, academic_periods(name, order_index), subjects(name, linked_subject_id)";
+
+type ScoreEntry = { score: number | null; weight: number; sortKey: string; period: { name: string; order: number } };
+
+/** Orden de las notas parciales: período, fecha de la evaluación y, a igual fecha, la que se creó primero. */
+function evaluationSortKey(e: EvaluationRow): string {
+  const order = String(e.academic_periods?.order_index ?? 99).padStart(2, "0");
+  return `${order}|${e.eval_date ?? "9999-12-31"}|${e.created_at}`;
+}
+
+/** Notas parciales con valor (las pendientes no se listan), en orden, y si las ponderaciones de la asignatura difieren. */
+function partialGrades(scores: ScoreEntry[]): { grades: PartialGrade[]; weighted: boolean } {
+  const graded = scores.filter((s) => s.score !== null && s.score !== undefined).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  return {
+    grades: graded.map((s) => ({ score: s.score as number, periodName: s.period.name, periodOrder: s.period.order })),
+    weighted: new Set(graded.map((s) => Number(s.weight || 1))).size > 1,
+  };
+}
 type SubjectBucket = { name: string; linkedTo: string | null; scores: ScoreEntry[] };
 
 /**
@@ -71,7 +92,12 @@ function buildSubjectReport(
     if (excludeTalleres && (isTaller(e.subjects?.name) || e.subjects?.linked_subject_id)) continue;
     const entry: SubjectBucket =
       bySubject.get(e.subject_id) ?? { name: e.subjects?.name ?? "Asignatura", linkedTo: e.subjects?.linked_subject_id ?? null, scores: [] };
-    entry.scores.push({ score: scoreByEvalId.get(e.id) ?? null, weight: e.weight });
+    entry.scores.push({
+      score: scoreByEvalId.get(e.id) ?? null,
+      weight: e.weight,
+      sortKey: evaluationSortKey(e),
+      period: { name: e.academic_periods?.name ?? "", order: e.academic_periods?.order_index ?? 99 },
+    });
     bySubject.set(e.subject_id, entry);
   }
 
@@ -93,6 +119,8 @@ function buildSubjectReport(
   const unsortedRows = Array.from(mainScores.values()).map((s) => ({
     subjectName: s.name,
     average: computeWeightedAverage(s.scores, DEFAULT_GRADING_CONFIG),
+    // Exactamente las notas que entran al promedio de arriba (incluidas las de un Taller absorbido, si lo hay).
+    ...partialGrades(s.scores),
   }));
   const rows = sortByOfficialSubjectOrder(unsortedRows, courseLevel);
   linkedRows.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
@@ -133,7 +161,7 @@ export async function getStudentSubjectAverages(
 
   let evalQuery = supabase
     .from("evaluations")
-    .select("id, subject_id, weight, subjects(name, linked_subject_id)")
+    .select(EVALUATION_SELECT)
     .eq("course_id", course.id);
   if (periodId) evalQuery = evalQuery.eq("period_id", periodId);
   const { data: evaluations } = await evalQuery;
@@ -192,7 +220,7 @@ export async function getCourseSubjectAverages(
   const students = ((enrollments ?? []) as unknown as EnrollmentJoin[]).filter((e) => e.students);
   if (students.length === 0) return [];
 
-  let evalQuery = supabase.from("evaluations").select("id, subject_id, weight, subjects(name, linked_subject_id)").eq("course_id", courseId);
+  let evalQuery = supabase.from("evaluations").select(EVALUATION_SELECT).eq("course_id", courseId);
   if (periodId) evalQuery = evalQuery.eq("period_id", periodId);
   const { data: evaluations } = await evalQuery;
   const evaluationRows = (evaluations ?? []) as unknown as EvaluationRow[];
