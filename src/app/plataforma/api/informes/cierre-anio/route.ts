@@ -8,7 +8,7 @@ import { getHomeroomTeacherName } from "@/services/students";
 import { getStudentAttendanceRate } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
-import { DEFAULT_GRADING_CONFIG } from "@/config/grading";
+import { getYearEndResults } from "@/services/academic-closure";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -36,8 +36,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "El Certificado de Cierre de Año Escolar aplica solo a cursos de Enseñanza Básica (1° a 8° Básico)" }, { status: 400 });
   }
 
-  const promoted = report.generalAverage !== null && report.generalAverage >= DEFAULT_GRADING_CONFIG.approvalMinimum;
-  const situation = report.generalAverage === null ? "sin_informacion" : promoted ? "promovido" : "no_promovido";
+  // La situación final la registra UTP o Dirección: no se deduce de las notas. Se revisa antes de emitir folio.
+  const situation = (await getYearEndResults(academic_year_id, [student_id])).get(student_id);
+  if (!situation) {
+    return NextResponse.json(
+      { error: "Falta registrar la situación final de este estudiante (Informes → Informe de Cierre de Año → su curso)." },
+      { status: 400 }
+    );
+  }
+  const promoted = situation === "promovido";
 
   const { data: folio, error: folioError } = await supabase.rpc("next_certificate_folio", {
     p_cert_type: "cierre_anio",
@@ -101,7 +108,6 @@ export async function POST(request: Request) {
       nextCourseFormalName: nextFormalCourseName(report.courseLevel),
       year: year.year,
       rows: report.rows,
-      linkedRows: report.linkedRows,
       generalAverage: report.generalAverage,
       attendanceRate,
       promoted,
@@ -117,7 +123,7 @@ export async function POST(request: Request) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="certificado-cierre-anio-${folio}.pdf"`,
+      "Content-Disposition": `inline; filename="informe-cierre-anio-${folio}.pdf"`,
     },
   });
 }

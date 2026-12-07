@@ -80,7 +80,11 @@ export type SubjectRow = {
    * Taller vinculado a Lenguaje) -- su nota aparece en el informe académico
    * pero no cuenta en el promedio general. Ver 0053_subjects_linked_subject.sql. */
   linked_subject_id: string | null;
+  /** 'concepto': los informes muestran MB/B/S/I y no cuenta en el promedio general (0062). */
+  report_mode: ReportMode;
 }
+
+export type ReportMode = "nota" | "concepto";
 
 export type TeacherAssignmentRow = {
   id: string;
@@ -624,6 +628,30 @@ export type EarlyPersonalityReportRow = {
   family_agreements: string | null;
   report_date: string | null;
   delivery_date: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Situación final oficial del año (supabase/migrations/0062_academic_reports.sql). */
+export type YearEndStatus = "promovido" | "repitente";
+
+export type YearEndResultRow = {
+  id: string;
+  student_id: string;
+  academic_year_id: string;
+  status: YearEndStatus;
+  decided_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Observación del Informe Semestral (0062). */
+export type SemesterReportNoteRow = {
+  id: string;
+  student_id: string;
+  period_id: string;
+  observation: string;
   updated_by: string | null;
   created_at: string;
   updated_at: string;
@@ -1677,6 +1705,8 @@ export interface Database {
       early_personality_groups: CrudTable<EarlyPersonalityGroupRow>;
       early_personality_indicators: CrudTable<EarlyPersonalityIndicatorRow>;
       early_personality_reports: CrudTable<EarlyPersonalityReportRow>;
+      year_end_results: CrudTable<YearEndResultRow>;
+      semester_report_notes: CrudTable<SemesterReportNoteRow>;
       events: CrudTable<EventRow>;
       contact_messages: CrudTable<ContactMessageRow>;
       testimonials: CrudTable<TestimonialRow>;

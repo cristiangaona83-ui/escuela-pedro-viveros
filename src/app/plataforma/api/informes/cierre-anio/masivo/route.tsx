@@ -8,7 +8,7 @@ import { getHomeroomTeacherName } from "@/services/students";
 import { getCourseAttendanceRates } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
-import { DEFAULT_GRADING_CONFIG } from "@/config/grading";
+import { getYearEndResults } from "@/services/academic-closure";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -38,9 +38,13 @@ export async function POST(request: Request) {
   }
 
   const reports = await getCourseSubjectAverages(course_id, academic_year_id, undefined, { excludeTalleres: true });
-  const available = reports.filter((r) => r.generalAverage !== null);
+  const results = await getYearEndResults(academic_year_id, reports.map((r) => r.studentId));
+  const available = reports.filter((r) => r.generalAverage !== null && results.has(r.studentId));
   if (available.length === 0) {
-    return NextResponse.json({ error: "Ningún estudiante de este curso tiene el informe completo todavía." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Ningún estudiante de este curso tiene notas y situación final registrada todavía." },
+      { status: 400 }
+    );
   }
 
   const [homeroomTeacher, attendanceRates, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
@@ -58,7 +62,7 @@ export async function POST(request: Request) {
   const buffer = await renderToBuffer(
     <Document title={`Informes de Cierre de Año - ${course.level} ${course.letter}`}>
       {available.map((report) => {
-        const promoted = report.generalAverage !== null && report.generalAverage >= DEFAULT_GRADING_CONFIG.approvalMinimum;
+        const promoted = results.get(report.studentId) === "promovido";
         return (
           <CertificadoCierreAnioPage
             key={report.studentId}
@@ -69,7 +73,6 @@ export async function POST(request: Request) {
             nextCourseFormalName={nextCourseFormalName}
             year={year.year}
             rows={report.rows}
-            linkedRows={report.linkedRows}
             generalAverage={report.generalAverage}
             attendanceRate={attendanceRates.get(report.studentId) ?? null}
             promoted={promoted}

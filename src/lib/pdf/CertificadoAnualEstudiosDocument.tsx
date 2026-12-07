@@ -1,7 +1,7 @@
-import { Document, Page, View, Text } from "@react-pdf/renderer";
+import { Document, Page } from "@react-pdf/renderer";
 import { pdfStyles } from "./styles";
-import { CertificateInstitutionalHeader, AnnualGradesTable, LinkedSubjectsNote, CertificateSignatureFooter, compactParagraph, compactHeading } from "./OfficialCertificateShared";
-import { formatRun } from "@/lib/utils";
+import { CertificateInstitutionalHeader, LinkedSubjectsNote, CertificateSignatureFooter } from "./OfficialCertificateShared";
+import { AnnualGradesTable, ReportIntro, StudentIdentification } from "./AcademicReportShared";
 import type { SubjectAverageRow, LinkedSubjectRow } from "./OfficialCertificateShared";
 import type { InstitutionalProfile } from "@/services/school-config";
 
@@ -15,7 +15,6 @@ export interface CertificadoAnualEstudiosProps {
   linkedRows: LinkedSubjectRow[];
   generalAverage: number | null;
   attendanceRate: number | null;
-  promotionSentence: string;
   homeroomTeacherName: string | null;
   issuedAt: string;
   verificationCode: string;
@@ -25,77 +24,48 @@ export interface CertificadoAnualEstudiosProps {
 }
 
 /**
- * Solo el <Page> -- sin <Document> envolvente -- para poder componer varias
- * de estas páginas (una por estudiante) dentro de un único <Document> en la
- * impresión masiva por curso (ver bulk-report-documents.tsx). El uso
- * individual (CertificadoAnualEstudiosDocument, abajo) sigue exactamente
- * igual que antes: un <Document> con esta misma página adentro.
+ * Informe Anual: historial detallado del año (ambos semestres). La situación
+ * final no va aquí: la comunica el Informe de Cierre de Año. Solo el <Page>,
+ * para combinar varias en la impresión masiva.
  */
-export function CertificadoAnualEstudiosPage({
-  folio,
-  studentName,
-  studentRun,
-  courseFormalName,
-  year,
-  rows,
-  linkedRows,
-  generalAverage,
-  attendanceRate,
-  promotionSentence,
-  homeroomTeacherName,
-  issuedAt,
-  verificationCode,
-  directorSignatureDataUri,
-  stampDataUri,
-  profile,
-}: CertificadoAnualEstudiosProps) {
+export function CertificadoAnualEstudiosPage(props: CertificadoAnualEstudiosProps) {
+  const { studentName, studentRun, courseFormalName, year, rows, linkedRows, homeroomTeacherName, profile } = props;
   return (
-      <Page size="A4" style={[pdfStyles.page, { padding: 30 }]}>
-        <CertificateInstitutionalHeader title="CERTIFICADO ANUAL DE ESTUDIOS" year={year} profile={profile} />
+    <Page size="A4" style={[pdfStyles.page, { padding: 30 }]}>
+      <CertificateInstitutionalHeader title="INFORME ANUAL DE CALIFICACIONES" year={year} profile={profile} />
+      <StudentIdentification
+        studentName={studentName}
+        studentRun={studentRun}
+        courseName={courseFormalName}
+        year={year}
+        homeroomTeacherName={homeroomTeacherName}
+      />
+      <ReportIntro>
+        Historial académico del año escolar, según el Plan y Programas de Estudio aprobado por {profile.officialRecognition.planDecree} y las
+        normas de evaluación, calificación y promoción del {profile.officialRecognition.evaluationDecree}.
+      </ReportIntro>
 
-        <Text style={compactParagraph}>
-          La {profile.name}, reconocida oficialmente por el Ministerio de Educación de la República de Chile, según Resolución RECOFI{" "}
-          {profile.officialRecognition.recofi}, RBD {profile.rbd}, otorga el presente Certificado Anual de Estudios, correspondiente a las
-          calificaciones anuales y situación final de: <Text style={pdfStyles.bold}>{studentName.toUpperCase()}</Text>, RUN{" "}
-          <Text style={pdfStyles.bold}>{formatRun(studentRun)}</Text>, estudiante de <Text style={pdfStyles.bold}>{courseFormalName}</Text>,
-          de acuerdo con el Plan y Programas de Estudio aprobado por {profile.officialRecognition.planDecree} y con las normas de
-          evaluación, calificación y promoción escolar establecidas en el {profile.officialRecognition.evaluationDecree}.
-        </Text>
+      <AnnualGradesTable rows={rows} generalAverage={props.generalAverage} attendanceRate={props.attendanceRate} />
 
-        <AnnualGradesTable rows={rows} generalAverage={generalAverage} attendanceRate={attendanceRate} />
+      <LinkedSubjectsNote rows={linkedRows} showWords />
 
-        <LinkedSubjectsNote rows={linkedRows} showWords />
-
-        <View style={{ marginTop: 4 }}>
-          <Text style={compactHeading}>Situación Final</Text>
-          <Text style={compactParagraph}>{promotionSentence}</Text>
-        </View>
-
-        <View style={{ marginTop: 0 }}>
-          <Text style={compactHeading}>Observaciones</Text>
-          <Text style={compactParagraph}>
-            La situación final ha sido determinada conforme a las disposiciones establecidas en el {profile.officialRecognition.evaluationDecree}{" "}
-            y en el Reglamento de Evaluación y Promoción Escolar del establecimiento.
-          </Text>
-        </View>
-
-        <CertificateSignatureFooter
-          homeroomTeacherName={homeroomTeacherName}
-          issuedAt={issuedAt}
-          folio={folio}
-          verificationCode={verificationCode}
-          directorSignatureDataUri={directorSignatureDataUri}
-          stampDataUri={stampDataUri}
-          profile={profile}
-        />
-      </Page>
+      <CertificateSignatureFooter
+        homeroomTeacherName={homeroomTeacherName}
+        issuedAt={props.issuedAt}
+        folio={props.folio}
+        verificationCode={props.verificationCode}
+        directorSignatureDataUri={props.directorSignatureDataUri}
+        stampDataUri={props.stampDataUri}
+        profile={profile}
+      />
+    </Page>
   );
 }
 
-/** Uso individual (sin cambios de comportamiento): un <Document> con la misma página que arriba. */
+/** Uso individual: un <Document> con la misma página que arriba. */
 export function CertificadoAnualEstudiosDocument(props: CertificadoAnualEstudiosProps) {
   return (
-    <Document title={`Certificado Anual de Estudios - ${props.studentName}`}>
+    <Document title={`Informe Anual - ${props.studentName}`}>
       <CertificadoAnualEstudiosPage {...props} />
     </Document>
   );

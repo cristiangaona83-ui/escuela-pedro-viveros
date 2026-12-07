@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { renderToBuffer, Document } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { CertificadoAnualEstudiosPage } from "@/lib/pdf/CertificadoAnualEstudiosDocument";
-import { formalCourseName, nextFormalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
+import { formalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { getCourseSubjectAverages } from "@/services/report-data";
 import { getHomeroomTeacherName } from "@/services/students";
 import { getCourseAttendanceRates } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
-import { DEFAULT_GRADING_CONFIG } from "@/config/grading";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -56,16 +55,7 @@ export async function POST(request: Request) {
 
   const buffer = await renderToBuffer(
     <Document title={`Informes Anuales - ${course.level} ${course.letter}`}>
-      {available.map((report) => {
-        const promoted = report.generalAverage !== null && report.generalAverage >= DEFAULT_GRADING_CONFIG.approvalMinimum;
-        const promotionSentence = promoted
-          ? (() => {
-              const next = nextFormalCourseName(report.courseLevel);
-              return `En consecuencia, el/la estudiante es promovido/a a ${next ?? "el nivel siguiente"}${next ? "" : ", concluyendo la Enseñanza Básica en el establecimiento"}.`;
-            })()
-          : `En consecuencia, el/la estudiante no es promovido/a, permaneciendo en ${courseFormalName}.`;
-
-        return (
+      {available.map((report) => (
           <CertificadoAnualEstudiosPage
             key={report.studentId}
             folio="—"
@@ -77,7 +67,6 @@ export async function POST(request: Request) {
             linkedRows={report.linkedRows}
             generalAverage={report.generalAverage}
             attendanceRate={attendanceRates.get(report.studentId) ?? null}
-            promotionSentence={promotionSentence}
             homeroomTeacherName={homeroomTeacher}
             issuedAt={issuedAt}
             verificationCode="Impresión masiva — no constituye emisión oficial individual"
@@ -85,8 +74,7 @@ export async function POST(request: Request) {
             stampDataUri={stampDataUri}
             profile={profile}
           />
-        );
-      })}
+      ))}
     </Document>
   );
 

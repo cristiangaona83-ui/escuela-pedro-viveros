@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 
 /**
  * Porcentaje de asistencia de un estudiante en un rango de fechas, para un
@@ -14,15 +15,19 @@ export async function getStudentAttendanceRate(
   dateTo: string
 ): Promise<number | null> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("attendance")
-    .select("status")
-    .eq("student_id", studentId)
-    .eq("course_id", courseId)
-    .gte("date", dateFrom)
-    .lte("date", dateTo);
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from("attendance")
+      .select("status")
+      .eq("student_id", studentId)
+      .eq("course_id", courseId)
+      .gte("date", dateFrom)
+      .lte("date", dateTo)
+      .order("id")
+      .range(from, to)
+  );
 
-  if (!data || data.length === 0) return null;
+  if (data.length === 0) return null;
   const attended = data.filter((r) => r.status === "presente" || r.status === "atraso").length;
   return Math.round((attended / data.length) * 1000) / 10;
 }
@@ -35,10 +40,13 @@ export async function getStudentAttendanceRate(
  */
 export async function getCourseAttendanceRates(courseId: string, dateFrom: string, dateTo: string): Promise<Map<string, number | null>> {
   const supabase = await createClient();
-  const { data } = await supabase.from("attendance").select("student_id, status").eq("course_id", courseId).gte("date", dateFrom).lte("date", dateTo);
+  // Un curso completo suma miles de registros al año: se leen todos por páginas.
+  const data = await fetchAllRows((from, to) =>
+    supabase.from("attendance").select("student_id, status").eq("course_id", courseId).gte("date", dateFrom).lte("date", dateTo).order("id").range(from, to)
+  );
 
   const byStudent = new Map<string, { total: number; attended: number }>();
-  for (const r of data ?? []) {
+  for (const r of data) {
     const entry = byStudent.get(r.student_id) ?? { total: 0, attended: 0 };
     entry.total += 1;
     if (r.status === "presente" || r.status === "atraso") entry.attended += 1;

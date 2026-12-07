@@ -9,6 +9,7 @@ import { getStudentAttendanceRate } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
 import { getSessionContext } from "@/features/auth/session";
+import { getSemesterNotes } from "@/services/academic-closure";
 import { canWrite } from "@/features/auth/can";
 
 export const runtime = "nodejs";
@@ -88,12 +89,13 @@ export async function POST(request: Request) {
   // Rango de asistencia: fechas reales del período si están definidas, si no todo el año calendario.
   const dateFrom = period.start_date ?? `${year}-01-01`;
   const dateTo = period.end_date ?? `${year}-12-31`;
-  const [homeroomTeacher, attendanceRate, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
+  const [homeroomTeacher, attendanceRate, directorSignatureDataUri, stampDataUri, profile, notes] = await Promise.all([
     getHomeroomTeacherName(report.courseId),
     getStudentAttendanceRate(student_id, report.courseId, dateFrom, dateTo),
     getDirectorSignatureDataUri(),
     getInstitutionalStampDataUri(),
     getInstitutionalProfile(),
+    getSemesterNotes(period_id, [student_id]),
   ]);
 
   const buffer = await renderToBuffer(
@@ -108,6 +110,8 @@ export async function POST(request: Request) {
       linkedRows: report.linkedRows,
       generalAverage: report.generalAverage,
       attendanceRate,
+      semesterAttendance: Boolean(period.start_date && period.end_date),
+      observation: notes.get(student_id) ?? null,
       homeroomTeacherName: homeroomTeacher,
       issuedAt: certificate.issued_at,
       verificationCode: certificate.verification_code,
@@ -120,7 +124,7 @@ export async function POST(request: Request) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="certificado-semestral-estudios-${folio}.pdf"`,
+      "Content-Disposition": `inline; filename="informe-semestral-${folio}.pdf"`,
     },
   });
 }

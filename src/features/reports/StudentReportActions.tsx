@@ -25,6 +25,7 @@ export function StudentReportActions({
   year,
   period,
   available,
+  unavailableReason = "Sin notas suficientes",
 }: {
   tipo: string;
   studentId: string;
@@ -32,6 +33,7 @@ export function StudentReportActions({
   year: string;
   period?: string;
   available: boolean;
+  unavailableReason?: string;
 }) {
   const [loading, setLoading] = useState<"ver" | "imprimir" | null>(null);
 
@@ -47,7 +49,7 @@ export function StudentReportActions({
   if (!available) {
     return (
       <div className="flex items-center gap-3 text-xs text-slate-400">
-        <span>Sin notas suficientes</span>
+        <span>{unavailableReason}</span>
         <Link href={`/plataforma/calificaciones/${courseId}?year=${year}${period ? `&period=${period}` : ""}`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
           <Pencil className="h-3.5 w-3.5" /> Editar
         </Link>

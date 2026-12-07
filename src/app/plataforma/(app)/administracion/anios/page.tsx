@@ -10,6 +10,7 @@ import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { AcademicYearForm } from "@/features/admin/AcademicYearForm";
 import { PeriodStatusToggle } from "@/features/admin/PeriodStatusToggle";
+import { PeriodDatesForm } from "@/features/admin/PeriodDatesForm";
 import { SetCurrentYearButton } from "@/features/admin/SetCurrentYearButton";
 
 export const metadata: Metadata = { title: "Años académicos" };
@@ -55,7 +56,8 @@ export default async function AniosPage() {
         {years && years.length > 0 ? (
           years.map((y) => {
             const periods =
-              (y as unknown as { academic_periods: { id: string; name: string; order_index: number; status: "abierto" | "cerrado" }[] }).academic_periods ?? [];
+              (y as unknown as { academic_periods: { id: string; name: string; order_index: number; status: "abierto" | "cerrado"; start_date: string | null; end_date: string | null }[] })
+                .academic_periods ?? [];
             const courseCount = coursesByYear.get(y.id) ?? 0;
             const enrollmentCount = enrollmentsByYear.get(y.id) ?? 0;
             return (
@@ -88,6 +90,7 @@ export default async function AniosPage() {
                       .map((p) => (
                         <div key={p.id} className="flex items-center gap-2 text-sm text-slate-600">
                           {p.name} <PeriodStatusToggle periodId={p.id} status={p.status} />
+                          {canSetCurrent && <PeriodDatesForm periodId={p.id} periodName={`${p.name} ${y.year}`} startDate={p.start_date} endDate={p.end_date} />}
                         </div>
                       ))}
                   </div>

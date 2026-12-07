@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { createClient } from "@/lib/supabase/server";
 import { SubjectForm } from "@/features/subjects/SubjectForm";
 import { LinkedSubjectSelect } from "@/features/subjects/LinkedSubjectSelect";
+import { ReportModeSelect } from "@/features/subjects/ReportModeSelect";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import type { SubjectRow } from "@/types/database";
@@ -51,6 +52,11 @@ export default async function AsignaturasPage() {
                       <div className="flex items-center gap-2">
                         <Badge tone="neutral">{s.code}</Badge>
                         <Badge tone={s.active ? "success" : "danger"}>{s.active ? "Activa" : "Inactiva"}</Badge>
+                        {allowedToWrite ? (
+                          <ReportModeSelect subjectId={s.id} subjectName={s.name} reportMode={s.report_mode} />
+                        ) : (
+                          s.report_mode === "concepto" && <Badge tone="neutral">Concepto</Badge>
+                        )}
                         {allowedToWrite && (
                           <LinkedSubjectSelect subjectId={s.id} linkedSubjectId={s.linked_subject_id} options={linkOptions} />
                         )}

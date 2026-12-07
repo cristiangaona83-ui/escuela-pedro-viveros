@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { CertificadoAnualEstudiosDocument } from "@/lib/pdf/CertificadoAnualEstudiosDocument";
-import { formalCourseName, nextFormalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
+import { formalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { getStudentSubjectAverages } from "@/services/report-data";
 import { getHomeroomTeacherName } from "@/services/students";
 import { getStudentAttendanceRate } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
-import { DEFAULT_GRADING_CONFIG } from "@/config/grading";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -90,16 +89,6 @@ export async function POST(request: Request) {
   ]);
 
   const courseFormalName = formalCourseName(report.courseLevel, report.courseLetter);
-  const promoted = report.generalAverage !== null && report.generalAverage >= DEFAULT_GRADING_CONFIG.approvalMinimum;
-  const promotionSentence =
-    report.generalAverage === null
-      ? "La situación final no puede determinarse por falta de calificaciones registradas."
-      : promoted
-        ? (() => {
-            const next = nextFormalCourseName(report.courseLevel);
-            return `En consecuencia, el/la estudiante es promovido/a a ${next ?? "el nivel siguiente"}${next ? "" : ", concluyendo la Enseñanza Básica en el establecimiento"}.`;
-          })()
-        : `En consecuencia, el/la estudiante no es promovido/a, permaneciendo en ${courseFormalName}.`;
 
   const buffer = await renderToBuffer(
     CertificadoAnualEstudiosDocument({
@@ -112,7 +101,6 @@ export async function POST(request: Request) {
       linkedRows: report.linkedRows,
       generalAverage: report.generalAverage,
       attendanceRate,
-      promotionSentence,
       homeroomTeacherName: homeroomTeacher,
       issuedAt: certificate.issued_at,
       verificationCode: certificate.verification_code,
@@ -125,7 +113,7 @@ export async function POST(request: Request) {
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="certificado-anual-estudios-${folio}.pdf"`,
+      "Content-Disposition": `inline; filename="informe-anual-${folio}.pdf"`,
     },
   });
 }

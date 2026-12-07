@@ -1,8 +1,7 @@
 import { Document, Page, View, Text } from "@react-pdf/renderer";
 import { pdfStyles } from "./styles";
-import { CertificateInstitutionalHeader, GradesWordsTable, LinkedSubjectsNote, CertificateSignatureFooter, compactParagraph, compactHeading } from "./OfficialCertificateShared";
-import { gradeToWords } from "./academic-certificate-wording";
-import { formatRun } from "@/lib/utils";
+import { CertificateInstitutionalHeader, LinkedSubjectsNote, CertificateSignatureFooter, compactHeading } from "./OfficialCertificateShared";
+import { ReportIntro, SemesterGradesTable, StudentIdentification } from "./AcademicReportShared";
 import type { SubjectAverageRow, LinkedSubjectRow } from "./OfficialCertificateShared";
 import type { InstitutionalProfile } from "@/services/school-config";
 
@@ -17,6 +16,10 @@ export interface CertificadoSemestralEstudiosProps {
   linkedRows: LinkedSubjectRow[];
   generalAverage: number | null;
   attendanceRate: number | null;
+  /** false cuando el semestre no tiene fechas: la asistencia es la del año a la fecha y se rotula así. */
+  semesterAttendance: boolean;
+  /** Observación registrada para este estudiante y semestre; sin ella no se imprime el apartado. */
+  observation: string | null;
   homeroomTeacherName: string | null;
   issuedAt: string;
   verificationCode: string;
@@ -25,84 +28,60 @@ export interface CertificadoSemestralEstudiosProps {
   profile: InstitutionalProfile;
 }
 
-/** Solo el <Page> -- ver comentario equivalente en CertificadoAnualEstudiosDocument.tsx. */
-export function CertificadoSemestralEstudiosPage({
-  folio,
-  studentName,
-  studentRun,
-  courseFormalName,
-  periodName,
-  year,
-  rows,
-  linkedRows,
-  generalAverage,
-  attendanceRate,
-  homeroomTeacherName,
-  issuedAt,
-  verificationCode,
-  directorSignatureDataUri,
-  stampDataUri,
-  profile,
-}: CertificadoSemestralEstudiosProps) {
+/** Informe Semestral: rendimiento del estudiante durante un semestre. Solo el <Page>, para la impresión masiva. */
+export function CertificadoSemestralEstudiosPage(props: CertificadoSemestralEstudiosProps) {
+  const { studentName, studentRun, courseFormalName, periodName, year, rows, linkedRows, homeroomTeacherName, observation, profile } = props;
   return (
-      <Page size="A4" style={[pdfStyles.page, { padding: 30 }]}>
-        <CertificateInstitutionalHeader title="CERTIFICADO SEMESTRAL DE ESTUDIOS" year={year} profile={profile} />
+    <Page size="A4" style={[pdfStyles.page, { padding: 30 }]}>
+      <CertificateInstitutionalHeader title="INFORME SEMESTRAL DE CALIFICACIONES" year={year} profile={profile} />
+      <StudentIdentification
+        studentName={studentName}
+        studentRun={studentRun}
+        courseName={courseFormalName}
+        year={year}
+        periodName={periodName}
+        homeroomTeacherName={homeroomTeacherName}
+      />
+      <ReportIntro>
+        Rendimiento académico del semestre, según el Plan y Programas de Estudio aprobado por {profile.officialRecognition.planDecree} y las
+        normas de evaluación del {profile.officialRecognition.evaluationDecree}.
+      </ReportIntro>
 
-        <Text style={compactParagraph}>
-          La {profile.name}, reconocida oficialmente por el Ministerio de Educación de la República de Chile, según Resolución RECOFI{" "}
-          {profile.officialRecognition.recofi}, RBD {profile.rbd}, certifica que: <Text style={pdfStyles.bold}>{studentName.toUpperCase()}</Text>,
-          RUN <Text style={pdfStyles.bold}>{formatRun(studentRun)}</Text>, estudiante de{" "}
-          <Text style={pdfStyles.bold}>{courseFormalName}</Text>, registra las siguientes calificaciones correspondientes al {periodName} del
-          año escolar {year}, de acuerdo con el Plan y Programas de Estudio aprobado por {profile.officialRecognition.planDecree} y con las
-          normas de evaluación, calificación y promoción escolar establecidas en el {profile.officialRecognition.evaluationDecree}.
-        </Text>
+      <SemesterGradesTable
+        rows={rows}
+        generalAverage={props.generalAverage}
+        attendanceRate={props.attendanceRate}
+        attendanceLabel={props.semesterAttendance ? "Porcentaje de asistencia semestral" : "Porcentaje de asistencia del año a la fecha"}
+      />
 
-        <GradesWordsTable
-          rows={rows}
-          showWords
-          scoreColumnLabel="Calificación"
-          summaryRows={[
-            {
-              label: "Promedio General del Semestre",
-              value: generalAverage === null ? "—" : generalAverage.toFixed(1).replace(".", ","),
-              words: generalAverage === null ? "" : gradeToWords(generalAverage),
-            },
-            {
-              label: "Porcentaje de Asistencia",
-              value: attendanceRate === null ? "Sin información" : `${attendanceRate.toFixed(0)} %`,
-            },
-          ]}
-        />
+      <LinkedSubjectsNote rows={linkedRows} showWords />
 
-        <LinkedSubjectsNote rows={linkedRows} showWords />
-
-        <View style={{ marginTop: 4 }}>
+      {observation && (
+        <View style={{ marginTop: 8 }} wrap={false}>
           <Text style={compactHeading}>Observaciones</Text>
-          <Text style={compactParagraph}>
-            Las calificaciones consignadas corresponden al período académico señalado y han sido registradas conforme a las disposiciones
-            establecidas en el {profile.officialRecognition.evaluationDecree} y en el Reglamento de Evaluación y Promoción Escolar del
-            establecimiento. Se extiende el presente certificado a petición de la persona interesada, para los fines que estime
-            pertinentes.
-          </Text>
+          <View style={{ borderWidth: 1, borderColor: "#cfded6", padding: 6 }}>
+            <Text style={{ fontSize: 9, lineHeight: 1.4, textAlign: "justify" }}>{observation}</Text>
+          </View>
         </View>
+      )}
 
-        <CertificateSignatureFooter
-          homeroomTeacherName={homeroomTeacherName}
-          issuedAt={issuedAt}
-          folio={folio}
-          verificationCode={verificationCode}
-          directorSignatureDataUri={directorSignatureDataUri}
-          stampDataUri={stampDataUri}
-          profile={profile}
-        />
-      </Page>
+      <CertificateSignatureFooter
+        homeroomTeacherName={homeroomTeacherName}
+        issuedAt={props.issuedAt}
+        folio={props.folio}
+        verificationCode={props.verificationCode}
+        directorSignatureDataUri={props.directorSignatureDataUri}
+        stampDataUri={props.stampDataUri}
+        profile={profile}
+      />
+    </Page>
   );
 }
 
-/** Uso individual (sin cambios de comportamiento): un <Document> con la misma página que arriba. */
+/** Uso individual: un <Document> con la misma página que arriba. */
 export function CertificadoSemestralEstudiosDocument(props: CertificadoSemestralEstudiosProps) {
   return (
-    <Document title={`Certificado Semestral de Estudios - ${props.studentName}`}>
+    <Document title={`Informe Semestral - ${props.studentName}`}>
       <CertificadoSemestralEstudiosPage {...props} />
     </Document>
   );

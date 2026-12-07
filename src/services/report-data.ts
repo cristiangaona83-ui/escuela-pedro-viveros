@@ -25,11 +25,11 @@ interface EvaluationRow {
   eval_date: string | null;
   created_at: string;
   academic_periods: { name: string; order_index: number } | null;
-  subjects: { name: string; linked_subject_id: string | null } | null;
+  subjects: { name: string; linked_subject_id: string | null; report_mode: "nota" | "concepto" } | null;
 }
 
 /** Datos de evaluación que se leen para los informes (mismo select en el informe individual y el masivo). */
-const EVALUATION_SELECT = "id, subject_id, weight, eval_date, created_at, academic_periods(name, order_index), subjects(name, linked_subject_id)";
+const EVALUATION_SELECT = "id, subject_id, weight, eval_date, created_at, academic_periods(name, order_index), subjects(name, linked_subject_id, report_mode)";
 
 type ScoreEntry = { score: number | null; weight: number; sortKey: string; period: { name: string; order: number } };
 
@@ -55,7 +55,7 @@ function partialGrades(scores: ScoreEntry[]): { grades: PartialGrade[]; periodAv
     weighted: new Set(graded.map((s) => Number(s.weight || 1))).size > 1,
   };
 }
-type SubjectBucket = { name: string; linkedTo: string | null; scores: ScoreEntry[] };
+type SubjectBucket = { name: string; linkedTo: string | null; concept: boolean; scores: ScoreEntry[] };
 
 /**
  * Arma las filas de asignaturas de un estudiante a partir de las
@@ -100,7 +100,12 @@ function buildSubjectReport(
     // Informes sin talleres: ni aparecen ni suman al promedio de la asignatura troncal a la que estén vinculados.
     if (excludeTalleres && (isTaller(e.subjects?.name) || e.subjects?.linked_subject_id)) continue;
     const entry: SubjectBucket =
-      bySubject.get(e.subject_id) ?? { name: e.subjects?.name ?? "Asignatura", linkedTo: e.subjects?.linked_subject_id ?? null, scores: [] };
+      bySubject.get(e.subject_id) ?? {
+        name: e.subjects?.name ?? "Asignatura",
+        linkedTo: e.subjects?.linked_subject_id ?? null,
+        concept: e.subjects?.report_mode === "concepto",
+        scores: [],
+      };
     entry.scores.push({
       score: scoreByEvalId.get(e.id) ?? null,
       weight: e.weight,
@@ -111,9 +116,9 @@ function buildSubjectReport(
   }
 
   // Asignaturas troncales (sin vínculo): parten con sus propias evaluaciones; más abajo absorben las de cualquier Taller que apunte a ellas.
-  const mainScores = new Map<string, { name: string; scores: ScoreEntry[] }>();
+  const mainScores = new Map<string, { name: string; concept: boolean; scores: ScoreEntry[] }>();
   for (const [id, bucket] of bySubject) {
-    if (bucket.linkedTo === null) mainScores.set(id, { name: bucket.name, scores: [...bucket.scores] });
+    if (bucket.linkedTo === null) mainScores.set(id, { name: bucket.name, concept: bucket.concept, scores: [...bucket.scores] });
   }
 
   const linkedRows: LinkedSubjectRow[] = [];
@@ -130,12 +135,14 @@ function buildSubjectReport(
     const partial = partialGrades(s.scores);
     return {
       subjectName: s.name,
+      concept: s.concept,
       // Promedio final de la asignatura: promedio de sus semestres. En un informe semestral hay un solo período.
       average: meanOf(partial.periodAverages.map((p) => p.average)),
       ...partial,
     };
   });
-  const rows = sortByOfficialSubjectOrder(unsortedRows, courseLevel);
+  // Las asignaturas con concepto van al final, después de las que promedian.
+  const rows = sortByOfficialSubjectOrder(unsortedRows, courseLevel).sort((a, b) => Number(a.concept) - Number(b.concept));
   linkedRows.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 
   return { rows, linkedRows };
@@ -148,7 +155,8 @@ function meanOf(values: (number | null)[]): number | null {
 }
 
 function generalAverageFromRows(rows: SubjectAverageRow[]): number | null {
-  return meanOf(rows.map((r) => r.average));
+  // Las asignaturas con concepto no inciden en el promedio general ni en la promoción.
+  return meanOf(rows.filter((r) => !r.concept).map((r) => r.average));
 }
 
 export interface ReportOptions {
@@ -182,7 +190,9 @@ export async function getStudentSubjectAverages(
     .select(EVALUATION_SELECT)
     .eq("course_id", course.id);
   if (periodId) evalQuery = evalQuery.eq("period_id", periodId);
-  const { data: evaluations } = await evalQuery;
+  const { data: evaluations, error: evaluationsError } = await evalQuery;
+  // Un informe en blanco por una consulta fallida se confundiría con "sin notas".
+  if (evaluationsError) throw new Error(`No se pudieron leer las evaluaciones: ${evaluationsError.message}`);
   const evaluationRows = (evaluations ?? []) as unknown as EvaluationRow[];
 
   const evalIds = evaluationRows.map((e) => e.id);
@@ -240,7 +250,8 @@ export async function getCourseSubjectAverages(
 
   let evalQuery = supabase.from("evaluations").select(EVALUATION_SELECT).eq("course_id", courseId);
   if (periodId) evalQuery = evalQuery.eq("period_id", periodId);
-  const { data: evaluations } = await evalQuery;
+  const { data: evaluations, error: evaluationsError } = await evalQuery;
+  if (evaluationsError) throw new Error(`No se pudieron leer las evaluaciones: ${evaluationsError.message}`);
   const evaluationRows = (evaluations ?? []) as unknown as EvaluationRow[];
   const evalIds = evaluationRows.map((e) => e.id);
 

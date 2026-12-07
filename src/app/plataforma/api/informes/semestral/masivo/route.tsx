@@ -9,6 +9,7 @@ import { getCourseAttendanceRates } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
 import { getSessionContext } from "@/features/auth/session";
+import { getSemesterNotes } from "@/services/academic-closure";
 import { canWrite } from "@/features/auth/can";
 
 export const runtime = "nodejs";
@@ -58,12 +59,13 @@ export async function POST(request: Request) {
 
   const dateFrom = period.start_date ?? `${year}-01-01`;
   const dateTo = period.end_date ?? `${year}-12-31`;
-  const [homeroomTeacher, attendanceRates, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
+  const [homeroomTeacher, attendanceRates, directorSignatureDataUri, stampDataUri, profile, notes] = await Promise.all([
     getHomeroomTeacherName(course_id),
     getCourseAttendanceRates(course_id, dateFrom, dateTo),
     getDirectorSignatureDataUri(),
     getInstitutionalStampDataUri(),
     getInstitutionalProfile(),
+    getSemesterNotes(period_id, available.map((r) => r.studentId)),
   ]);
 
   const courseFormalName = formalCourseName(course.level, course.letter);
@@ -87,6 +89,8 @@ export async function POST(request: Request) {
           linkedRows={report.linkedRows}
           generalAverage={report.generalAverage}
           attendanceRate={attendanceRates.get(report.studentId) ?? null}
+          semesterAttendance={Boolean(period.start_date && period.end_date)}
+          observation={notes.get(report.studentId) ?? null}
           homeroomTeacherName={homeroomTeacher}
           issuedAt={issuedAt}
           verificationCode="Impresión masiva — no constituye emisión oficial individual"

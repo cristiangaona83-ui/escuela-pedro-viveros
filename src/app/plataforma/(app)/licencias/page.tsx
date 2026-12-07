@@ -69,7 +69,7 @@ export default async function LicenciasPage({ searchParams }: { searchParams: Pr
   const minimum = DEFAULT_GRADING_CONFIG.approvalMinimum;
   const reports = year && course ? await getCourseSubjectAverages(course.id, year.id, undefined, { excludeTalleres: true }) : [];
   const students = reports.map((r) => {
-    const failedSubjects = r.rows.filter((row) => row.average !== null && row.average < minimum).length;
+    const failedSubjects = r.rows.filter((row) => !row.concept && row.average !== null && row.average < minimum).length;
     return {
       id: r.studentId,
       name: r.studentName,
