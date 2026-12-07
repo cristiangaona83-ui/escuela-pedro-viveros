@@ -140,13 +140,13 @@ export function SemesterGradesTable({
       <View style={frame}>
         <View style={{ flexDirection: "row", backgroundColor: HEAD_FILL }}>
           <Text style={{ ...head, ...col(W.subject) }}>Asignatura</Text>
-          <Text style={{ ...head, ...col(W.notes), ...divider }}>Calificaciones parciales</Text>
+          <Text style={{ ...head, ...col(W.notes), ...centered, ...divider }}>Calificaciones parciales</Text>
           <Text style={{ ...head, ...col(W.average), ...centered, ...divider }}>Promedio semestral</Text>
         </View>
         {rows.map((r) => (
           <View key={r.subjectName} style={rowLine} wrap={false}>
             <Text style={{ ...cell, ...col(W.subject) }}>{r.subjectName}</Text>
-            <Text style={{ ...cell, ...col(W.notes), ...divider }}>{partialsText(r.grades, r.concept)}</Text>
+            <Text style={{ ...cell, ...col(W.notes), ...centered, ...divider }}>{partialsText(r.grades, r.concept)}</Text>
             <Text style={{ ...cell, ...col(W.average), ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
               {showValue(r.average, r.concept)}
             </Text>
@@ -208,7 +208,7 @@ export function AnnualGradesTable({
             <View key={p.order} style={{ ...col(periodWidth), ...divider }}>
               <Text style={{ ...head, ...centered, borderBottomWidth: 1, borderBottomColor: LINE }}>{p.name.toUpperCase()}</Text>
               <View style={{ flexDirection: "row" }}>
-                <Text style={{ ...head, ...col(inner.notes) }}>Notas parciales</Text>
+                <Text style={{ ...head, ...col(inner.notes), ...centered }}>Notas parciales</Text>
                 <Text style={{ ...head, ...col(inner.average), ...centered, ...divider }}>Prom.</Text>
               </View>
             </View>
@@ -223,7 +223,7 @@ export function AnnualGradesTable({
             <Text style={{ ...cell, ...col(W.subject) }}>{r.subjectName}</Text>
             {periods.map((p) => (
               <View key={p.order} style={{ ...col(periodWidth), flexDirection: "row", ...divider }}>
-                <Text style={{ ...cell, ...col(inner.notes), fontSize: 7.4, lineHeight: 1.2 }}>
+                <Text style={{ ...cell, ...col(inner.notes), ...centered, fontSize: 7.4, lineHeight: 1.2 }}>
                   {partialsText(r.grades?.filter((g) => g.periodOrder === p.order), r.concept)}
                 </Text>
                 <Text style={{ ...cell, ...col(inner.average), ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
