@@ -3,6 +3,7 @@ import { pdfStyles } from "./styles";
 import { getLogoDataUri } from "./DocumentHeader";
 import { SITE } from "@/config/site";
 import { formatDate } from "@/lib/utils";
+import { DEFAULT_GRADING_CONFIG, roundGrade } from "@/config/grading";
 import { gradeToWords } from "./academic-certificate-wording";
 import type { InstitutionalProfile } from "@/services/school-config";
 import { fitSignature, SIGNATURE_STANDARD } from "./signature-image";
@@ -14,9 +15,17 @@ export interface PartialGrade {
   periodOrder: number;
 }
 
+/** Promedio de una asignatura en un período. */
+export interface PeriodAverage {
+  order: number;
+  name: string;
+  average: number | null;
+}
+
 export interface SubjectAverageRow {
   subjectName: string;
   average: number | null;
+  periodAverages?: PeriodAverage[];
   /** Notas parciales que forman el promedio, en orden de aplicación. */
   grades?: PartialGrade[];
   /** true si las evaluaciones de la asignatura no pesan todas lo mismo (el promedio no es simple). */
@@ -24,6 +33,9 @@ export interface SubjectAverageRow {
 }
 
 const formatScore = (value: number) => value.toFixed(1).replace(".", ",");
+
+/** Espacio fijo + espacio normal: la línea solo se corta entre notas y no aparece un guion al final. */
+const NOTE_SEPARATOR = "\u00a0 ";
 
 /** "Primer Semestre" -> "1° Sem.": rótulo corto para agrupar las notas cuando hay más de un período. */
 function shortPeriodLabel(name: string, order: number): string {
@@ -36,11 +48,11 @@ function shortPeriodLabel(name: string, order: number): string {
 function partialGradesText(grades: PartialGrade[] | undefined): string {
   if (!grades || grades.length === 0) return "—";
   const periods = [...new Set(grades.map((g) => g.periodOrder))].sort((a, b) => a - b);
-  if (periods.length === 1) return grades.map((g) => formatScore(g.score)).join("  ");
+  if (periods.length === 1) return grades.map((g) => formatScore(g.score)).join(NOTE_SEPARATOR);
   return periods
     .map((order) => {
       const inPeriod = grades.filter((g) => g.periodOrder === order);
-      return `${shortPeriodLabel(inPeriod[0].periodName, order)}: ${inPeriod.map((g) => formatScore(g.score)).join("  ")}`;
+      return `${shortPeriodLabel(inPeriod[0].periodName, order)}: ${inPeriod.map((g) => formatScore(g.score)).join(NOTE_SEPARATOR)}`;
     })
     .join("\n");
 }
@@ -269,6 +281,110 @@ export function GradesWordsTable({
           Las evaluaciones no tienen todas la misma ponderación: el promedio de cada asignatura considera el peso de cada una.
         </Text>
       )}
+    </View>
+  );
+}
+
+const ANNUAL = { subject: 1.5, notes: 1.7, average: 0.46, final: 0.58, words: 1.05 };
+const DEFAULT_PERIODS = [
+  { order: 1, name: "Primer Semestre" },
+  { order: 2, name: "Segundo Semestre" },
+];
+
+/**
+ * Tabla del Certificado Anual de Estudios: por cada semestre, sus notas
+ * parciales y su promedio bajo un título común, y al final la calificación
+ * anual.
+ */
+export function AnnualGradesTable({
+  rows,
+  generalAverage,
+  attendanceRate,
+}: {
+  rows: SubjectAverageRow[];
+  generalAverage: number | null;
+  attendanceRate: number | null;
+}) {
+  // Primer y segundo semestre aparecen siempre; si hubiera otro período con evaluaciones, se agrega.
+  const names = new Map(DEFAULT_PERIODS.map((p) => [p.order, p.name]));
+  for (const row of rows) for (const p of row.periodAverages ?? []) if (p.name) names.set(p.order, p.name);
+  const periods = [...names].sort(([a], [b]) => a - b).map(([order, name]) => ({ order, name }));
+
+  const averageOf = (row: SubjectAverageRow, order: number) => row.periodAverages?.find((p) => p.order === order)?.average ?? null;
+  const periodGeneral = (order: number) => {
+    const values = rows.map((r) => averageOf(r, order)).filter((v): v is number => v !== null);
+    return values.length ? roundGrade(values.reduce((a, b) => a + b, 0) / values.length, DEFAULT_GRADING_CONFIG) : null;
+  };
+  const show = (value: number | null) => (value === null ? "—" : formatScore(value));
+
+  const cell = { paddingHorizontal: 3, paddingVertical: 2, fontSize: 8, color: "#1c2624" };
+  const head = { ...cell, fontFamily: "Helvetica-Bold", color: "#274a3a", fontSize: 7.5 };
+  const divider = { borderLeftWidth: 1, borderLeftColor: "#dce8e2" };
+  const periodFlex = ANNUAL.notes + ANNUAL.average;
+  const labelFlex = ANNUAL.subject;
+  const weighted = rows.some((r) => r.weighted);
+
+  return (
+    <View>
+      <View style={[pdfStyles.table, { marginTop: 8 }]}>
+        <View style={{ flexDirection: "row", backgroundColor: "#f0f5f3" }}>
+          <View style={{ flex: labelFlex, justifyContent: "center" }}>
+            <Text style={head}>Asignatura o Actividad de Aprendizaje</Text>
+          </View>
+          {periods.map((p) => (
+            <View key={p.order} style={{ flex: periodFlex, ...divider }}>
+              <Text style={{ ...head, textAlign: "center", borderBottomWidth: 1, borderBottomColor: "#dce8e2" }}>{p.name.toUpperCase()}</Text>
+              <View style={{ flexDirection: "row" }}>
+                <Text style={{ ...head, flex: ANNUAL.notes }}>Notas parciales</Text>
+                <Text style={{ ...head, flex: ANNUAL.average, textAlign: "center" }}>Prom.</Text>
+              </View>
+            </View>
+          ))}
+          <View style={{ flex: ANNUAL.final, justifyContent: "center", ...divider }}>
+            <Text style={{ ...head, textAlign: "center" }}>Promedio final</Text>
+          </View>
+          <View style={{ flex: ANNUAL.words, justifyContent: "center", paddingLeft: 4 }}>
+            <Text style={head}>En palabras</Text>
+          </View>
+        </View>
+
+        {rows.map((r) => (
+          <View style={pdfStyles.tableRow} key={r.subjectName} wrap={false}>
+            <Text style={{ ...cell, flex: labelFlex }}>{r.subjectName}</Text>
+            {periods.map((p) => (
+              <View key={p.order} style={{ flex: periodFlex, flexDirection: "row", ...divider }}>
+                <Text style={{ ...cell, flex: ANNUAL.notes, fontSize: 7.2, lineHeight: 1.2 }}>
+                  {partialGradesText(r.grades?.filter((g) => g.periodOrder === p.order))}
+                </Text>
+                <Text style={{ ...cell, flex: ANNUAL.average, textAlign: "center", fontFamily: "Helvetica-Bold" }}>{show(averageOf(r, p.order))}</Text>
+              </View>
+            ))}
+            <Text style={{ ...cell, flex: ANNUAL.final, textAlign: "center", fontFamily: "Helvetica-Bold", ...divider }}>{show(r.average)}</Text>
+            <Text style={{ ...cell, flex: ANNUAL.words, fontSize: 7.5, paddingLeft: 7 }}>{gradeToWords(r.average)}</Text>
+          </View>
+        ))}
+
+        <View style={[pdfStyles.tableRow, { borderTopWidth: 1, borderTopColor: "#1c2624" }]}>
+          <Text style={{ ...cell, flex: labelFlex, fontFamily: "Helvetica-Bold" }}>Promedio General</Text>
+          {periods.map((p) => (
+            <View key={p.order} style={{ flex: periodFlex, flexDirection: "row", ...divider }}>
+              <Text style={{ ...cell, flex: ANNUAL.notes }} />
+              <Text style={{ ...cell, flex: ANNUAL.average, textAlign: "center", fontFamily: "Helvetica-Bold" }}>{show(periodGeneral(p.order))}</Text>
+            </View>
+          ))}
+          <Text style={{ ...cell, flex: ANNUAL.final, textAlign: "center", fontFamily: "Helvetica-Bold", ...divider }}>{show(generalAverage)}</Text>
+          <Text style={{ ...cell, flex: ANNUAL.words, fontSize: 7.5, paddingLeft: 7 }}>{generalAverage === null ? "" : gradeToWords(generalAverage)}</Text>
+        </View>
+        <View style={pdfStyles.tableRow}>
+          <Text style={{ ...cell, flex: labelFlex + periodFlex * periods.length, fontFamily: "Helvetica-Bold" }}>Porcentaje de Asistencia</Text>
+          <Text style={{ ...cell, flex: ANNUAL.final, textAlign: "center" }}>{attendanceRate === null ? "S/I" : `${attendanceRate.toFixed(0)} %`}</Text>
+          <Text style={{ ...cell, flex: ANNUAL.words, fontSize: 7.5, paddingLeft: 7 }}>{attendanceRate === null ? "Sin información" : ""}</Text>
+        </View>
+      </View>
+      <Text style={{ fontSize: 7, color: "#5c6b66", marginTop: 2 }}>
+        El promedio final de cada asignatura corresponde al promedio de sus semestres.
+        {weighted ? " Las evaluaciones no tienen todas la misma ponderación: el promedio de cada semestre considera el peso de cada una." : ""}
+      </Text>
     </View>
   );
 }

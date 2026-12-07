@@ -1,7 +1,6 @@
 import { Document, Page, View, Text } from "@react-pdf/renderer";
 import { pdfStyles } from "./styles";
-import { CertificateInstitutionalHeader, GradesWordsTable, LinkedSubjectsNote, CertificateSignatureFooter, compactParagraph, compactHeading } from "./OfficialCertificateShared";
-import { gradeToWords } from "./academic-certificate-wording";
+import { CertificateInstitutionalHeader, AnnualGradesTable, LinkedSubjectsNote, CertificateSignatureFooter, compactParagraph, compactHeading } from "./OfficialCertificateShared";
 import { formatRun } from "@/lib/utils";
 import type { SubjectAverageRow, LinkedSubjectRow } from "./OfficialCertificateShared";
 import type { InstitutionalProfile } from "@/services/school-config";
@@ -63,22 +62,7 @@ export function CertificadoAnualEstudiosPage({
           evaluación, calificación y promoción escolar establecidas en el {profile.officialRecognition.evaluationDecree}.
         </Text>
 
-        <GradesWordsTable
-          rows={rows}
-          showWords
-          scoreColumnLabel="Calificación final"
-          summaryRows={[
-            {
-              label: "Promedio General",
-              value: generalAverage === null ? "—" : generalAverage.toFixed(1).replace(".", ","),
-              words: generalAverage === null ? "" : gradeToWords(generalAverage),
-            },
-            {
-              label: "Porcentaje de Asistencia",
-              value: attendanceRate === null ? "Sin información" : `${attendanceRate.toFixed(0)} %`,
-            },
-          ]}
-        />
+        <AnnualGradesTable rows={rows} generalAverage={generalAverage} attendanceRate={attendanceRate} />
 
         <LinkedSubjectsNote rows={linkedRows} showWords />
 

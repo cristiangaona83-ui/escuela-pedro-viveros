@@ -12,6 +12,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { getCourse } from "@/services/courses";
 import { getCourseGradeDetail } from "@/services/grade-overview";
 import { getCourseSubjectAverages } from "@/services/report-data";
+import { roundGrade } from "@/config/grading";
 import { listEvaluationScopeCounts } from "@/services/evaluations";
 import { listOpenPeriods } from "@/services/academic-scope";
 import { isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
@@ -111,7 +112,7 @@ export default async function CursoDetailPage({
     if (currentPeriod) {
       const reports = await getCourseSubjectAverages(id, academicYearId, currentPeriod.id);
       const averages = reports.map((r) => r.generalAverage).filter((a): a is number => a !== null);
-      courseAverage = averages.length ? averages.reduce((a, b) => a + b, 0) / averages.length : null;
+      courseAverage = averages.length ? roundGrade(averages.reduce((a, b) => a + b, 0) / averages.length) : null;
     }
   }
 

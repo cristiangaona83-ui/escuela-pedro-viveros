@@ -17,10 +17,12 @@ export type GradingConfig = typeof DEFAULT_GRADING_CONFIG;
 export function roundGrade(value: number, config: GradingConfig = DEFAULT_GRADING_CONFIG): number {
   const factor = Math.pow(10, config.decimalPlaces);
   if (config.roundingRule === "none") return value;
+  // En coma flotante (4,3 + 4,6) / 2 es 4,449999…: sin limpiar ese residuo, la media décima se redondearía hacia abajo.
+  const scaled = Number((value * factor).toFixed(8));
   if (config.roundingRule === "half_down") {
-    return Math.ceil(value * factor - 0.5) / factor;
+    return Math.ceil(scaled - 0.5) / factor;
   }
-  return Math.round(value * factor) / factor;
+  return Math.round(scaled) / factor;
 }
 
 export function isGradeInRange(value: number, config: GradingConfig = DEFAULT_GRADING_CONFIG): boolean {

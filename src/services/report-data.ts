@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_GRADING_CONFIG, roundGrade, computeWeightedAverage } from "@/config/grading";
 import { sortByOfficialSubjectOrder, isExcludedFromReports, isTaller } from "@/config/curriculum-subjects";
-import type { SubjectAverageRow, LinkedSubjectRow, PartialGrade } from "@/lib/pdf/OfficialCertificateShared";
+import type { SubjectAverageRow, LinkedSubjectRow, PartialGrade, PeriodAverage } from "@/lib/pdf/OfficialCertificateShared";
 
 export interface StudentReportData {
   studentId: string;
@@ -38,11 +38,19 @@ function evaluationSortKey(e: EvaluationRow): string {
   return `${order}|${e.eval_date ?? "9999-12-31"}|${e.created_at}`;
 }
 
-/** Notas parciales con valor (las pendientes no se listan), en orden, y si las ponderaciones de la asignatura difieren. */
-function partialGrades(scores: ScoreEntry[]): { grades: PartialGrade[]; weighted: boolean } {
+/**
+ * Notas parciales con valor (las pendientes no se listan), en orden, el promedio de cada período (mismo cálculo
+ * que el certificado de ese semestre) y si las ponderaciones de la asignatura difieren.
+ */
+function partialGrades(scores: ScoreEntry[]): { grades: PartialGrade[]; periodAverages: PeriodAverage[]; weighted: boolean } {
+  const periods = new Map(scores.map((s) => [s.period.order, s.period.name]));
+  const periodAverages = [...periods]
+    .sort(([a], [b]) => a - b)
+    .map(([order, name]) => ({ order, name, average: computeWeightedAverage(scores.filter((s) => s.period.order === order), DEFAULT_GRADING_CONFIG) }));
   const graded = scores.filter((s) => s.score !== null && s.score !== undefined).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   return {
     grades: graded.map((s) => ({ score: s.score as number, periodName: s.period.name, periodOrder: s.period.order })),
+    periodAverages,
     weighted: new Set(graded.map((s) => Number(s.weight || 1))).size > 1,
   };
 }
@@ -116,21 +124,30 @@ function buildSubjectReport(
     linkedRows.push({ subjectName: bucket.name, average: computeWeightedAverage(bucket.scores, DEFAULT_GRADING_CONFIG), linkedToName });
   }
 
-  const unsortedRows = Array.from(mainScores.values()).map((s) => ({
-    subjectName: s.name,
-    average: computeWeightedAverage(s.scores, DEFAULT_GRADING_CONFIG),
-    // Exactamente las notas que entran al promedio de arriba (incluidas las de un Taller absorbido, si lo hay).
-    ...partialGrades(s.scores),
-  }));
+  const unsortedRows = Array.from(mainScores.values()).map((s) => {
+    // Exactamente las notas que entran al promedio (incluidas las de un Taller absorbido, si lo hay).
+    const partial = partialGrades(s.scores);
+    return {
+      subjectName: s.name,
+      // Promedio final de la asignatura: promedio de sus semestres. En un informe semestral hay un solo período.
+      average: meanOf(partial.periodAverages.map((p) => p.average)),
+      ...partial,
+    };
+  });
   const rows = sortByOfficialSubjectOrder(unsortedRows, courseLevel);
   linkedRows.sort((a, b) => a.subjectName.localeCompare(b.subjectName));
 
   return { rows, linkedRows };
 }
 
+/** Promedio simple de las notas con valor (semestres de una asignatura, o asignaturas del promedio general). */
+function meanOf(values: (number | null)[]): number | null {
+  const valid = values.filter((v): v is number => v !== null);
+  return valid.length ? roundGrade(valid.reduce((a, b) => a + b, 0) / valid.length, DEFAULT_GRADING_CONFIG) : null;
+}
+
 function generalAverageFromRows(rows: SubjectAverageRow[]): number | null {
-  const validAverages = rows.map((r) => r.average).filter((a): a is number => a !== null);
-  return validAverages.length ? roundGrade(validAverages.reduce((a, b) => a + b, 0) / validAverages.length, DEFAULT_GRADING_CONFIG) : null;
+  return meanOf(rows.map((r) => r.average));
 }
 
 export interface ReportOptions {
