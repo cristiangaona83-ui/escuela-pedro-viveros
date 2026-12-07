@@ -1,6 +1,6 @@
 import { Document, Page, View, Text } from "@react-pdf/renderer";
 import { pdfStyles } from "./styles";
-import { CertificateInstitutionalHeader, GradesWordsTable, LinkedSubjectsNote, CertificateSignatureFooter, compactParagraph, compactHeading } from "./OfficialCertificateShared";
+import { CertificateInstitutionalHeader, AnnualGradesTable, LinkedSubjectsNote, CertificateSignatureFooter, compactParagraph, compactHeading } from "./OfficialCertificateShared";
 import { formatRun } from "@/lib/utils";
 import type { SubjectAverageRow, LinkedSubjectRow } from "./OfficialCertificateShared";
 import type { InstitutionalProfile } from "@/services/school-config";
@@ -59,21 +59,7 @@ export function CertificadoCierreAnioPage({
           {profile.officialRecognition.planDecree} y con las normas establecidas en el {profile.officialRecognition.evaluationDecree}.
         </Text>
 
-        <GradesWordsTable
-          rows={rows}
-          showWords={false}
-          scoreColumnLabel="Calificación final"
-          summaryRows={[
-            {
-              label: "Promedio General Final",
-              value: generalAverage === null ? "—" : generalAverage.toFixed(1).replace(".", ","),
-            },
-            {
-              label: "Porcentaje de Asistencia Anual",
-              value: attendanceRate === null ? "Sin información" : `${attendanceRate.toFixed(0)} %`,
-            },
-          ]}
-        />
+        <AnnualGradesTable rows={rows} generalAverage={generalAverage} attendanceRate={attendanceRate} />
 
         <LinkedSubjectsNote rows={linkedRows} showWords={false} />
 

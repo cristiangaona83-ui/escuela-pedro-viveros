@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_GRADING_CONFIG, roundGrade, computeWeightedAverage } from "@/config/grading";
 import { sortByOfficialSubjectOrder, isExcludedFromReports, isTaller } from "@/config/curriculum-subjects";
 import type { SubjectAverageRow, LinkedSubjectRow, PartialGrade, PeriodAverage } from "@/lib/pdf/OfficialCertificateShared";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 
 export interface StudentReportData {
   studentId: string;
@@ -185,11 +186,11 @@ export async function getStudentSubjectAverages(
   const evaluationRows = (evaluations ?? []) as unknown as EvaluationRow[];
 
   const evalIds = evaluationRows.map((e) => e.id);
-  const { data: grades } = evalIds.length
-    ? await supabase.from("grades").select("evaluation_id, score").eq("student_id", studentId).in("evaluation_id", evalIds)
-    : { data: [] };
+  const grades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("evaluation_id, score").eq("student_id", studentId).in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
 
-  const scoreByEval = new Map((grades ?? []).map((g) => [g.evaluation_id, g.score]));
+  const scoreByEval = new Map(grades.map((g) => [g.evaluation_id, g.score]));
   const { rows, linkedRows } = buildSubjectReport(evaluationRows, scoreByEval, course.level, Boolean(options.excludeTalleres));
   const generalAverage = generalAverageFromRows(rows);
 
@@ -243,12 +244,13 @@ export async function getCourseSubjectAverages(
   const evaluationRows = (evaluations ?? []) as unknown as EvaluationRow[];
   const evalIds = evaluationRows.map((e) => e.id);
 
-  const { data: allGrades } = evalIds.length
-    ? await supabase.from("grades").select("student_id, evaluation_id, score").in("evaluation_id", evalIds)
-    : { data: [] };
+  // Un curso completo supera con facilidad el tope de filas por consulta.
+  const allGrades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("student_id, evaluation_id, score").in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
 
   const scoresByStudent = new Map<string, Map<string, number | null>>();
-  for (const g of allGrades ?? []) {
+  for (const g of allGrades) {
     const m = scoresByStudent.get(g.student_id) ?? new Map<string, number | null>();
     m.set(g.evaluation_id, g.score);
     scoresByStudent.set(g.student_id, m);

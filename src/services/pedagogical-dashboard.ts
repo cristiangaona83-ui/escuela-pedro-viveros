@@ -5,6 +5,7 @@ import { getCourseGradeSummaries } from "@/services/grade-overview";
 import { getCourseSubjectAverages } from "@/services/report-data";
 import { isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { DEFAULT_GRADING_CONFIG, roundGrade } from "@/config/grading";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 
 /**
  * Indicadores + alertas del Panel General de Gestión Pedagógica -- todo
@@ -107,13 +108,13 @@ export async function getPedagogicalDashboard(): Promise<PedagogicalDashboard> {
   const evaluations = (evalResult.data ?? []) as { id: string; status: string; course_id: string; teacher_id: string | null; eval_date: string | null }[];
   const evalIds = evaluations.map((e) => e.id);
 
-  const { data: grades } = evalIds.length
-    ? await supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds)
-    : { data: [] };
+  const grades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
 
   const gradedEvalIds = new Set<string>();
   const studentIdsWithGrades = new Set<string>();
-  for (const g of grades ?? []) {
+  for (const g of grades) {
     if (g.score === null) continue;
     gradedEvalIds.add(g.evaluation_id);
     studentIdsWithGrades.add(g.student_id);

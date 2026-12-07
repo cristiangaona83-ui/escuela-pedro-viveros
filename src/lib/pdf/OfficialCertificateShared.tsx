@@ -270,7 +270,10 @@ export function GradesWordsTable({
       ))}
       {summaryRows?.map((r, i) => (
         <View style={i === 0 ? [pdfStyles.tableRow, { borderTopWidth: 1, borderTopColor: "#1c2624" }] : pdfStyles.tableRow} key={r.label}>
-          <Text style={[pdfStyles.td, cellPad, pdfStyles.bold, { flex: subjectFlex + (showPartials ? partialsFlex : 0) }]}>{r.label}</Text>
+          {/* Este rótulo ocupa dos columnas: lleva también el relleno de la segunda, o las cifras quedan corridas a la izquierda. */}
+          <Text style={[pdfStyles.td, cellPad, pdfStyles.bold, showPartials ? { flex: subjectFlex + partialsFlex, paddingRight: cellPad.padding * 3 } : {}]}>
+            {r.label}
+          </Text>
           <Text style={[pdfStyles.tdCenter, cellPad, { flex: scoreFlex }]}>{r.value}</Text>
           {showWords && <Text style={[pdfStyles.td, cellPad, { flex: wordsFlex }]}>{r.words ?? ""}</Text>}
         </View>

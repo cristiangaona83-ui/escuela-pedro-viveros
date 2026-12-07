@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_GRADING_CONFIG, roundGrade, computeWeightedAverage } from "@/config/grading";
 import type { EvaluationRow } from "@/types/database";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 
 /**
  * Vista de supervisión institucional de Calificaciones (Dirección/UTP):
@@ -70,11 +71,11 @@ export async function getCourseGradeSummaries(academicYearId: string, periodId?:
   }
 
   const evalIds = evaluations.map((e) => e.id);
-  const { data: allGrades } = evalIds.length
-    ? await supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds)
-    : { data: [] };
+  const allGrades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
   const gradedByEval = new Map<string, Set<string>>();
-  for (const g of allGrades ?? []) {
+  for (const g of allGrades) {
     if (g.score === null) continue;
     const set = gradedByEval.get(g.evaluation_id) ?? new Set<string>();
     set.add(g.student_id);
@@ -148,11 +149,11 @@ export async function getCourseGradeDetail(courseId: string, academicYearId: str
   const evaluations = (evalResult.data ?? []) as { id: string; subject_id: string; name: string; weight: number }[];
   const evalIds = evaluations.map((e) => e.id);
 
-  const { data: allGrades } = evalIds.length
-    ? await supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds)
-    : { data: [] };
+  const allGrades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
   const gradedByEval = new Map<string, Set<string>>();
-  for (const g of allGrades ?? []) {
+  for (const g of allGrades) {
     if (g.score === null) continue;
     const set = gradedByEval.get(g.evaluation_id) ?? new Set<string>();
     set.add(g.student_id);
@@ -253,11 +254,11 @@ export async function getSubjectGradeMatrix(
   const evaluations = (evalResult.data ?? []) as { id: string; name: string; weight: number }[];
   const evalIds = evaluations.map((e) => e.id);
 
-  const { data: allGrades } = evalIds.length
-    ? await supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds)
-    : { data: [] };
+  const allGrades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("evaluation_id, student_id, score").in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
   const scoresByStudent = new Map<string, Map<string, number | null>>();
-  for (const g of allGrades ?? []) {
+  for (const g of allGrades) {
     const m = scoresByStudent.get(g.student_id) ?? new Map<string, number | null>();
     m.set(g.evaluation_id, g.score);
     scoresByStudent.set(g.student_id, m);
@@ -353,11 +354,11 @@ export async function getCourseSubjectEvaluations(
   const { data: evaluations } = await evalQuery.order("eval_date", { ascending: true });
 
   const evalIds = (evaluations ?? []).map((e) => e.id);
-  const { data: allGrades } = evalIds.length
-    ? await supabase.from("grades").select("evaluation_id, score").in("evaluation_id", evalIds)
-    : { data: [] };
+  const allGrades = evalIds.length
+    ? await fetchAllRows((from, to) => supabase.from("grades").select("evaluation_id, score").in("evaluation_id", evalIds).order("id").range(from, to))
+    : [];
   const gradedCountByEval = new Map<string, number>();
-  for (const g of allGrades ?? []) {
+  for (const g of allGrades) {
     if (g.score === null) continue;
     gradedCountByEval.set(g.evaluation_id, (gradedCountByEval.get(g.evaluation_id) ?? 0) + 1);
   }
