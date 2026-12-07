@@ -31,6 +31,13 @@ const totalLine = { ...rowLine, borderTopColor: GREEN };
 /** Espacio fijo + espacio normal: la línea solo se corta entre notas y no aparece un guion al final. */
 const NOTE_SEPARATOR = "  ";
 
+/**
+ * Ancho exacto de columna, en porcentaje de la tabla. Con `flex` el ancho
+ * dependía del contenido y del relleno de cada fila, y las líneas verticales no
+ * coincidían entre el encabezado, las filas y los totales.
+ */
+const col = (percent: number) => ({ width: `${percent}%`, flexGrow: 0, flexShrink: 0 });
+
 const formatScore = (value: number) => value.toFixed(1).replace(".", ",");
 
 /** Nota o promedio tal como se muestra: número, o concepto en las asignaturas que lo usan. */
@@ -80,7 +87,7 @@ export function StudentIdentification({
       {pairs.map((pair, row) => (
         <View key={pair[0][0]} style={row === 0 ? { flexDirection: "row" } : rowLine}>
           {pair.map(([label, value], column) => (
-            <View key={label} style={{ flex: column === 0 ? 1.35 : 1, flexDirection: "row" }}>
+            <View key={label} style={{ ...col(pair.length === 1 ? 100 : column === 0 ? 57 : 43), flexDirection: "row" }}>
               <Text style={{ ...head, width: 78, backgroundColor: HEAD_FILL }}>{label}</Text>
               <Text style={{ ...cell, flex: 1, fontSize: 8.5, ...strong }}>{value}</Text>
             </View>
@@ -127,33 +134,33 @@ export function SemesterGradesTable({
   attendanceRate: number | null;
   attendanceLabel: string;
 }) {
-  const W = { subject: 1.5, notes: 2.4, average: 0.8 };
+  const W = { subject: 33, notes: 50, average: 17 };
   return (
     <View>
       <View style={frame}>
         <View style={{ flexDirection: "row", backgroundColor: HEAD_FILL }}>
-          <Text style={{ ...head, flex: W.subject }}>Asignatura</Text>
-          <Text style={{ ...head, flex: W.notes, ...divider }}>Calificaciones parciales</Text>
-          <Text style={{ ...head, flex: W.average, ...centered, ...divider }}>Promedio semestral</Text>
+          <Text style={{ ...head, ...col(W.subject) }}>Asignatura</Text>
+          <Text style={{ ...head, ...col(W.notes), ...divider }}>Calificaciones parciales</Text>
+          <Text style={{ ...head, ...col(W.average), ...centered, ...divider }}>Promedio semestral</Text>
         </View>
         {rows.map((r) => (
           <View key={r.subjectName} style={rowLine} wrap={false}>
-            <Text style={{ ...cell, flex: W.subject }}>{r.subjectName}</Text>
-            <Text style={{ ...cell, flex: W.notes, ...divider }}>{partialsText(r.grades, r.concept)}</Text>
-            <Text style={{ ...cell, flex: W.average, ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
+            <Text style={{ ...cell, ...col(W.subject) }}>{r.subjectName}</Text>
+            <Text style={{ ...cell, ...col(W.notes), ...divider }}>{partialsText(r.grades, r.concept)}</Text>
+            <Text style={{ ...cell, ...col(W.average), ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
               {showValue(r.average, r.concept)}
             </Text>
           </View>
         ))}
         <View style={totalLine} wrap={false}>
-          <Text style={{ ...cell, flex: W.subject + W.notes, ...strong }}>Promedio general semestral</Text>
-          <Text style={{ ...cell, flex: W.average, ...centered, ...strong, fontSize: 9.5, ...divider, backgroundColor: FINAL_FILL }}>
+          <Text style={{ ...cell, ...col(W.subject + W.notes), ...strong }}>Promedio general semestral</Text>
+          <Text style={{ ...cell, ...col(W.average), ...centered, ...strong, fontSize: 9.5, ...divider, backgroundColor: FINAL_FILL }}>
             {showValue(generalAverage)}
           </Text>
         </View>
         <View style={rowLine} wrap={false}>
-          <Text style={{ ...cell, flex: W.subject + W.notes, ...strong }}>{attendanceLabel}</Text>
-          <Text style={{ ...cell, flex: W.average, ...centered, ...divider }}>{attendanceText(attendanceRate)}</Text>
+          <Text style={{ ...cell, ...col(W.subject + W.notes), ...strong }}>{attendanceLabel}</Text>
+          <Text style={{ ...cell, ...col(W.average), ...centered, ...divider }}>{attendanceText(attendanceRate)}</Text>
         </View>
       </View>
       <Notes rows={rows} />
@@ -184,67 +191,69 @@ export function AnnualGradesTable({
   for (const row of rows) for (const p of row.periodAverages ?? []) if (p.name) names.set(p.order, p.name);
   const periods = [...names].sort(([a], [b]) => a - b).map(([order, name]) => ({ order, name }));
 
-  const W = { subject: 1.45, notes: 2, average: 0.5, final: 0.7 };
-  const periodFlex = W.notes + W.average;
+  // Porcentajes de la tabla; cada semestre se divide por dentro en notas y promedio.
+  const W = { subject: 20, final: 10 };
+  const periodWidth = (100 - W.subject - W.final) / periods.length;
+  const inner = { notes: 77, average: 23 };
   const averageOf = (row: SubjectAverageRow, order: number) => row.periodAverages?.find((p) => p.order === order)?.average ?? null;
 
   return (
     <View>
       <View style={frame}>
         <View style={{ flexDirection: "row", backgroundColor: HEAD_FILL }} wrap={false}>
-          <View style={{ flex: W.subject, justifyContent: "center" }}>
+          <View style={{ ...col(W.subject), justifyContent: "center" }}>
             <Text style={head}>Asignatura</Text>
           </View>
           {periods.map((p) => (
-            <View key={p.order} style={{ flex: periodFlex, ...divider }}>
+            <View key={p.order} style={{ ...col(periodWidth), ...divider }}>
               <Text style={{ ...head, ...centered, borderBottomWidth: 1, borderBottomColor: LINE }}>{p.name.toUpperCase()}</Text>
               <View style={{ flexDirection: "row" }}>
-                <Text style={{ ...head, flex: W.notes }}>Notas parciales</Text>
-                <Text style={{ ...head, flex: W.average, ...centered, ...divider }}>Prom.</Text>
+                <Text style={{ ...head, ...col(inner.notes) }}>Notas parciales</Text>
+                <Text style={{ ...head, ...col(inner.average), ...centered, ...divider }}>Prom.</Text>
               </View>
             </View>
           ))}
-          <View style={{ flex: W.final, justifyContent: "center", ...divider }}>
+          <View style={{ ...col(W.final), justifyContent: "center", ...divider }}>
             <Text style={{ ...head, ...centered }}>Promedio anual</Text>
           </View>
         </View>
 
         {rows.map((r) => (
           <View key={r.subjectName} style={rowLine} wrap={false}>
-            <Text style={{ ...cell, flex: W.subject }}>{r.subjectName}</Text>
+            <Text style={{ ...cell, ...col(W.subject) }}>{r.subjectName}</Text>
             {periods.map((p) => (
-              <View key={p.order} style={{ flex: periodFlex, flexDirection: "row", ...divider }}>
-                <Text style={{ ...cell, flex: W.notes, fontSize: 7.4, lineHeight: 1.2 }}>
+              <View key={p.order} style={{ ...col(periodWidth), flexDirection: "row", ...divider }}>
+                <Text style={{ ...cell, ...col(inner.notes), fontSize: 7.4, lineHeight: 1.2 }}>
                   {partialsText(r.grades?.filter((g) => g.periodOrder === p.order), r.concept)}
                 </Text>
-                <Text style={{ ...cell, flex: W.average, ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
+                <Text style={{ ...cell, ...col(inner.average), ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
                   {showValue(averageOf(r, p.order), r.concept)}
                 </Text>
               </View>
             ))}
-            <Text style={{ ...cell, flex: W.final, ...centered, ...strong, fontSize: 9, ...divider, backgroundColor: FINAL_FILL }}>
+            <Text style={{ ...cell, ...col(W.final), ...centered, ...strong, fontSize: 9, ...divider, backgroundColor: FINAL_FILL }}>
               {showValue(r.average, r.concept)}
             </Text>
           </View>
         ))}
 
         <View style={totalLine} wrap={false}>
-          <Text style={{ ...cell, flex: W.subject, ...strong }}>Promedio general</Text>
+          <Text style={{ ...cell, ...col(W.subject), ...strong }}>Promedio general</Text>
           {periods.map((p) => (
-            <View key={p.order} style={{ flex: periodFlex, flexDirection: "row", ...divider }}>
-              <Text style={{ ...cell, flex: W.notes }} />
-              <Text style={{ ...cell, flex: W.average, ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
+            <View key={p.order} style={{ ...col(periodWidth), flexDirection: "row", ...divider }}>
+              <Text style={{ ...cell, ...col(inner.notes) }} />
+              <Text style={{ ...cell, ...col(inner.average), ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
                 {showValue(generalOf(rows, (r) => averageOf(r, p.order)))}
               </Text>
             </View>
           ))}
-          <Text style={{ ...cell, flex: W.final, ...centered, ...strong, fontSize: 9.5, ...divider, backgroundColor: FINAL_FILL }}>
+          <Text style={{ ...cell, ...col(W.final), ...centered, ...strong, fontSize: 9.5, ...divider, backgroundColor: FINAL_FILL }}>
             {showValue(generalAverage)}
           </Text>
         </View>
         <View style={rowLine} wrap={false}>
-          <Text style={{ ...cell, flex: W.subject + periodFlex * periods.length, ...strong }}>Porcentaje de asistencia anual</Text>
-          <Text style={{ ...cell, flex: W.final, ...centered, ...divider }}>{attendanceRate === null ? "S/I" : attendanceText(attendanceRate)}</Text>
+          <Text style={{ ...cell, ...col(100 - W.final), ...strong }}>Porcentaje de asistencia anual</Text>
+          <Text style={{ ...cell, ...col(W.final), ...centered, ...divider }}>{attendanceRate === null ? "S/I" : attendanceText(attendanceRate)}</Text>
         </View>
       </View>
       <Notes rows={rows} extra="El promedio anual de cada asignatura corresponde al promedio de sus semestres." />
@@ -262,7 +271,7 @@ export function FinalGradesTable({
   generalAverage: number | null;
   attendanceRate: number | null;
 }) {
-  const W = { subject: 2.4, grade: 0.9, words: 1.4 };
+  const W = { subject: 50, grade: 20, words: 30 };
   const pad = { paddingVertical: 4, fontSize: 9 };
   const words = (r: SubjectAverageRow) => {
     if (r.average === null) return "—";
@@ -272,29 +281,30 @@ export function FinalGradesTable({
     <View>
       <View style={frame}>
         <View style={{ flexDirection: "row", backgroundColor: HEAD_FILL }} wrap={false}>
-          <Text style={{ ...head, ...pad, flex: W.subject }}>Asignatura</Text>
-          <Text style={{ ...head, ...pad, flex: W.grade, ...centered, ...divider }}>Calificación final</Text>
-          <Text style={{ ...head, ...pad, flex: W.words, ...divider }}>En palabras</Text>
+          <Text style={{ ...head, ...pad, ...col(W.subject) }}>Asignatura</Text>
+          <Text style={{ ...head, ...pad, ...col(W.grade), ...centered, ...divider }}>Calificación final</Text>
+          <Text style={{ ...head, ...pad, ...col(W.words), ...divider }}>En palabras</Text>
         </View>
         {rows.map((r) => (
           <View key={r.subjectName} style={rowLine} wrap={false}>
-            <Text style={{ ...cell, ...pad, flex: W.subject }}>{r.subjectName}</Text>
-            <Text style={{ ...cell, ...pad, flex: W.grade, ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
+            <Text style={{ ...cell, ...pad, ...col(W.subject) }}>{r.subjectName}</Text>
+            <Text style={{ ...cell, ...pad, ...col(W.grade), ...centered, ...strong, ...divider, backgroundColor: AVERAGE_FILL }}>
               {showValue(r.average, r.concept)}
             </Text>
-            <Text style={{ ...cell, ...pad, flex: W.words, ...divider }}>{words(r)}</Text>
+            <Text style={{ ...cell, ...pad, ...col(W.words), ...divider }}>{words(r)}</Text>
           </View>
         ))}
         <View style={totalLine} wrap={false}>
-          <Text style={{ ...cell, ...pad, flex: W.subject, ...strong }}>Promedio general anual</Text>
-          <Text style={{ ...cell, ...pad, flex: W.grade, ...centered, ...strong, fontSize: 10.5, ...divider, backgroundColor: FINAL_FILL }}>
+          <Text style={{ ...cell, ...pad, ...col(W.subject), ...strong }}>Promedio general anual</Text>
+          <Text style={{ ...cell, ...pad, ...col(W.grade), ...centered, ...strong, fontSize: 10.5, ...divider, backgroundColor: FINAL_FILL }}>
             {showValue(generalAverage)}
           </Text>
-          <Text style={{ ...cell, ...pad, flex: W.words, ...divider }}>{generalAverage === null ? "" : gradeToWords(generalAverage)}</Text>
+          <Text style={{ ...cell, ...pad, ...col(W.words), ...divider }}>{generalAverage === null ? "" : gradeToWords(generalAverage)}</Text>
         </View>
         <View style={rowLine} wrap={false}>
-          <Text style={{ ...cell, ...pad, flex: W.subject, ...strong }}>Porcentaje de asistencia anual</Text>
-          <Text style={{ ...cell, ...pad, flex: W.grade + W.words, ...divider }}>{attendanceText(attendanceRate)}</Text>
+          <Text style={{ ...cell, ...pad, ...col(W.subject), ...strong }}>Porcentaje de asistencia anual</Text>
+          <Text style={{ ...cell, ...pad, ...col(W.grade), ...centered, ...strong, ...divider }}>{attendanceText(attendanceRate)}</Text>
+          <Text style={{ ...cell, ...pad, ...col(W.words), ...divider }} />
         </View>
       </View>
       {rows.some((r) => r.concept) && <Text style={{ fontSize: 7, color: "#5c6b66", marginTop: 3, lineHeight: 1.3 }}>{CONCEPT_LEGEND}</Text>}
