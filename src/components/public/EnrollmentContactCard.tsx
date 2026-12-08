@@ -2,7 +2,13 @@ import { MapPin, UserRound } from "lucide-react";
 import type { EnrollmentContent } from "@/config/enrollment";
 
 /** Tarjeta institucional de la persona responsable del proceso de matrícula. */
-export function EnrollmentContactCard({ content, textClassName }: { content: EnrollmentContent; textClassName: string }) {
+export function EnrollmentContactCard({
+  content,
+  textClassName,
+}: {
+  content: Pick<EnrollmentContent, "contactName" | "contactRole" | "contactDescription" | "contactPlace">;
+  textClassName: string;
+}) {
   return (
     <div className="overflow-hidden rounded-xl border border-brand-200 bg-white shadow-sm">
       <div className="flex flex-col items-center gap-3 bg-brand-900 px-5 py-5 text-center sm:flex-row sm:gap-4 sm:px-6 sm:text-left">

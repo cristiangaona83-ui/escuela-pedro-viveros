@@ -56,6 +56,16 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link href="/admision" className="hover:text-white">
+                  Admisión escolar
+                </Link>
+              </li>
+              <li>
+                <Link href="/matricula" className="hover:text-white">
+                  Matrícula
+                </Link>
+              </li>
             </ul>
           </div>
 
