@@ -10,12 +10,15 @@ import { getActiveAcademicYear, listCourseOptions, levelSortIndex } from "@/serv
 import { emptyMatriculaForm, mergeMatriculaForm, type MatriculaFormData } from "@/lib/matricula";
 import { StaffEnrollmentWizard } from "@/features/matricula/StaffEnrollmentWizard";
 import type { PrematriculaRequestRow } from "@/types/database";
+import { RequestContinuity } from "@/features/matricula/RequestContinuity";
+import { getContinuity } from "@/services/continuity";
+import { getMatriculaFichaData } from "@/services/matricula-ficha";
 
 export const metadata: Metadata = { title: "Nueva matrícula" };
 
 const ALLOWED_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
 
-export default async function NuevaMatriculaPage({ searchParams }: { searchParams: Promise<{ pre?: string }> }) {
+export default async function NuevaMatriculaPage({ searchParams }: { searchParams: Promise<{ pre?: string; student?: string }> }) {
   const session = await getSessionContext();
   if (!session || !canWrite(session.roles, [...ALLOWED_ROLES])) {
     return (
@@ -28,7 +31,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     );
   }
 
-  const { pre } = await searchParams;
+  const { pre, student } = await searchParams;
   const supabase = await createClient();
 
   // Si viene de una pre-matrícula, la ficha parte con lo que completó la familia y el año de su campaña.
@@ -71,6 +74,33 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     yearLabel = String(year?.year ?? "");
   }
 
+  // Continuidad (desde la lista de continuidad): la ficha parte con lo ya registrado el año anterior.
+  let continuityLevel = "";
+  let continuityName = "";
+  if (!prematricula && student && yearId) {
+    const known = [...(await getContinuity(yearId)).byRun.values()].find((s) => s.studentId === student);
+    const { data: years } = await supabase.from("academic_years").select("id, year");
+    const previous = (years ?? []).find((y) => y.year === Number(yearLabel) - 1);
+    const ficha = previous ? await getMatriculaFichaData(student, previous.id, session.roles.includes("inspectoria_general")) : null;
+    if (known && ficha) {
+      continuityLevel = known.projectedLevel ?? "";
+      continuityName = known.name;
+      initial = {
+        ...ficha.form,
+        admission_type: "Continuidad",
+        level_requested: continuityLevel,
+        enrolled_at: new Date().toISOString().slice(0, 10),
+        rules_informed: false,
+        evaluation_rules_informed: false,
+        privacy_informed: false,
+        outings_informed: false,
+        documents: {},
+        notes: "",
+        received_by: "",
+      };
+    }
+  }
+
   const courseRows = yearId ? await listCourseOptions(yearId) : [];
   const courses = courseRows
     .slice()
@@ -78,7 +108,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     .map((c) => ({ id: c.id, label: c.letter ? `${c.level} ${c.letter}` : c.level }));
 
   // Con una sola sección del nivel pedido, el curso ya viene elegido.
-  const requested = prematricula?.level_requested ?? "";
+  const requested = prematricula?.level_requested ?? continuityLevel;
   const candidates = requested ? courseRows.filter((c) => c.level === requested) : [];
   const initialCourseId = candidates.length === 1 ? candidates[0].id : "";
 
@@ -106,6 +136,13 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
         </p>
       )}
 
+      {prematricula && <RequestContinuity request={prematricula} />}
+      {continuityName && (
+        <p className="mt-4 rounded-lg bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800">
+          Continuidad de <strong>{continuityName}</strong>{continuityLevel ? <> · curso proyectado: <strong>{continuityLevel}</strong></> : null}. Confirma los datos con el apoderado/a y revisa el curso antes de guardar.
+        </p>
+      )}
+
       <Card className="mt-6">
         <CardBody>
           {!yearId ? (
@@ -114,7 +151,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
             <EmptyState
               icon={Users}
               title={`El año ${yearLabel} no tiene cursos`}
-              description="Crea los cursos del año (o haz el Traspaso de año) antes de matricular."
+              description="Crea los cursos del año (o prepáralos con el Traspaso de año) antes de matricular."
             />
           ) : (
             <StaffEnrollmentWizard

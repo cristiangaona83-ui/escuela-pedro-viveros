@@ -19,7 +19,7 @@ export default async function TraspasoPage({ searchParams }: { searchParams: Pro
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Traspaso de año</h1>
         <div className="mt-6">
-          <EmptyState icon={Users} title="Sin acceso" description="Solo Dirección y UTP pueden traspasar la información de un año al siguiente." />
+          <EmptyState icon={Users} title="Sin acceso" description="Solo Dirección y UTP pueden preparar el año siguiente." />
         </div>
       </div>
     );
@@ -46,9 +46,9 @@ export default async function TraspasoPage({ searchParams }: { searchParams: Pro
         <ArrowRightLeft className="h-6 w-6 text-brand-700" />
         <h1 className="text-2xl font-semibold text-slate-900">Traspaso de año</h1>
       </div>
-      <p className="mt-1 max-w-3xl text-sm text-slate-500">
-        Pasa la información de un año al siguiente: crea los cursos del año destino y matricula a cada estudiante en el curso que le corresponde.
-        No modifica nada del año de origen y se puede repetir sin duplicar matrículas.
+      <p className="mt-1 max-w-3xl text-justify text-sm text-slate-500">
+        Prepara la estructura del año siguiente: crea los cursos que falten y muestra la continuidad proyectada. No matricula estudiantes, no modifica el año de
+        origen y se puede repetir sin duplicar nada.
       </p>
 
       <div className="mt-6">

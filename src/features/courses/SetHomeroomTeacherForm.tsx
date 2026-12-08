@@ -16,11 +16,14 @@ export function SetHomeroomTeacherForm({
   courseId,
   courseLabel,
   currentTeacherId,
+  pendingName,
   teachers,
 }: {
   courseId: string;
   courseLabel: string;
   currentTeacherId: string | null;
+  /** Jefatura registrada solo por nombre (aún sin cuenta). */
+  pendingName?: string | null;
   teachers: TeacherOption[];
 }) {
   const router = useRouter();
@@ -31,7 +34,10 @@ export function SetHomeroomTeacherForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const teacherId = String(form.get("homeroom_teacher_id") || "") || null;
+    const choice = String(form.get("homeroom_teacher_id") || "");
+    const teacherId = choice && choice !== "__none" ? choice : null;
+    // Con la opción "sin cuenta" se conserva el nombre; al elegir una cuenta o "Sin asignar" se limpia.
+    const homeroomName = choice === "" ? (pendingName ?? null) : null;
 
     setLoading(true);
     setError(null);
@@ -39,7 +45,7 @@ export function SetHomeroomTeacherForm({
     const previousTeacherId = currentTeacherId;
     const { error: dbError } = await supabase
       .from("courses")
-      .update({ homeroom_teacher_id: teacherId })
+      .update({ homeroom_teacher_id: teacherId, homeroom_name: homeroomName })
       .eq("id", courseId);
 
     if (dbError) {
@@ -88,7 +94,8 @@ export function SetHomeroomTeacherForm({
       <div className="w-56">
         <label className="mb-1 block text-xs font-medium text-slate-600">Profesor/a jefe</label>
         <Select name="homeroom_teacher_id" defaultValue={currentTeacherId ?? ""}>
-          <option value="">Sin asignar</option>
+          {pendingName && !currentTeacherId && <option value="">{pendingName} (sin cuenta)</option>}
+          <option value={pendingName && !currentTeacherId ? "__none" : ""}>Sin asignar</option>
           {teachers.map((t) => (
             <option key={t.id} value={t.id}>{t.full_name}</option>
           ))}

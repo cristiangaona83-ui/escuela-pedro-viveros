@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { UserCog } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { SetHomeroomTeacherForm } from "@/features/courses/SetHomeroomTeacherForm";
-import { listCourses, listTeachers } from "@/services/courses";
+import { listCourses, listTeachers, levelSortIndex } from "@/services/courses";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -16,6 +16,7 @@ interface CourseWithRelations {
   level: string;
   letter: string;
   homeroom_teacher_id: string | null;
+  homeroom_name: string | null;
   academic_years: { year: number } | null;
   profiles: { full_name: string } | null;
 }
@@ -31,7 +32,7 @@ export default async function JefaturasPage() {
     .filter((t): t is { id: string; full_name: string } => Boolean(t))
     .sort((a, b) => a.full_name.localeCompare(b.full_name, "es"));
 
-  const rows = courses as unknown as CourseWithRelations[];
+  const rows = (courses as unknown as CourseWithRelations[]).slice().sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter, "es"));
 
   return (
     <div>
@@ -55,12 +56,13 @@ export default async function JefaturasPage() {
                       <p className="text-sm font-medium text-slate-800">
                         {label} <span className="font-normal text-slate-400">· {c.academic_years?.year ?? "—"}</span>
                       </p>
-                      <p className="text-xs text-slate-500">{c.profiles?.full_name ?? "Sin jefatura asignada"}</p>
+                      <p className="text-xs text-slate-500">{c.profiles?.full_name ?? (c.homeroom_name ? `${c.homeroom_name} · sin cuenta en la plataforma` : "Sin jefatura asignada")}</p>
                     </div>
                     <SetHomeroomTeacherForm
                       courseId={c.id}
                       courseLabel={`${label} (${c.academic_years?.year ?? ""})`}
                       currentTeacherId={c.homeroom_teacher_id}
+                      pendingName={c.homeroom_name}
                       teachers={teachers}
                     />
                   </div>

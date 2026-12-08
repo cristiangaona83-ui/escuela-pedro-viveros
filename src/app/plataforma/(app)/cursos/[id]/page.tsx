@@ -74,7 +74,7 @@ export default async function CursoDetailPage({
 
   const enrollments = (course as unknown as { enrollments: EnrollmentJoin[] }).enrollments ?? [];
   const activeEnrollments = enrollments.filter((e) => e.status === "activa");
-  const teacherName = (course as unknown as { profiles: { full_name: string } | null }).profiles?.full_name;
+  const teacherName = (course as unknown as { profiles: { full_name: string } | null }).profiles?.full_name ?? course.homeroom_name;
 
   // Asignaturas + docentes (con linked_subject_id para mostrar los Talleres
   // vinculados a su asignatura troncal, ver 0053_subjects_linked_subject.sql)
@@ -82,6 +82,23 @@ export default async function CursoDetailPage({
   // linked_subject_id ni subject_id/teacher_id planos, y no se modifica para
   // no afectar a quien más la use).
   const supabase = await createClient();
+
+  // Curso combinado: cada nivel mantiene su nómina; aquí además se ve la conjunta.
+  let partners: { id: string; level: string; letter: string; enrollments: EnrollmentJoin[] }[] = [];
+  if (course.combined_group) {
+    const { data } = await supabase
+      .from("courses")
+      .select("id, level, letter, enrollments(id, status, students(id, first_names, last_names, run))")
+      .eq("academic_year_id", academicYearId)
+      .eq("combined_group", course.combined_group)
+      .neq("id", id);
+    partners = (data ?? []) as unknown as typeof partners;
+  }
+  const joint = [
+    ...activeEnrollments.map((e) => ({ ...e, level: course.level })),
+    ...partners.flatMap((p) => p.enrollments.filter((e) => e.status === "activa").map((e) => ({ ...e, level: p.level }))),
+  ].sort((a, b) => `${a.students?.last_names}`.localeCompare(`${b.students?.last_names}`, "es"));
+
   const { data: assignmentRows } = await supabase
     .from("teacher_assignments")
     .select("id, subject_id, teacher_id, subjects(id, name, linked_subject_id), profiles(full_name)")
@@ -127,6 +144,20 @@ export default async function CursoDetailPage({
       />
       <h1 className="mt-2 text-2xl font-semibold text-slate-900">{courseLabel}</h1>
       <p className="mt-1 text-sm text-slate-500">Profesor jefe: {teacherName ?? "Sin asignar"}</p>
+      {partners.length > 0 && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <Badge tone="accent">Curso combinado</Badge>
+          <span>
+            con{" "}
+            {partners.map((p) => (
+              <Link key={p.id} href={`/plataforma/cursos/${p.id}`} className="font-medium text-brand-700 hover:underline">
+                {`${p.level} ${p.letter}`.trim()}
+              </Link>
+            ))}
+            {" "}· {courseLabel}: {activeEnrollments.length} · conjunto: {joint.length}
+          </span>
+        </p>
+      )}
 
       <div className="mt-4">
         <Tabs basePath={`/plataforma/cursos/${id}`} tabs={TABS} active={tab} />
@@ -167,6 +198,26 @@ export default async function CursoDetailPage({
                 </ul>
               ) : (
                 <EmptyState icon={Users} title="Sin estudiantes matriculados" description="Aún no hay matrícula activa en este curso." />
+              )}
+            </CardBody>
+          </Card>
+        )}
+
+        {tab === "estudiantes" && partners.length > 0 && (
+          <Card className="mt-4">
+            <CardBody>
+              <h2 className="text-base font-semibold text-slate-900">Nómina conjunta ({joint.length})</h2>
+              {joint.length > 0 ? (
+                <ol className="mt-2 list-inside list-decimal divide-y divide-slate-100">
+                  {joint.map((e) => (
+                    <li key={e.id} className="py-2 text-sm text-slate-700">
+                      {e.students?.last_names}, {e.students?.first_names}
+                      <span className="ml-2 text-slate-400">{e.students?.run} · {e.level}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">Aún no hay matrícula en estos cursos.</p>
               )}
             </CardBody>
           </Card>

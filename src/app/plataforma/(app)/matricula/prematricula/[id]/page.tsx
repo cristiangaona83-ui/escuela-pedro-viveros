@@ -22,6 +22,7 @@ import {
 import { formatDate, formatRun } from "@/lib/utils";
 import { PrematriculaReviewPanel } from "@/features/matricula/PrematriculaReviewPanel";
 import type { PrematriculaRequestRow } from "@/types/database";
+import { RequestContinuity } from "@/features/matricula/RequestContinuity";
 
 export const metadata: Metadata = { title: "Revisar pre-matrícula" };
 
@@ -114,6 +115,8 @@ export default async function PrematriculaDetailPage({ params }: { params: Promi
           </Link>
         </p>
       )}
+
+      <RequestContinuity request={request} />
 
       <Card className="mt-6">
         <CardBody>

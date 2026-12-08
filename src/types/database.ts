@@ -64,6 +64,10 @@ export type CourseRow = {
   level: string;
   letter: string;
   homeroom_teacher_id: string | null;
+  /** Profesor/a jefe sin cuenta en la plataforma (0063). */
+  homeroom_name: string | null;
+  /** Cursos con el mismo valor funcionan como curso combinado (0063). */
+  combined_group: string | null;
   description: string | null;
   photo_url: string | null;
   public_visible: boolean;
@@ -176,6 +180,8 @@ export type EnrollmentRow = {
   outings_informed: boolean;
   received_by: string | null;
   created_at: string;
+  signed_record_filed_at: string | null;
+  signed_record_filed_by: string | null;
 }
 
 export type StudentPickupAuthorizationRow = {
@@ -1528,6 +1534,10 @@ export interface Database {
       register_student_enrollment: {
         Args: { p: Record<string, unknown> };
         Returns: { student_id: string; enrollment_id: string; enrollment_number: string | null; created_student: boolean };
+      };
+      set_signed_record_filed: {
+        Args: { p_enrollment_id: string; p_filed: boolean };
+        Returns: undefined;
       };
       set_current_academic_year: {
         Args: { p_year_id: string };

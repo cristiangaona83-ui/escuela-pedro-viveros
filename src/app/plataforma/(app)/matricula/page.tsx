@@ -11,6 +11,8 @@ import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { getActiveAcademicYear } from "@/services/courses";
 import { formatDate, formatRun } from "@/lib/utils";
+import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
+import { SignedRecordToggle } from "@/features/matricula/SignedRecordToggle";
 
 export const metadata: Metadata = { title: "Matrícula" };
 
@@ -36,10 +38,10 @@ export default async function MatriculaPage() {
     year
       ? supabase
           .from("enrollments")
-          .select("id, student_id, status, enrolled_at, enrollment_number, admission_condition, students(first_names, last_names, run), courses(level, letter)")
+          .select("id, student_id, status, enrolled_at, enrollment_number, admission_condition, signed_record_filed_at, students(first_names, last_names, run), courses(level, letter)")
           .eq("academic_year_id", year.id)
           .order("created_at", { ascending: false })
-          .limit(15)
+          .limit(50)
       : Promise.resolve({ data: [] }),
     year
       ? supabase.from("enrollments").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).eq("status", "activa")
@@ -54,6 +56,7 @@ export default async function MatriculaPage() {
     enrolled_at: string;
     enrollment_number: string | null;
     admission_condition: string | null;
+    signed_record_filed_at: string | null;
     students: { first_names: string; last_names: string; run: string } | null;
     courses: { level: string; letter: string } | null;
   };
@@ -74,6 +77,8 @@ export default async function MatriculaPage() {
         <StatCard icon={Users} label={`Matriculados ${year?.year ?? ""}`} value={activeCount ?? 0} />
         <StatCard icon={Inbox} label="Pre-matrículas por revisar" value={pendingCount ?? 0} />
       </div>
+
+      <EnrollmentReadiness />
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         <Link href="/plataforma/matricula/nueva">
@@ -114,10 +119,10 @@ export default async function MatriculaPage() {
       <Card className="mt-3">
         <CardBody>
           {rows.length === 0 ? (
-            <EmptyState icon={Users} title="Aún no hay matrículas en este año" description="Registra la primera con «Nueva matrícula» o haz el Traspaso de año." />
+            <EmptyState icon={Users} title="Aún no hay matrículas en este año" description="Registra la primera con «Nueva matrícula», desde una pre-matrícula o desde la lista de continuidad." />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[860px] text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
                     <th className="py-2 pr-3">Estudiante</th>
@@ -126,6 +131,7 @@ export default async function MatriculaPage() {
                     <th className="py-2 pr-3">Folio</th>
                     <th className="py-2 pr-3">Fecha</th>
                     <th className="py-2 pr-3">Ficha</th>
+                    <th className="py-2 pr-3">Firma y archivo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -150,6 +156,13 @@ export default async function MatriculaPage() {
                         >
                           Imprimir
                         </a>
+                      </td>
+                      <td className="py-2 pr-3">
+                        <SignedRecordToggle
+                          enrollmentId={r.id}
+                          filedAt={r.signed_record_filed_at}
+                          studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
+                        />
                       </td>
                     </tr>
                   ))}

@@ -10,6 +10,8 @@ export interface YearOption {
   year: number;
   /** Año vigente (el que se abre por defecto). */
   current: boolean;
+  /** Momento del año escolar: "Cierre académico", "Proceso de matrícula"... */
+  stage?: string;
 }
 
 /**
@@ -69,8 +71,7 @@ export function YearSelector({ years, selectedId }: { years: YearOption[]; selec
       >
         {years.map((y) => (
           <option key={y.id} value={y.id}>
-            {y.year}
-            {y.current ? " (vigente)" : ""}
+            {y.stage ? `${y.year} — ${y.stage}` : y.year}
           </option>
         ))}
       </select>

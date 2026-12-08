@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       guardianPhone: primary?.guardian.phone ?? null,
       guardianEmail: primary?.guardian.email ?? null,
       guardianAddress: primary?.guardian.address ?? null,
-      homeroomTeacher: enrollment?.courses?.profiles?.full_name ?? null,
+      homeroomTeacher: enrollment?.courses?.profiles?.full_name ?? enrollment?.courses?.homeroom_name ?? null,
       emergencyContactName: emergencyContact?.guardian.full_name ?? null,
       emergencyContactPhone: emergencyContact?.guardian.phone ?? null,
       emergencyContactRelationship: emergencyContact?.relationship ?? null,

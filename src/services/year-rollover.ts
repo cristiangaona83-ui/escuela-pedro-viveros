@@ -1,93 +1,89 @@
 import { createClient } from "@/lib/supabase/server";
-import { LAST_LEVEL, levelSortIndex, nextLevel } from "@/lib/course-levels";
-
-/** Qué pasa con un estudiante en el traspaso. */
-export type RolloverDecision = "promover" | "repetir" | "no_continua";
-
-export interface RolloverStudent {
-  studentId: string;
-  name: string;
-  run: string;
-  /** Ya tiene matrícula en el año destino: el traspaso lo omite. */
-  alreadyEnrolled: boolean;
-  /** Decisión sugerida: todos promueven, salvo quienes ya no tienen estado de matriculado. */
-  defaultDecision: RolloverDecision;
-}
+import { levelSortIndex } from "@/lib/course-levels";
+import { getContinuity, previousStudents } from "@/services/continuity";
 
 export interface RolloverCourse {
-  courseId: string;
   level: string;
   letter: string;
   label: string;
-  /** Curso al que pasan quienes promueven; null si egresan o el nivel no es reconocido. */
-  nextLevel: string | null;
-  destLabel: string | null;
-  kind: "promueve" | "egresa" | "sin_siguiente";
-  students: RolloverStudent[];
+  /** El año destino ya tiene este curso: se conserva tal como está. */
+  exists: boolean;
+  combined: boolean;
+  sourceHomeroom: string | null;
+  targetHomeroom: string | null;
 }
 
 export interface RolloverPlan {
   courses: RolloverCourse[];
-  /** Cursos y matrículas que el año destino ya tiene (para avisar si no está vacío). */
-  targetCourseCount: number;
-  targetEnrollmentCount: number;
+  /** Proyección informativa por curso de destino; no se matricula a nadie. */
+  projected: { level: string; count: number; provisional: number }[];
+  graduating: number;
+  alreadyEnrolled: number;
+  warnings: string[];
 }
 
+type CourseRow = {
+  level: string;
+  letter: string;
+  combined_group: string | null;
+  homeroom_name: string | null;
+  profiles: { full_name: string } | null;
+};
+
 /**
- * Plan de traspaso de un año a otro: cada curso del año origen con sus
- * estudiantes de matrícula activa y el curso al que pasarían. Solo lectura --
- * lo que se ejecuta (y se vuelve a calcular en el servidor) es la ruta
- * /plataforma/api/traspaso-anio.
+ * Vista previa del traspaso de estructura de un año a otro. Solo lectura: lo que
+ * se ejecuta es la ruta /plataforma/api/traspaso-anio, que únicamente crea los
+ * cursos que falten (y, si se pide, copia la jefatura a los que crea).
  */
 export async function getRolloverPlan(fromYearId: string, toYearId: string): Promise<RolloverPlan> {
   const supabase = await createClient();
-  const [{ data: courses }, { data: enrollments }, { data: targetEnrollments }, { count: targetCourseCount }] = await Promise.all([
-    supabase.from("courses").select("id, level, letter").eq("academic_year_id", fromYearId).eq("active", true),
-    supabase
-      .from("enrollments")
-      .select("course_id, student_id, students(id, first_names, last_names, run, status)")
-      .eq("academic_year_id", fromYearId)
-      .eq("status", "activa"),
-    supabase.from("enrollments").select("student_id").eq("academic_year_id", toYearId),
-    supabase.from("courses").select("id", { count: "exact", head: true }).eq("academic_year_id", toYearId),
+  const select = "level, letter, combined_group, homeroom_name, profiles!courses_homeroom_teacher_id_fkey(full_name)";
+  const [{ data: source }, { data: target }, continuity] = await Promise.all([
+    supabase.from("courses").select(select).eq("academic_year_id", fromYearId).eq("active", true),
+    supabase.from("courses").select(select).eq("academic_year_id", toYearId),
+    getContinuity(toYearId),
   ]);
 
-  type EnrollmentRow = {
-    course_id: string;
-    student_id: string;
-    students: { id: string; first_names: string; last_names: string; run: string; status: string } | null;
-  };
-  const inTarget = new Set((targetEnrollments ?? []).map((e) => e.student_id));
-  const byCourse = new Map<string, RolloverStudent[]>();
-  for (const e of (enrollments ?? []) as unknown as EnrollmentRow[]) {
-    if (!e.students) continue;
-    const list = byCourse.get(e.course_id) ?? [];
-    list.push({
-      studentId: e.students.id,
-      name: `${e.students.last_names}, ${e.students.first_names}`,
-      run: e.students.run,
-      alreadyEnrolled: inTarget.has(e.students.id),
-      defaultDecision: e.students.status === "matriculado" ? "promover" : "no_continua",
-    });
-    byCourse.set(e.course_id, list);
-  }
+  const homeroom = (c: CourseRow | undefined) => c?.profiles?.full_name ?? c?.homeroom_name ?? null;
+  const targetRows = (target ?? []) as unknown as CourseRow[];
 
-  const plan: RolloverCourse[] = (courses ?? [])
+  const courses = ((source ?? []) as unknown as CourseRow[])
     .map((c) => {
-      const next = nextLevel(c.level);
-      const kind: RolloverCourse["kind"] = next ? "promueve" : c.level === LAST_LEVEL ? "egresa" : "sin_siguiente";
+      const existing = targetRows.find((t) => t.level === c.level && t.letter === c.letter);
       return {
-        courseId: c.id,
         level: c.level,
         letter: c.letter,
-        label: c.letter ? `${c.level} ${c.letter}` : c.level,
-        nextLevel: next,
-        destLabel: next ? (c.letter ? `${next} ${c.letter}` : next) : null,
-        kind,
-        students: (byCourse.get(c.id) ?? []).sort((a, b) => a.name.localeCompare(b.name, "es")),
+        label: [c.level, c.letter].filter(Boolean).join(" "),
+        exists: Boolean(existing),
+        combined: Boolean((existing ?? c).combined_group),
+        sourceHomeroom: homeroom(c),
+        targetHomeroom: homeroom(existing),
       };
     })
     .sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter, "es"));
 
-  return { courses: plan, targetCourseCount: targetCourseCount ?? 0, targetEnrollmentCount: targetEnrollments?.length ?? 0 };
+  const students = previousStudents(continuity.byRun);
+  const byLevel = new Map<string, { count: number; provisional: number }>();
+  for (const s of students) {
+    if (!s.projectedLevel) continue;
+    const row = byLevel.get(s.projectedLevel) ?? { count: 0, provisional: 0 };
+    row.count += 1;
+    if (s.basis === "provisional") row.provisional += 1;
+    byLevel.set(s.projectedLevel, row);
+  }
+  const projected = [...byLevel].map(([level, v]) => ({ level, ...v })).sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level));
+
+  const warnings: string[] = [];
+  for (const c of courses) if (c.exists && !c.targetHomeroom) warnings.push(`${c.label} ya existe en el año destino, pero sin profesor/a jefe.`);
+  for (const p of projected) {
+    if (!courses.some((c) => c.level === p.level)) warnings.push(`Hay ${p.count} estudiante(s) proyectados a ${p.level}, que no tiene curso.`);
+  }
+
+  return {
+    courses,
+    projected,
+    graduating: students.filter((s) => s.graduates).length,
+    alreadyEnrolled: students.filter((s) => s.enrolledCourse).length,
+    warnings,
+  };
 }

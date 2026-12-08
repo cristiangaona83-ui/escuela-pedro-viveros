@@ -6,7 +6,7 @@ import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { listCourses } from "@/services/courses";
+import { listCourses, levelSortIndex } from "@/services/courses";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Cursos" };
 const WRITE_ROLES = ["director", "utp", "superadmin"] as const;
 
 export default async function CursosPlataformaPage() {
-  const [courses, session] = await Promise.all([listCourses(), getSessionContext()]);
+  const [rows, session] = await Promise.all([listCourses(), getSessionContext()]);
+  const courses = rows.slice().sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter, "es"));
   const allowedToWrite = canWrite(session?.roles ?? [], [...WRITE_ROLES]);
 
   return (
@@ -46,7 +47,7 @@ export default async function CursosPlataformaPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((c) => {
               const year = (c as unknown as { academic_years: { year: number } | null }).academic_years?.year;
-              const teacher = (c as unknown as { profiles: { full_name: string } | null }).profiles?.full_name;
+              const teacher = (c as unknown as { profiles: { full_name: string } | null }).profiles?.full_name ?? c.homeroom_name;
               return (
                 <Link key={c.id} href={`/plataforma/cursos/${c.id}`}>
                   <Card className="h-full transition-shadow hover:shadow-md">
@@ -61,6 +62,7 @@ export default async function CursosPlataformaPage() {
                         {c.level} {c.letter}
                       </h3>
                       <p className="mt-1 text-sm text-slate-500">{teacher ?? "Sin profesor jefe asignado"}</p>
+                      {c.combined_group && <Badge tone="accent" className="mt-2">Curso combinado</Badge>}
                     </CardBody>
                   </Card>
                 </Link>

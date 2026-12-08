@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getActiveAcademicYear } from "@/services/courses";
 import { levelSortIndex } from "@/services/courses";
 import type { ClassSuspensionKind, ClassSuspensionReasonType, ClassSuspensionRow, ClassSuspensionScope } from "@/types/database";
 
@@ -179,7 +180,10 @@ export async function getRecoveredDatesByCourse(courseIds: string[], from: strin
 /** Cursos activos agrupados/ordenados por nivel pedagógico -- para el selector de alcance del formulario. */
 export async function listSuspensionCourseOptions(): Promise<SuspensionCourseOption[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("courses").select("id, level, letter").eq("active", true);
+  const year = await getActiveAcademicYear();
+  let query = supabase.from("courses").select("id, level, letter").eq("active", true);
+  if (year) query = query.eq("academic_year_id", year.id);
+  const { data } = await query;
   return (data ?? []).sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter));
 }
 

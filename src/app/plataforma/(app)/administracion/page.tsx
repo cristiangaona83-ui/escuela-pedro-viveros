@@ -46,7 +46,7 @@ const SECTIONS: Section[] = [
   { title: "Documentos", description: "PEI, Reglamento Interno, protocolos y circulares descargables.", href: "/plataforma/documentos", icon: FolderOpen },
   { title: "Usuarios y roles", description: "Asigna roles del sistema a cada cuenta del equipo.", href: "/plataforma/administracion/usuarios", icon: Users },
   { title: "Años académicos", description: "Años 2026 a 2050, año vigente y apertura/cierre de períodos.", href: "/plataforma/administracion/anios", icon: CalendarRange },
-  { title: "Traspaso de año", description: "Pasa la matrícula, los cursos y la carga docente de un año al siguiente.", href: "/plataforma/administracion/traspaso", icon: ArrowRightLeft },
+  { title: "Traspaso de año", description: "Prepara los cursos del año siguiente sin matricular ni tocar el año actual.", href: "/plataforma/administracion/traspaso", icon: ArrowRightLeft },
 ];
 
 export default async function AdministracionPage() {

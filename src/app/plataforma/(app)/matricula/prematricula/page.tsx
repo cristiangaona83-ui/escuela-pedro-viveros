@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Inbox, Users } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { buttonClassName } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Tabs } from "@/components/ui/Tabs";
@@ -15,13 +16,15 @@ import { formatDate, formatRun } from "@/lib/utils";
 import { PrematriculaCampaigns, type CampaignView } from "@/features/matricula/PrematriculaCampaigns";
 import { PREMATRICULA_STATUS_LABEL, PREMATRICULA_STATUS_TONE as STATUS_TONE } from "@/lib/matricula";
 import type { PrematriculaStatus } from "@/types/database";
+import { getContinuity } from "@/services/continuity";
+import { requestAlerts, runKey } from "@/lib/continuity";
 
 export const metadata: Metadata = { title: "Pre-matrícula" };
 
 const ALLOWED_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
 
 
-export default async function PrematriculaPage({ searchParams }: { searchParams: Promise<{ estado?: string; curso?: string }> }) {
+export default async function PrematriculaPage({ searchParams }: { searchParams: Promise<{ estado?: string; curso?: string; q?: string }> }) {
   const session = await getSessionContext();
   if (!session || !canWrite(session.roles, [...ALLOWED_ROLES])) {
     return (
@@ -34,7 +37,8 @@ export default async function PrematriculaPage({ searchParams }: { searchParams:
     );
   }
 
-  const { estado, curso } = await searchParams;
+  const { estado, curso, q } = await searchParams;
+  const search = (q ?? "").trim();
   const filter: PrematriculaStatus | "todas" = estado && estado in PREMATRICULA_STATUS_LABEL ? (estado as PrematriculaStatus) : "todas";
   const supabase = await createClient();
   const [years, working] = await Promise.all([listAcademicYears(), getActiveAcademicYear()]);
@@ -75,7 +79,29 @@ export default async function PrematriculaPage({ searchParams }: { searchParams:
   }));
   const campaignTitle = new Map(campaignViews.map((c) => [c.id, `${c.title}`]));
 
-  const byStatus = filter === "todas" ? requests : requests.filter((r) => r.status === filter);
+  // Curso actual de cada postulante (para avisar incoherencias) y solicitudes repetidas por RUN.
+  const yearOfCampaign = new Map(((campaigns ?? []) as unknown as { id: string; academic_year_id: string }[]).map((c) => [c.id, c.academic_year_id]));
+  const continuity = new Map(
+    await Promise.all([...new Set(yearOfCampaign.values())].map(async (id) => [id, (await getContinuity(id)).byRun] as const))
+  );
+  const sameKey = (r: Req) => `${yearOfCampaign.get(r.campaign_id)}|${runKey(r.student_run)}`;
+  const repeated = new Map<string, number>();
+  for (const r of requests) if (r.status !== "rechazada" && runKey(r.student_run)) repeated.set(sameKey(r), (repeated.get(sameKey(r)) ?? 0) + 1);
+  const infoOf = (r: Req) => continuity.get(yearOfCampaign.get(r.campaign_id) ?? "")?.get(runKey(r.student_run)) ?? null;
+  const alertsOf = (r: Req) =>
+    r.status === "matriculada" || r.status === "rechazada"
+      ? []
+      : requestAlerts({ levelRequested: r.level_requested, admissionType: r.admission_type, student: infoOf(r), sameRunRequests: repeated.get(sameKey(r)) ?? 1 });
+
+  const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const found = !search
+    ? requests
+    : requests.filter(
+        (r) =>
+          plain(`${r.student_name ?? ""} ${r.guardian_name ?? ""}`).includes(plain(search)) ||
+          (runKey(search).length >= 3 && runKey(r.student_run).includes(runKey(search)))
+      );
+  const byStatus = filter === "todas" ? found : found.filter((r) => r.status === filter);
   // Separadas por curso al que postulan (en el orden Prekínder → 8° Básico); las que no indican curso, al final.
   const NO_LEVEL = "Sin curso indicado";
   const levelOf = (r: Req) => r.level_requested || NO_LEVEL;
@@ -107,11 +133,28 @@ export default async function PrematriculaPage({ searchParams }: { searchParams:
       </div>
 
       <h2 className="mt-10 text-lg font-semibold text-slate-900">Solicitudes recibidas</h2>
+      <form method="get" className="mt-3 flex flex-wrap items-center gap-2">
+        {filter !== "todas" && <input type="hidden" name="estado" value={filter} />}
+        <input
+          type="search"
+          name="q"
+          defaultValue={search}
+          placeholder="Buscar por nombre o RUN…"
+          aria-label="Buscar solicitudes por nombre o RUN"
+          className="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        />
+        <button type="submit" className={buttonClassName("secondary", "sm")}>Buscar</button>
+        {search && (
+          <Link href="/plataforma/matricula/prematricula" className="text-xs font-medium text-brand-700 hover:underline">
+            Limpiar
+          </Link>
+        )}
+      </form>
       <div className="mt-3">
         <Tabs
           basePath="/plataforma/matricula/prematricula"
           paramName="estado"
-          extraParams={{ curso: levelFilter === "todos" ? undefined : levelFilter }}
+          extraParams={{ curso: levelFilter === "todos" ? undefined : levelFilter, q: search || undefined }}
           tabs={[
             { key: "todas", label: `Todas (${requests.length})` },
             { key: "pendiente", label: `Por revisar (${counts("pendiente")})` },
@@ -127,7 +170,7 @@ export default async function PrematriculaPage({ searchParams }: { searchParams:
           <Tabs
             basePath="/plataforma/matricula/prematricula"
             paramName="curso"
-            extraParams={{ estado: filter === "todas" ? undefined : filter }}
+            extraParams={{ estado: filter === "todas" ? undefined : filter, q: search || undefined }}
             tabs={[
               { key: "todos", label: `Todos los cursos (${byStatus.length})` },
               ...levels.map((l) => ({ key: l, label: `${l} (${byStatus.filter((r) => levelOf(r) === l).length})` })),
@@ -169,6 +212,10 @@ export default async function PrematriculaPage({ searchParams }: { searchParams:
                           <td className="py-2 pr-3">
                             <p className="font-medium text-slate-800">{r.student_name ?? "—"}</p>
                             <p className="text-xs text-slate-400">{formatRun(r.student_run)} · {campaignTitle.get(r.campaign_id)}</p>
+                            {infoOf(r)?.previousCourse && <p className="text-xs text-slate-500">Hoy en {infoOf(r)!.previousCourse}</p>}
+                            {alertsOf(r).map((a) => (
+                              <p key={a} className="mt-0.5 text-xs font-medium text-amber-700">⚠ {a}</p>
+                            ))}
                           </td>
                           <td className="py-2 pr-3 text-slate-600">{r.admission_type ?? "—"}</td>
                           <td className="py-2 pr-3 text-slate-600">

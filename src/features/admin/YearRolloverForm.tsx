@@ -1,35 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, AlertCircle, CheckCircle2, GraduationCap, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Select } from "@/components/ui/Field";
-import type { RolloverDecision, RolloverPlan } from "@/services/year-rollover";
-
-const DECISION_LABEL: Record<RolloverDecision, string> = {
-  promover: "Promueve",
-  repetir: "Repite",
-  no_continua: "No continúa",
-};
+import type { RolloverPlan } from "@/services/year-rollover";
 
 interface Summary {
   from_year: number;
   to_year: number;
   courses_created: number;
-  assignments_copied: number;
-  enrolled: number;
-  skipped: number;
-  graduated: number;
+  courses_existing: number;
 }
 
+const STEPS = ["Años", "Elementos", "Vista previa", "Confirmación", "Resultado"];
+
 /**
- * Traspaso de un año al siguiente. El plan (qué curso pasa a cuál) viene
- * calculado del servidor; acá se ajusta qué pasa con cada estudiante
- * (promueve / repite / no continúa) y se eligen las opciones. Al ejecutar, el
- * servidor vuelve a calcular el plan y lo aplica en una sola transacción.
+ * Asistente de traspaso: solo prepara la estructura del año destino. Ninguna
+ * opción matricula estudiantes ni modifica el año de origen.
  */
 export function YearRolloverForm({
   years,
@@ -43,76 +34,35 @@ export function YearRolloverForm({
   plan: RolloverPlan | null;
 }) {
   const router = useRouter();
-  const [decisions, setDecisions] = useState<Record<string, RolloverDecision>>({});
-  const [copyHomeroom, setCopyHomeroom] = useState(true);
-  const [copyAssignments, setCopyAssignments] = useState(true);
-  const [graduate, setGraduate] = useState(true);
+  const [step, setStep] = useState(0);
+  const [copyHomeroom, setCopyHomeroom] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
 
   const fromYear = years.find((y) => y.id === fromId);
   const toYear = years.find((y) => y.id === toId);
-
-  function decisionOf(studentId: string, fallback: RolloverDecision): RolloverDecision {
-    return decisions[studentId] ?? fallback;
-  }
-
-  function setDecision(studentId: string, value: RolloverDecision) {
-    setDecisions((prev) => ({ ...prev, [studentId]: value }));
-  }
-
-  function setCourseDecision(courseId: string, value: RolloverDecision) {
-    const course = plan?.courses.find((c) => c.courseId === courseId);
-    if (!course) return;
-    setDecisions((prev) => {
-      const next = { ...prev };
-      for (const s of course.students) if (!s.alreadyEnrolled) next[s.studentId] = value;
-      return next;
-    });
-  }
-
-  const totals = useMemo(() => {
-    const t = { promover: 0, repetir: 0, no_continua: 0, egresan: 0, ya: 0 };
-    for (const c of plan?.courses ?? []) {
-      for (const s of c.students) {
-        if (s.alreadyEnrolled) {
-          t.ya += 1;
-          continue;
-        }
-        const d = decisions[s.studentId] ?? s.defaultDecision;
-        t[d] += 1;
-        if (d === "promover" && c.kind === "egresa") t.egresan += 1;
-      }
-    }
-    return t;
-  }, [plan, decisions]);
+  const toCreate = plan?.courses.filter((c) => !c.exists) ?? [];
+  const existing = plan?.courses.filter((c) => c.exists) ?? [];
 
   function navigate(nextFrom: string, nextTo: string) {
     const params = new URLSearchParams();
     if (nextFrom) params.set("from", nextFrom);
     if (nextTo) params.set("to", nextTo);
+    setSummary(null);
+    setAccepted(false);
     router.push(`/plataforma/administracion/traspaso?${params.toString()}`);
   }
 
-  async function handleRun() {
-    if (!plan || !fromYear || !toYear) return;
-    const message =
-      `¿Traspasar del ${fromYear.year} al ${toYear.year}?\n\n` +
-      `• ${totals.promover - totals.egresan} estudiantes pasan al curso siguiente\n` +
-      (totals.egresan > 0 ? `• ${totals.egresan} egresan${graduate ? " (se marcan como egresados)" : ""}\n` : "") +
-      `• ${totals.repetir} repiten\n• ${totals.no_continua} no continúan\n` +
-      (totals.ya > 0 ? `• ${totals.ya} ya están matriculados en ${toYear.year} y se omiten\n` : "") +
-      `\nEl año ${fromYear.year} no se modifica.`;
-    if (!window.confirm(message)) return;
-
+  async function run() {
     setRunning(true);
     setError(null);
     try {
       const res = await fetch("/plataforma/api/traspaso-anio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fromYearId: fromId, toYearId: toId, decisions, copyHomeroom, copyAssignments, graduate }),
+        body: JSON.stringify({ fromYearId: fromId, toYearId: toId, copyHomeroom }),
       });
       const json = (await res.json().catch(() => ({}))) as { summary?: Summary; error?: string };
       if (!res.ok || !json.summary) {
@@ -120,192 +70,190 @@ export function YearRolloverForm({
         return;
       }
       setSummary(json.summary);
+      setStep(4);
       router.refresh();
     } finally {
       setRunning(false);
     }
   }
 
-  async function goToTargetYear() {
-    await fetch("/plataforma/api/anio", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ yearId: toId }),
-    });
-    router.push("/plataforma/cursos");
-    router.refresh();
-  }
-
-  if (summary) {
-    return (
-      <Card>
-        <CardBody className="space-y-4">
-          <div className="flex items-center gap-2 text-emerald-700">
-            <CheckCircle2 className="h-5 w-5" />
-            <h2 className="text-lg font-semibold">Traspaso {summary.from_year} → {summary.to_year} realizado</h2>
-          </div>
-          <ul className="space-y-1 text-sm text-slate-700">
-            <li>{summary.enrolled} estudiantes matriculados en el {summary.to_year}</li>
-            <li>{summary.courses_created} cursos creados</li>
-            <li>{summary.assignments_copied} asignaciones de carga docente copiadas</li>
-            {summary.graduated > 0 && <li>{summary.graduated} estudiantes marcados como egresados</li>}
-            {summary.skipped > 0 && <li>{summary.skipped} ya estaban matriculados y se omitieron</li>}
-          </ul>
-          <div className="flex flex-wrap gap-3">
-            <Button type="button" size="sm" onClick={goToTargetYear}>
-              Ir al año {summary.to_year} <ArrowRight className="h-4 w-4" />
-            </Button>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setSummary(null)}>
-              Volver al traspaso
-            </Button>
-          </div>
-          <p className="text-xs text-slate-500">
-            Para que el {summary.to_year} sea el año que se abre por defecto, márquelo como vigente en Administración → Años académicos.
-          </p>
-        </CardBody>
-      </Card>
-    );
-  }
+  const ready = Boolean(plan && plan.courses.length > 0 && fromYear && toYear && toYear.year > fromYear.year);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4">
+      <ol className="flex flex-wrap gap-2" aria-label="Pasos del traspaso">
+        {STEPS.map((name, i) => (
+          <li key={name}>
+            <Badge tone={i === step ? "brand" : i < step ? "success" : "neutral"}>
+              {i + 1}. {name}
+            </Badge>
+          </li>
+        ))}
+      </ol>
+
       <Card>
         <CardBody className="space-y-4">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-40">
-              <label className="mb-1 block text-xs font-medium text-slate-500">Año de origen</label>
-              <Select value={fromId} onChange={(e) => navigate(e.target.value, toId === e.target.value ? "" : toId)}>
-                {years.map((y) => (
-                  <option key={y.id} value={y.id}>{y.year}</option>
-                ))}
-              </Select>
-            </div>
-            <ArrowRight className="mb-2.5 h-4 w-4 text-slate-400" />
-            <div className="w-40">
-              <label className="mb-1 block text-xs font-medium text-slate-500">Año de destino</label>
-              <Select value={toId} onChange={(e) => navigate(fromId, e.target.value)}>
-                {years.filter((y) => y.id !== fromId).map((y) => (
-                  <option key={y.id} value={y.id}>{y.year}</option>
-                ))}
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid gap-2 text-sm text-slate-700 sm:grid-cols-3">
-            <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={copyHomeroom} onChange={(e) => setCopyHomeroom(e.target.checked)} />
-              <span>Copiar profesor(a) jefe de cada curso</span>
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={copyAssignments} onChange={(e) => setCopyAssignments(e.target.checked)} />
-              <span>Copiar carga docente (asignaturas y docentes)</span>
-            </label>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={graduate} onChange={(e) => setGraduate(e.target.checked)} />
-              <span>Marcar como egresados a quienes terminan 8° Básico</span>
-            </label>
-          </div>
-
-          {plan && (plan.targetCourseCount > 0 || plan.targetEnrollmentCount > 0) && (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              El {toYear?.year} ya tiene {plan.targetCourseCount} curso(s) y {plan.targetEnrollmentCount} matrícula(s). Se reutilizan los cursos existentes y quienes ya están matriculados se omiten.
-            </div>
+          {step === 0 && (
+            <>
+              <h2 className="text-lg font-semibold text-slate-900">Selección de años</h2>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="w-40">
+                  <label className="mb-1 block text-xs font-medium text-slate-500">Año de origen</label>
+                  <Select value={fromId} onChange={(e) => navigate(e.target.value, toId === e.target.value ? "" : toId)}>
+                    {years.map((y) => (
+                      <option key={y.id} value={y.id}>{y.year}</option>
+                    ))}
+                  </Select>
+                </div>
+                <ArrowRight className="mb-2.5 h-4 w-4 text-slate-400" />
+                <div className="w-40">
+                  <label className="mb-1 block text-xs font-medium text-slate-500">Año de destino</label>
+                  <Select value={toId} onChange={(e) => navigate(fromId, e.target.value)}>
+                    {years.filter((y) => y.id !== fromId).map((y) => (
+                      <option key={y.id} value={y.id}>{y.year}</option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+              {!ready && <p className="text-sm text-amber-700">El año de destino debe ser posterior y el de origen debe tener cursos activos.</p>}
+            </>
           )}
+
+          {step === 1 && (
+            <>
+              <h2 className="text-lg font-semibold text-slate-900">Elementos a preparar</h2>
+              <ul className="space-y-2 text-sm text-slate-700">
+                <li className="flex items-start gap-2">
+                  <input type="checkbox" checked disabled className="mt-0.5 h-4 w-4" />
+                  <span>Cursos que falten, conservando los cursos combinados.</span>
+                </li>
+                <li>
+                  <label className="flex items-start gap-2">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={copyHomeroom} onChange={(e) => setCopyHomeroom(e.target.checked)} />
+                    <span>
+                      Copiar el profesor/a jefe del año de origen <strong>solo a los cursos que se creen ahora</strong>. Déjalo sin marcar si las jefaturas cambian.
+                    </span>
+                  </label>
+                </li>
+              </ul>
+              <p className="text-justify text-xs text-slate-500">
+                Las asignaturas, la configuración de evaluación y los formatos de informes y documentos son comunes a todos los años: no se copian. La carga docente, los
+                horarios y los antecedentes PIE se definen aparte. No se copian notas, asistencia, anotaciones, informes, certificados, convivencia ni situaciones de
+                promoción.
+              </p>
+            </>
+          )}
+
+          {step === 2 && plan && (
+            <>
+              <h2 className="text-lg font-semibold text-slate-900">Vista previa</h2>
+              <p className="text-sm text-slate-700">
+                <strong>{toCreate.length}</strong> curso(s) por crear · <strong>{existing.length}</strong> ya existen y se conservan ·{" "}
+                <strong>0</strong> matrículas
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] table-fixed text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
+                      <th className="w-[30%] py-2 pr-3">Curso</th>
+                      <th className="w-[20%] py-2 pr-3">Acción</th>
+                      <th className="w-[50%] py-2">Profesor/a jefe en {toYear?.year}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {plan.courses.map((c) => (
+                      <tr key={c.label} className="border-b border-slate-100 last:border-0">
+                        <td className="py-1.5 pr-3 text-slate-800">
+                          {c.label} {c.combined && <span className="text-xs text-slate-400">(combinado)</span>}
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          <Badge tone={c.exists ? "neutral" : "brand"}>{c.exists ? "Se conserva" : "Se crea"}</Badge>
+                        </td>
+                        <td className="py-1.5 text-slate-600">{c.exists ? (c.targetHomeroom ?? "Sin asignar") : copyHomeroom ? (c.sourceHomeroom ?? "Sin asignar") : "Sin asignar"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Continuidad proyectada (informativa)</h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  {plan.projected.length > 0
+                    ? plan.projected.map((p) => `${p.level}: ${p.count}${p.provisional ? ` (${p.provisional} provisionales)` : ""}`).join(" · ")
+                    : "Sin estudiantes que proyectar."}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {plan.graduating} egresan · {plan.alreadyEnrolled} ya matriculados en {toYear?.year}. La matrícula se formaliza una por una en el módulo de Matrículas.
+                </p>
+              </div>
+              {plan.warnings.map((w) => (
+                <p key={w} className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <AlertCircle className="h-4 w-4 shrink-0" /> {w}
+                </p>
+              ))}
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <h2 className="text-lg font-semibold text-slate-900">Confirmación</h2>
+              <p className="flex items-start gap-2 rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                El año {fromYear?.year} no se modifica: matrículas, calificaciones, asistencia, informes, certificados y jefaturas quedan intactos.
+              </p>
+              <label className="flex items-start gap-2 text-sm text-slate-700">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+                <span>
+                  Confirmo crear {toCreate.length} curso(s) en {toYear?.year}.
+                </span>
+              </label>
+              {error && (
+                <p className="flex items-center gap-1 text-sm text-red-700">
+                  <AlertCircle className="h-4 w-4" /> {error}
+                </p>
+              )}
+            </>
+          )}
+
+          {step === 4 && summary && (
+            <>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-emerald-700">
+                <CheckCircle2 className="h-5 w-5" /> Estructura {summary.to_year} preparada
+              </h2>
+              <ul className="space-y-1 text-sm text-slate-700">
+                <li>{summary.courses_created} curso(s) creados</li>
+                <li>{summary.courses_existing} curso(s) reutilizados sin cambios</li>
+                <li>0 matrículas: se registran en el módulo de Matrículas</li>
+              </ul>
+              <p className="text-xs text-slate-500">La operación quedó registrada en la auditoría con tu usuario, la fecha y el detalle.</p>
+            </>
+          )}
+
+          <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
+            {step > 0 && step < 4 && (
+              <Button type="button" size="sm" variant="secondary" disabled={running} onClick={() => setStep(step - 1)}>
+                Anterior
+              </Button>
+            )}
+            {step < 3 && (
+              <Button type="button" size="sm" disabled={!ready} onClick={() => setStep(step + 1)}>
+                Siguiente <ArrowRight className="h-4 w-4" />
+              </Button>
+            )}
+            {step === 3 && (
+              <Button type="button" size="sm" disabled={!accepted || running} onClick={run}>
+                {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                {running ? "Preparando…" : "Preparar estructura"}
+              </Button>
+            )}
+            {step === 4 && (
+              <Button type="button" size="sm" variant="secondary" onClick={() => setStep(0)}>
+                Volver al inicio
+              </Button>
+            )}
+          </div>
         </CardBody>
       </Card>
-
-      {!plan || plan.courses.length === 0 ? (
-        <Card>
-          <CardBody className="text-sm text-slate-500">El año de origen no tiene cursos activos para traspasar.</CardBody>
-        </Card>
-      ) : (
-        plan.courses.map((course) => (
-          <Card key={course.courseId}>
-            <CardBody className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold text-slate-900">{course.label}</h3>
-                  <ArrowRight className="h-4 w-4 text-slate-400" />
-                  {course.kind === "promueve" && <Badge tone="brand">{course.destLabel}</Badge>}
-                  {course.kind === "egresa" && (
-                    <Badge tone="neutral"><GraduationCap className="mr-1 inline h-3.5 w-3.5" />Egresan</Badge>
-                  )}
-                  {course.kind === "sin_siguiente" && <Badge tone="warning">Nivel sin curso siguiente definido</Badge>}
-                  <span className="text-xs text-slate-500">{course.students.length} estudiante{course.students.length === 1 ? "" : "s"}</span>
-                </div>
-                {course.students.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {(["promover", "repetir", "no_continua"] as const).map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setCourseDecision(course.courseId, d)}
-                        className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-50"
-                      >
-                        Todos: {DECISION_LABEL[d].toLowerCase()}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {course.students.length === 0 ? (
-                <p className="text-xs text-slate-400">Sin estudiantes con matrícula activa.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-sm">
-                    <tbody>
-                      {course.students.map((s) => (
-                        <tr key={s.studentId} className="border-t border-slate-100">
-                          <td className="py-1.5 pr-3 text-slate-800">{s.name}</td>
-                          <td className="py-1.5 pr-3 text-xs text-slate-400">{s.run}</td>
-                          <td className="py-1.5 text-right">
-                            {s.alreadyEnrolled ? (
-                              <Badge tone="neutral">Ya matriculado en {toYear?.year}</Badge>
-                            ) : (
-                              <select
-                                value={decisionOf(s.studentId, s.defaultDecision)}
-                                onChange={(e) => setDecision(s.studentId, e.target.value as RolloverDecision)}
-                                className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs"
-                                aria-label={`Decisión para ${s.name}`}
-                              >
-                                {(Object.keys(DECISION_LABEL) as RolloverDecision[]).map((d) => (
-                                  <option key={d} value={d}>{DECISION_LABEL[d]}</option>
-                                ))}
-                              </select>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        ))
-      )}
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-64">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">
-            <strong>{totals.promover - totals.egresan}</strong> pasan de curso · <strong>{totals.egresan}</strong> egresan · <strong>{totals.repetir}</strong> repiten ·{" "}
-            <strong>{totals.no_continua}</strong> no continúan{totals.ya > 0 && <> · {totals.ya} ya matriculados</>}
-          </p>
-          <div className="flex items-center gap-3">
-            {error && (
-              <span className="inline-flex items-center gap-1 text-xs text-red-700">
-                <AlertCircle className="h-4 w-4" /> {error}
-              </span>
-            )}
-            <Button type="button" size="sm" onClick={handleRun} disabled={running || !plan || plan.courses.length === 0 || !fromId || !toId}>
-              {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-              {running ? "Traspasando…" : `Traspasar al ${toYear?.year ?? "año siguiente"}`}
-            </Button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

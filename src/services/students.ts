@@ -102,7 +102,7 @@ export async function getStudent(id: string) {
   const { data } = await supabase
     .from("students")
     .select(
-      "*, enrollments(id, status, academic_year_id, course_id, enrolled_at, enrollment_number, origin_school, origin_course, admission_condition, withdrawal_reason, withdrawn_at, reactivated_at, notes, courses(level, letter, academic_years(year), profiles!courses_homeroom_teacher_id_fkey(full_name)))"
+      "*, enrollments(id, status, academic_year_id, course_id, enrolled_at, enrollment_number, origin_school, origin_course, admission_condition, withdrawal_reason, withdrawn_at, reactivated_at, notes, courses(level, letter, homeroom_name, academic_years(year), profiles!courses_homeroom_teacher_id_fkey(full_name)))"
     )
     .eq("id", id)
     .maybeSingle();
@@ -126,6 +126,7 @@ export interface StudentEnrollmentJoin {
   courses: {
     level: string;
     letter: string;
+    homeroom_name: string | null;
     academic_years: { year: number } | null;
     profiles: { full_name: string } | null;
   } | null;
@@ -151,9 +152,9 @@ export async function getHomeroomTeacherName(courseId: string): Promise<string |
   const supabase = await createClient();
   const { data } = await supabase
     .from("courses")
-    .select("profiles!courses_homeroom_teacher_id_fkey(full_name)")
+    .select("homeroom_name, profiles!courses_homeroom_teacher_id_fkey(full_name)")
     .eq("id", courseId)
     .maybeSingle();
-  const profile = (data as unknown as { profiles: { full_name: string } | null } | null)?.profiles;
-  return profile?.full_name ?? null;
+  const course = data as unknown as { homeroom_name: string | null; profiles: { full_name: string } | null } | null;
+  return course?.profiles?.full_name ?? course?.homeroom_name ?? null;
 }
