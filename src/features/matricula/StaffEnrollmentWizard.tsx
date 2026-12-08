@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, FileText, UserRound, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { buttonClassName } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { emptyMatriculaForm, toRegisterPayload, type MatriculaFormData } from "@/lib/matricula";
 import { MatriculaForm } from "./MatriculaForm";
+import { CommitmentsFields } from "./CommitmentsFields";
+import { emptyCommitments } from "@/lib/commitments";
+import { santiagoToday } from "@/config/enrollment";
 
 interface Done {
   studentId: string;
@@ -24,6 +28,8 @@ export function StaffEnrollmentWizard({
   initial,
   initialCourseId,
   prematriculaId,
+  templatePath,
+  prematriculaImageAnswer,
 }: {
   academicYearId: string;
   yearLabel: string;
@@ -31,20 +37,35 @@ export function StaffEnrollmentWizard({
   initial: MatriculaFormData;
   initialCourseId?: string;
   prematriculaId?: string | null;
+  /** Documento de compromisos del año; sin él, la matrícula se registra como antes. */
+  templatePath?: string | null;
+  prematriculaImageAnswer?: string;
 }) {
+  const router = useRouter();
+  const [commitments, setCommitments] = useState(() => emptyCommitments(santiagoToday()));
   const [done, setDone] = useState<Done | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
   const [formKey, setFormKey] = useState(0);
 
   async function handleSubmit(data: MatriculaFormData, courseId: string): Promise<string | null> {
     const supabase = createClient();
     const { data: result, error } = await supabase.rpc("register_student_enrollment", {
-      p: toRegisterPayload(data, { academic_year_id: academicYearId, course_id: courseId, prematricula_id: prematriculaId }),
+      // Con documento de compromisos, las autorizaciones se registran allí (por año), no en la ficha.
+      p: toRegisterPayload(templatePath ? { ...data, image_authorization: "" } : data, { academic_year_id: academicYearId, course_id: courseId, prematricula_id: prematriculaId }),
     });
     if (error || !result) {
       console.error("[matricula] error al registrar", error);
       return error?.message?.includes("No autorizado")
         ? "No tienes permiso para registrar matrículas."
         : error?.message || "No se pudo registrar la matrícula. Revisa los datos e inténtalo de nuevo.";
+    }
+    if (templatePath) {
+      // La matrícula ya está confirmada: un problema al guardar las decisiones no la invalida.
+      const { error: commitmentsError } = await supabase.rpc("save_enrollment_commitments", { p_enrollment_id: result.enrollment_id, p: { ...commitments } });
+      if (commitmentsError) console.error("[matricula] error al guardar compromisos", commitmentsError);
+      setRedirecting(true); // evita un segundo envío mientras carga la documentación
+      router.push(`/plataforma/matricula/documentacion/${result.enrollment_id}?nuevo=1${commitmentsError ? "&aviso=decisiones" : ""}`);
+      return null;
     }
     setDone({
       studentId: result.student_id,
@@ -53,6 +74,10 @@ export function StaffEnrollmentWizard({
       studentName: `${data.first_names} ${data.paternal_last_name}`.trim(),
     });
     return null;
+  }
+
+  if (redirecting) {
+    return <p className="py-10 text-center text-sm text-slate-600">Matrícula registrada. Preparando la documentación…</p>;
   }
 
   if (done) {
@@ -105,7 +130,12 @@ export function StaffEnrollmentWizard({
       // Al matricular a otro estudiante seguido, la ficha vuelve en blanco (conserva solo quien recibe).
       initial={formKey === 0 ? initial : { ...emptyMatriculaForm(), received_by: initial.received_by }}
       initialCourseId={formKey === 0 ? initialCourseId : ""}
-      submitLabel="Matricular"
+      submitLabel={templatePath ? "Confirmar e imprimir documentación completa" : "Matricular"}
+      commitmentsSection={
+        templatePath ? (
+          <CommitmentsFields value={commitments} onChange={setCommitments} templatePath={templatePath} prematriculaImageAnswer={prematriculaImageAnswer} />
+        ) : undefined
+      }
       onSubmit={handleSubmit}
     />
   );

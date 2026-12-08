@@ -5,6 +5,20 @@ export function cleanRun(value: string | null | undefined): string {
   return `${clean.slice(0, -1)}-${clean.slice(-1)}`;
 }
 
+/** Para imprimir: un RUN/IPE/IPA válido con puntos; otro documento (pasaporte, etc.) tal como se escribió. */
+export function displayId(value: string | null | undefined): string {
+  if (!value) return "";
+  if (!isValidRun(value)) return value;
+  const [body, dv] = cleanRun(value).split("-");
+  return `${body.replace(/B(?=(d{3})+(?!d))/g, ".")}-${dv}`;
+}
+
+/** Un documento que no es de formato RUN (tiene letras distintas del dígito verificador K). */
+export function isOtherDocument(value: string): boolean {
+  const clean = value.replace(/[.s-]/g, "");
+  return /[A-JL-Z]/i.test(clean) || /K./i.test(clean);
+}
+
 /** Valida un RUN chileno (cuerpo numérico + dígito verificador, módulo 11). */
 export function isValidRun(value: string | null | undefined): boolean {
   const run = cleanRun(value);

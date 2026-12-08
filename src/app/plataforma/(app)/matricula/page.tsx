@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardSignature, UserPlus, Inbox, FileText, Users, ArrowRight } from "lucide-react";
+import { ClipboardSignature, UserPlus, Inbox, FileText, FolderCheck, Users, ArrowRight } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,7 +12,7 @@ import { canWrite } from "@/features/auth/can";
 import { getActiveAcademicYear } from "@/services/courses";
 import { formatDate, formatRun } from "@/lib/utils";
 import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
-import { SignedRecordToggle } from "@/features/matricula/SignedRecordToggle";
+import { commitmentsTemplate } from "@/config/enrollment-documents";
 
 export const metadata: Metadata = { title: "Matrícula" };
 
@@ -38,7 +38,7 @@ export default async function MatriculaPage() {
     year
       ? supabase
           .from("enrollments")
-          .select("id, student_id, status, enrolled_at, enrollment_number, admission_condition, signed_record_filed_at, students(first_names, last_names, run), courses(level, letter)")
+          .select("id, student_id, status, enrolled_at, enrollment_number, admission_condition, students(first_names, last_names, run), courses(level, letter)")
           .eq("academic_year_id", year.id)
           .order("created_at", { ascending: false })
           .limit(50)
@@ -56,7 +56,6 @@ export default async function MatriculaPage() {
     enrolled_at: string;
     enrollment_number: string | null;
     admission_condition: string | null;
-    signed_record_filed_at: string | null;
     students: { first_names: string; last_names: string; run: string } | null;
     courses: { level: string; letter: string } | null;
   };
@@ -80,7 +79,7 @@ export default async function MatriculaPage() {
 
       <EnrollmentReadiness />
 
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
+      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Link href="/plataforma/matricula/nueva">
           <Card className="h-full transition-shadow hover:shadow-md">
             <CardBody className="space-y-2">
@@ -99,6 +98,16 @@ export default async function MatriculaPage() {
                 Pre-matrícula en línea {(pendingCount ?? 0) > 0 && <Badge tone="warning">{pendingCount}</Badge>}
               </h2>
               <p className="text-sm text-slate-500">Genera el enlace para que las familias completen la ficha y revisa las solicitudes recibidas.</p>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">Abrir <ArrowRight className="h-3.5 w-3.5" /></span>
+            </CardBody>
+          </Card>
+        </Link>
+        <Link href="/plataforma/matricula/documentacion">
+          <Card className="h-full transition-shadow hover:shadow-md">
+            <CardBody className="space-y-2">
+              <FolderCheck className="h-6 w-6 text-brand-700" />
+              <h2 className="font-semibold text-slate-900">Documentación y firmas</h2>
+              <p className="text-sm text-slate-500">Compromisos y autorizaciones: imprimir, registrar firmas y ver lo pendiente por curso.</p>
               <span className="inline-flex items-center gap-1 text-xs font-medium text-brand-700">Abrir <ArrowRight className="h-3.5 w-3.5" /></span>
             </CardBody>
           </Card>
@@ -130,8 +139,7 @@ export default async function MatriculaPage() {
                     <th className="py-2 pr-3">Tipo</th>
                     <th className="py-2 pr-3">Folio</th>
                     <th className="py-2 pr-3">Fecha</th>
-                    <th className="py-2 pr-3">Ficha</th>
-                    <th className="py-2 pr-3">Firma y archivo</th>
+                    <th className="py-2 pr-3">Documentación</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -148,21 +156,23 @@ export default async function MatriculaPage() {
                       <td className="py-2 pr-3 text-xs text-slate-500">{r.enrollment_number ?? "—"}</td>
                       <td className="py-2 pr-3 text-slate-600">{formatDate(r.enrolled_at)}</td>
                       <td className="py-2 pr-3">
-                        <a
-                          href={`/plataforma/api/matricula/ficha?student_id=${r.student_id}&year=${year?.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-medium text-brand-700 hover:underline"
-                        >
-                          Imprimir
-                        </a>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <SignedRecordToggle
-                          enrollmentId={r.id}
-                          filedAt={r.signed_record_filed_at}
-                          studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
-                        />
+                        <span className="flex flex-wrap gap-3 text-xs font-medium text-brand-700">
+                          <Link href={`/plataforma/matricula/documentacion/${r.id}`} className="hover:underline">
+                            Documentación
+                          </Link>
+                          <a
+                            href={
+                              commitmentsTemplate(year?.year)
+                                ? `/plataforma/api/matricula/documentos?enrollment=${r.id}&doc=completo`
+                                : `/plataforma/api/matricula/ficha?student_id=${r.student_id}&year=${year?.id}`
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline"
+                          >
+                            Imprimir
+                          </a>
+                        </span>
                       </td>
                     </tr>
                   ))}

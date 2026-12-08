@@ -815,6 +815,51 @@ export type AuditLogRow = {
   created_at: string;
 }
 
+export type EnrollmentCommitmentsRow = {
+  enrollment_id: string;
+  signer: "titular" | "suplente";
+  signature_date: string | null;
+  regulation_delivery: "impresa" | "digital" | "pendiente" | null;
+  regulation_delivered_on: string | null;
+  image_internal: "autorizo" | "no_autorizo" | null;
+  image_public: "autorizo" | "no_autorizo" | null;
+  religion: "opta" | "no_opta" | "no_aplica" | null;
+  religion_creed: string | null;
+  outings: "autorizo" | "no_autorizo" | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type EnrollmentCommitmentHistoryRow = {
+  id: string;
+  enrollment_id: string;
+  snapshot: Record<string, unknown>;
+  note: string | null;
+  changed_by: string | null;
+  changed_at: string;
+};
+
+export type EnrollmentFileRow = {
+  id: string;
+  enrollment_id: string;
+  doc_type: "ficha" | "compromisos" | "identificacion" | "complementarios";
+  source: "generado" | "escaneado";
+  storage_path: string;
+  content_hash: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type EnrollmentSignatureRow = {
+  enrollment_id: string;
+  doc_type: "ficha" | "compromisos";
+  signed_at: string | null;
+  signed_by: string | null;
+  signed_file_id: string | null;
+  archived_at: string | null;
+  archived_by: string | null;
+};
+
 type CrudTable<Row> = {
   Row: Row;
   Insert: Partial<Omit<Row, "created_at" | "updated_at">>;
@@ -1535,6 +1580,14 @@ export interface Database {
         Args: { p: Record<string, unknown> };
         Returns: { student_id: string; enrollment_id: string; enrollment_number: string | null; created_student: boolean };
       };
+      save_enrollment_commitments: {
+        Args: { p_enrollment_id: string; p: Record<string, unknown>; p_note?: string | null };
+        Returns: undefined;
+      };
+      set_enrollment_signature: {
+        Args: { p_enrollment_id: string; p_doc_type: string; p_step: string; p_done: boolean };
+        Returns: undefined;
+      };
       set_signed_record_filed: {
         Args: { p_enrollment_id: string; p_filed: boolean };
         Returns: undefined;
@@ -1682,6 +1735,10 @@ export interface Database {
       student_pickup_restrictions: CrudTable<StudentPickupRestrictionRow>;
       student_authorizations: CrudTable<StudentAuthorizationRow>;
       student_enrollment_documents: CrudTable<StudentEnrollmentDocumentRow>;
+      enrollment_commitments: CrudTable<EnrollmentCommitmentsRow>;
+      enrollment_commitment_history: CrudTable<EnrollmentCommitmentHistoryRow>;
+      enrollment_files: CrudTable<EnrollmentFileRow>;
+      enrollment_signatures: CrudTable<EnrollmentSignatureRow>;
       academic_periods: CrudTable<AcademicPeriodRow>;
       evaluations: CrudTable<EvaluationRow>;
       grades: CrudTable<GradeRow>;

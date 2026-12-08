@@ -4,17 +4,24 @@ import { listStudentGuardiansFull, listStudentGuardiansLimited } from "@/service
 import { getPickupRestriction, listEnrollmentDocuments, listPickupAuthorizations, listStudentAuthorizations } from "@/services/student-record";
 import { emptyContact, emptyMatriculaForm, mergeMatriculaForm, type ContactData, type MatriculaFormData } from "@/lib/matricula";
 import type { EnrollmentRow } from "@/types/database";
+import { commitmentsTemplate } from "@/config/enrollment-documents";
 
 export interface MatriculaFichaData {
   form: MatriculaFormData;
   yearLabel: string;
   courseLabel: string;
   folio: string;
+  /** El año tiene documento de compromisos: las autorizaciones se registran allí y no en la ficha. */
+  hasCommitmentsDoc?: boolean;
+  /** Insignia ya reducida (para las copias que se guardan). */
+  crest?: string;
+  /** Apoderado/a que firma (titular por defecto). */
+  signerName?: string;
 }
 
 /** La ficha en blanco para imprimir (no lleva ningún dato). */
 export function blankFichaData(yearLabel = ""): MatriculaFichaData {
-  return { form: { ...emptyMatriculaForm(), enrolled_at: "", nationality: "" }, yearLabel, courseLabel: "", folio: "" };
+  return { form: { ...emptyMatriculaForm(), enrolled_at: "", nationality: "" }, yearLabel, courseLabel: "", folio: "", hasCommitmentsDoc: Boolean(commitmentsTemplate(yearLabel)) };
 }
 
 /** "Pérez Soto" -> paterno/materno; con más de dos palabras no se adivina: todo queda en el paterno. */
@@ -107,5 +114,6 @@ export async function getMatriculaFichaData(studentId: string, academicYearId: s
     yearLabel: String(enrollment.academic_years?.year ?? ""),
     courseLabel: enrollment.courses ? `${enrollment.courses.level} ${enrollment.courses.letter}`.trim() : "",
     folio: enrollment.enrollment_number ?? "",
+    hasCommitmentsDoc: Boolean(commitmentsTemplate(enrollment.academic_years?.year)),
   };
 }

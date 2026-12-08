@@ -3,7 +3,7 @@ import { Document, Page, View, Text, Image } from "@react-pdf/renderer";
 import { getLogoDataUri } from "@/lib/pdf/DocumentHeader";
 import { SITE } from "@/config/site";
 import { ENROLLMENT_CHECKLIST, IMAGE_AUTH_OPTIONS, SUPPORT_OPTIONS, TRANSPORT_OPTIONS, ADMISSION_TYPES } from "@/lib/matricula";
-import { formatRun } from "@/lib/utils";
+import { displayId } from "@/lib/run";
 import type { MatriculaFichaData } from "@/services/matricula-ficha";
 
 const GREEN = "#0b5540";
@@ -27,7 +27,7 @@ const PAGE = { paddingTop: 26, paddingHorizontal: MARGIN, paddingBottom: 46, fon
  * mismo para que el centro quede realmente centrado. `compact`: páginas 2 y 3.
  */
 function Header({ data, compact }: { data: MatriculaFichaData; compact?: boolean }) {
-  const crest = getLogoDataUri();
+  const crest = data.crest ?? getLogoDataUri();
   // La imagen es cuadrada: 76 pt ≈ 27 mm (insignia ≈ 26 mm de alto); compacta ≈ 15 mm.
   const size = compact ? 44 : 76;
   const side = 94;
@@ -176,7 +176,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Field label="Apellido materno" value={f.maternal_last_name} />
         </Row>
         <Row roomy={roomy}>
-          <Field label="RUN / RUT" value={f.run ? formatRun(f.run) : ""} />
+          <Field label="RUN / RUT" value={displayId(f.run)} />
           <Field label="IPE (si corresponde)" value={f.ipe} />
           <Field label="Fecha de nacimiento" value={dateText(f.birth_date)} />
         </Row>
@@ -194,7 +194,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
         <Bar>APODERADO/A TITULAR</Bar>
         <Row roomy={roomy}>
           <Field label="Nombre completo" value={f.guardian.full_name} flex={2} />
-          <Field label="RUN / RUT" value={f.guardian.run ? formatRun(f.guardian.run) : ""} />
+          <Field label="RUN / RUT" value={displayId(f.guardian.run)} />
         </Row>
         <Row roomy={roomy}>
           <Field label="Vínculo con estudiante" value={f.guardian.relationship} />
@@ -214,7 +214,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
         <Bar>APODERADO/A SUPLENTE</Bar>
         <Row roomy={roomy}>
           <Field label="Nombre completo" value={f.substitute.full_name} flex={2} />
-          <Field label="RUN / RUT" value={f.substitute.run ? formatRun(f.substitute.run) : ""} />
+          <Field label="RUN / RUT" value={displayId(f.substitute.run)} />
         </Row>
         <Row roomy={roomy}>
           <Field label="Vínculo con estudiante" value={f.substitute.relationship} />
@@ -262,7 +262,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
 
       <Page size="A4" style={PAGE}>
         <Header data={data} compact />
-        <SectionTitle title="3. Constancias y cierre administrativo" note="Las autorizaciones opcionales son independientes de la matrícula." />
+        <SectionTitle title="3. Constancias y cierre administrativo" note={data.hasCommitmentsDoc ? undefined : "Las autorizaciones opcionales son independientes de la matrícula."} />
         <Bar>CONSTANCIAS DE INFORMACIÓN</Bar>
         <Label>Marque cuando corresponda:</Label>
         <Checks>
@@ -271,16 +271,25 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Check label="Información de privacidad entregada" checked={f.privacy_informed} />
         </Checks>
 
-        <Bar>AUTORIZACIONES OPCIONALES</Bar>
-        <Label>Uso institucional de imágenes del estudiante:</Label>
-        <Checks>
-          {IMAGE_AUTH_OPTIONS.map((o) => (
-            <Check key={o.value} label={o.label} checked={f.image_authorization === o.value} />
-          ))}
-        </Checks>
-        <Text style={{ fontSize: 7, color: LABEL }}>
-          La autorización de imágenes es voluntaria y no condiciona la matrícula. Su alcance y revocación se gestionarán según la política institucional.
-        </Text>
+        <Bar>{data.hasCommitmentsDoc ? "AUTORIZACIONES Y PREFERENCIAS" : "AUTORIZACIONES OPCIONALES"}</Bar>
+        {data.hasCommitmentsDoc ? (
+          <Text style={{ fontSize: 8.5, color: "#1c2624", marginBottom: 4, textAlign: "justify", lineHeight: 1.35 }}>
+            Las autorizaciones de imágenes y salidas educativas, la preferencia sobre clases de Religión y la entrega del Reglamento Interno se registran en el documento
+            «Compromisos y autorizaciones» del año {data.yearLabel}.
+          </Text>
+        ) : (
+          <>
+            <Label>Uso institucional de imágenes del estudiante:</Label>
+            <Checks>
+              {IMAGE_AUTH_OPTIONS.map((o) => (
+                <Check key={o.value} label={o.label} checked={f.image_authorization === o.value} />
+              ))}
+            </Checks>
+            <Text style={{ fontSize: 7, color: LABEL }}>
+              La autorización de imágenes es voluntaria y no condiciona la matrícula. Su alcance y revocación se gestionarán según la política institucional.
+            </Text>
+          </>
+        )}
         <Label>Información sobre actividades y salidas:</Label>
         <Checks>
           <Check label="Información entregada" checked={f.outings_informed} />
@@ -297,7 +306,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
         </Row>
         <View style={{ height: 8 }} />
         <Row roomy={roomy}>
-          <Field label="Nombre del apoderado/a que declara" value={f.guardian.full_name} flex={2} />
+          <Field label="Nombre del apoderado/a que declara" value={data.signerName || f.guardian.full_name} flex={2} />
           <Field label="Firma del apoderado/a" tall />
         </Row>
         <Row roomy={roomy}>

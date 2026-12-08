@@ -80,6 +80,7 @@ export function MatriculaForm({
   initialCourseId = "",
   submitLabel,
   onSubmit,
+  commitmentsSection,
 }: {
   mode: "staff" | "public";
   yearLabel: string;
@@ -88,6 +89,8 @@ export function MatriculaForm({
   initial: MatriculaFormData;
   initialCourseId?: string;
   submitLabel: string;
+  /** Solo Inspectoría: reemplaza la autorización general de imágenes por los compromisos y autorizaciones del año. */
+  commitmentsSection?: React.ReactNode;
   /** Devuelve un mensaje de error, o null si salió bien (quien la usa muestra el éxito). */
   onSubmit: (data: MatriculaFormData, courseId: string, honeypot: string) => Promise<string | null>;
 }) {
@@ -265,7 +268,7 @@ export function MatriculaForm({
             <FormField label="Nombre completo" htmlFor="g_name" required error={err("guardian.full_name")}>
               <Input id="g_name" value={data.guardian.full_name} onChange={(e) => setContact("guardian", "full_name", e.target.value)} />
             </FormField>
-            <FormField label="RUN / RUT" htmlFor="g_run" required error={err("guardian.run")}>
+            <FormField label={mode === "staff" ? "RUN / IPA / documento" : "RUN / RUT"} htmlFor="g_run" required error={err("guardian.run")}>
               <Input id="g_run" value={data.guardian.run} onChange={(e) => setContact("guardian", "run", e.target.value)} autoComplete="off" />
             </FormField>
           </div>
@@ -405,14 +408,16 @@ export function MatriculaForm({
             {err("privacy_informed") && <p className="text-xs text-red-600">{err("privacy_informed")}</p>}
           </div>
 
-          <SectionBar>Autorizaciones opcionales</SectionBar>
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-slate-700">Uso institucional de imágenes del estudiante</p>
-            <Radios name="image" value={data.image_authorization} options={IMAGE_AUTH_OPTIONS} onChange={(v) => set("image_authorization", v)} />
-            <p className="mt-1.5 text-xs text-slate-500">
-              La autorización de imágenes es voluntaria y no condiciona la matrícula. Su alcance y revocación se gestionarán según la política institucional.
-            </p>
-          </div>
+          <SectionBar>{commitmentsSection ? "Compromisos y autorizaciones institucionales" : "Autorizaciones opcionales"}</SectionBar>
+          {commitmentsSection ?? (
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-slate-700">Uso institucional de imágenes del estudiante</p>
+              <Radios name="image" value={data.image_authorization} options={IMAGE_AUTH_OPTIONS} onChange={(v) => set("image_authorization", v)} />
+              <p className="mt-1.5 text-xs text-slate-500">
+                La autorización de imágenes es voluntaria y no condiciona la matrícula. Su alcance y revocación se gestionarán según la política institucional.
+              </p>
+            </div>
+          )}
           <div>
             <Check_ id="outings" label="Información sobre actividades y salidas entregada" checked={data.outings_informed} onChange={(v) => set("outings_informed", v)} />
             <p className="mt-1 text-xs text-slate-500">Esta constancia no reemplaza la autorización específica que pueda requerirse para cada salida educativa.</p>

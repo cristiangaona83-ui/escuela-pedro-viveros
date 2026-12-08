@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CalendarDays, FileCheck2, Info, MapPin, UserRoundCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays, Download, Eye, FileCheck2, FileText, Info, MapPin, UserRoundCheck } from "lucide-react";
+import { COMMITMENTS_TEMPLATES } from "@/config/enrollment-documents";
 import { LIST, PROSE, PublicationHeader, PublicationSection } from "@/components/public/publication";
 import { EnrollmentCalendar } from "@/components/public/EnrollmentCalendar";
 import { EnrollmentContactCard } from "@/components/public/EnrollmentContactCard";
@@ -17,6 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MatriculaPage() {
   const [content, profile] = await Promise.all([getEnrollmentContent(), getInstitutionalProfile()]);
   const finished = Boolean(content.publishUntil) && santiagoToday() > content.publishUntil;
+  // El documento en blanco del año de matrícula más reciente (nunca contiene datos personales).
+  const template = Object.values(COMMITMENTS_TEMPLATES).sort((a, b) => b.year - a.year)[0];
 
   return (
     <article>
@@ -59,6 +62,32 @@ export default async function MatriculaPage() {
               </div>
             ))}
           </div>
+        </PublicationSection>
+
+        <PublicationSection id="compromisos" icon={FileText} title={`Documentación del proceso de matrícula ${template.year}`}>
+          <p className={PROSE}>
+            Ponemos a disposición de nuestros padres, madres y apoderados los documentos institucionales correspondientes a los compromisos de responsabilidad, buen trato y
+            convivencia educativa, autorizaciones, preferencias y constancias del año escolar {template.year}.
+          </p>
+          <p className={cn(PROSE, "mt-4")}>Estos documentos podrán ser completados y firmados durante el proceso de matrícula presencial en nuestro establecimiento.</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a
+              href={template.publicPath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-700 px-5 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+            >
+              <Eye className="h-4 w-4 shrink-0" aria-hidden /> Visualizar documento
+            </a>
+            <a
+              href={template.publicPath}
+              download={template.downloadName}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand-800"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden /> Descargar compromisos y autorizaciones {template.year}
+            </a>
+          </div>
+          <p className="mt-4 text-sm text-slate-500">Formato PDF · Dos páginas · Tamaño A4 · Disponible para impresión</p>
         </PublicationSection>
 
         <PublicationSection id="indicaciones" icon={Info} title="Indicaciones importantes">

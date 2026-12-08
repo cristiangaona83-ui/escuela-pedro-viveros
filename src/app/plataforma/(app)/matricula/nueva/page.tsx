@@ -13,6 +13,7 @@ import type { PrematriculaRequestRow } from "@/types/database";
 import { RequestContinuity } from "@/features/matricula/RequestContinuity";
 import { getContinuity } from "@/services/continuity";
 import { getMatriculaFichaData } from "@/services/matricula-ficha";
+import { commitmentsTemplate } from "@/config/enrollment-documents";
 
 export const metadata: Metadata = { title: "Nueva matrícula" };
 
@@ -103,6 +104,12 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     }
   }
 
+  // Quien recibe en Inspectoría: la persona que está atendiendo (se puede cambiar).
+  initial = { ...initial, received_by: initial.received_by || session.profile?.full_name || "" };
+
+  const template = commitmentsTemplate(yearLabel);
+  const familyAnswer = (prematricula?.data as Partial<MatriculaFormData> | undefined)?.image_authorization;
+
   const courseRows = yearId ? await listCourseOptions(yearId) : [];
   const courses = courseRows
     .slice()
@@ -163,6 +170,8 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
               initial={initial}
               initialCourseId={initialCourseId}
               prematriculaId={prematricula?.id ?? null}
+              templatePath={template?.publicPath ?? null}
+              prematriculaImageAnswer={familyAnswer === "autorizo" ? "Autorizo" : familyAnswer === "no_autorizo" ? "No autorizo" : ""}
             />
           )}
         </CardBody>

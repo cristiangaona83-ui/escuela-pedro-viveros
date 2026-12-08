@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cleanRun, isValidRun } from "@/lib/run";
+import { cleanRun, isOtherDocument, isValidRun } from "@/lib/run";
 
 /**
  * Ficha de matrícula / pre-matrícula (mismo formato que la ficha impresa de
@@ -187,7 +187,7 @@ export function validateStep(data: MatriculaFormData, step: 1 | 2 | 3, mode: "st
     need("address_commune", data.address_commune);
     need("guardian.full_name", data.guardian.full_name);
     if (!data.guardian.run.trim()) errors["guardian.run"] = "Obligatorio";
-    else if (!isValidRun(data.guardian.run)) errors["guardian.run"] = "RUN inválido";
+    else if (!isValidRun(data.guardian.run) && !(mode === "staff" && isOtherDocument(data.guardian.run))) errors["guardian.run"] = "RUN inválido";
     need("guardian.relationship", data.guardian.relationship);
     need("guardian.phone", data.guardian.phone);
     if (data.guardian.email.trim() && !/^\S+@\S+\.\S+$/.test(data.guardian.email.trim())) errors["guardian.email"] = "Correo inválido";
@@ -198,6 +198,9 @@ export function validateStep(data: MatriculaFormData, step: 1 | 2 | 3, mode: "st
   }
   return errors;
 }
+
+/** Un RUN/IPA se normaliza; otro documento (pasaporte) se guarda como se escribió. */
+const documentValue = (value: string) => (isOtherDocument(value) ? value.trim() : cleanRun(value));
 
 /** Arma el payload de la función SQL register_student_enrollment. */
 export function toRegisterPayload(
@@ -225,8 +228,8 @@ export function toRegisterPayload(
       address_commune: data.address_commune,
       address_sector: data.address_sector,
     },
-    guardian: { ...data.guardian, run: cleanRun(data.guardian.run) },
-    substitute: { ...data.substitute, run: cleanRun(data.substitute.run) },
+    guardian: { ...data.guardian, run: documentValue(data.guardian.run) },
+    substitute: { ...data.substitute, run: documentValue(data.substitute.run) },
     emergency: data.emergency,
     pickup: data.pickup.filter((p) => p.full_name.trim()),
     pickup_restriction: data.pickup_restriction,

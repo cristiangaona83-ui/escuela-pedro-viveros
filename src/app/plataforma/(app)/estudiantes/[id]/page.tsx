@@ -19,6 +19,8 @@ import { ReactivateStudentButton } from "@/features/students/ReactivateStudentBu
 import { GuardianManagerFull } from "@/features/students/GuardianManagerFull";
 import { GuardianManagerLimited } from "@/features/students/GuardianManagerLimited";
 import { FichaMatriculaActions } from "@/features/students/FichaMatriculaActions";
+import { commitmentsTemplate } from "@/config/enrollment-documents";
+import { DOCUMENT_ROLES } from "@/services/enrollment-documents";
 import { StudentTabsNav, type StudentTab } from "@/features/students/StudentTabsNav";
 import { getStudent, findActiveEnrollment } from "@/services/students";
 import { listStudentGuardiansFull, listStudentGuardiansLimited } from "@/services/guardians";
@@ -462,6 +464,11 @@ export default async function EstudianteDetailPage({
                             </p>
                           )}
                           {e.reactivated_at && <p className="mt-0.5 text-xs text-slate-500">Reincorporación: {formatDate(e.reactivated_at)}</p>}
+                          {canWrite(roles, [...DOCUMENT_ROLES]) && commitmentsTemplate(c?.academic_years?.year) && (
+                            <Link href={`/plataforma/matricula/documentacion/${e.id}`} className="mt-0.5 inline-block text-xs font-medium text-brand-700 hover:underline">
+                              Documentación de matrícula
+                            </Link>
+                          )}
                           {e.notes && <p className="mt-0.5 text-xs text-slate-400">{e.notes}</p>}
                         </li>
                       );

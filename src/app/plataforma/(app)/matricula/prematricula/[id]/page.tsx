@@ -113,6 +113,14 @@ export default async function PrematriculaDetailPage({ params }: { params: Promi
           <Link href={`/plataforma/estudiantes/${request.student_id}`} className="font-medium underline">
             Ver ficha del estudiante
           </Link>
+          {request.enrollment_id && (
+            <>
+              {" · "}
+              <Link href={`/plataforma/matricula/documentacion/${request.enrollment_id}`} className="font-medium underline">
+                Documentación de matrícula
+              </Link>
+            </>
+          )}
         </p>
       )}
 
