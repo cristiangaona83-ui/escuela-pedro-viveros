@@ -24,8 +24,7 @@ import { LIST, PROSE, PublicationHeader, PublicationSection } from "@/components
 import { EnrollmentContactCard } from "@/components/public/EnrollmentContactCard";
 import { buttonClassName } from "@/components/ui/Button";
 import { getAdmissionContent, getEnrollmentContent, getInstitutionalProfile } from "@/services/school-config";
-import { safeHttpsUrl, withYear } from "@/config/admission";
-import { enrollmentDayLabel } from "@/config/enrollment";
+import { admissionStageLabel, safeHttpsUrl, withYear } from "@/config/admission";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -160,7 +159,7 @@ export default async function AdmisionPage() {
                         s.featured ? "bg-brand-800 text-white" : "bg-brand-100 text-brand-900"
                       )}
                     >
-                      {enrollmentDayLabel(s.date)} de {s.date.slice(0, 4)}
+                      {admissionStageLabel(s)}
                     </span>
                     {s.featured && (
                       <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">Fecha clave en San Antonio</span>
@@ -172,6 +171,7 @@ export default async function AdmisionPage() {
               </li>
             ))}
           </ol>
+          {content.source && <p className={cn(PROSE, "mt-5 text-sm leading-6 text-slate-500 sm:text-sm")}>{content.source}</p>}
         </PublicationSection>
 
         <PublicationSection id="pasos" icon={ListChecks} title="¿Cómo funciona Anótate en la Lista?">

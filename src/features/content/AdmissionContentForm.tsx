@@ -57,6 +57,10 @@ export function AdmissionContentForm({ content }: { content: AdmissionContent })
       setError("Cada etapa del calendario necesita fecha y título (o elimínala).");
       return;
     }
+    if (form.stages.some((s) => s.endDate && s.endDate < s.date)) {
+      setError("El último día de una etapa no puede ser anterior al primero.");
+      return;
+    }
 
     setSaving(true);
     const value: AdmissionContent = {
@@ -127,8 +131,16 @@ export function AdmissionContentForm({ content }: { content: AdmissionContent })
           {form.stages.map((s, i) => (
             <fieldset key={i} className="space-y-2 rounded-lg border border-slate-200 p-3">
               <legend className="px-1 text-xs font-semibold text-brand-700">Etapa {i + 1}</legend>
-              <div className="grid gap-2 md:grid-cols-[170px_1fr_auto]">
-                <Input type="date" aria-label="Fecha de la etapa" value={s.date} onChange={(e) => updateStage(i, { date: e.target.value })} />
+              <div className="grid gap-2 md:grid-cols-[160px_160px_1fr_auto]">
+                <Input type="date" aria-label="Primer día de la etapa" value={s.date} onChange={(e) => updateStage(i, { date: e.target.value })} />
+                <Input
+                  type="date"
+                  aria-label="Último día de la etapa (opcional)"
+                  title="Último día (opcional)"
+                  value={s.endDate ?? ""}
+                  disabled={s.openEnded}
+                  onChange={(e) => updateStage(i, { endDate: e.target.value })}
+                />
                 <Input aria-label="Título de la etapa" value={s.title} onChange={(e) => updateStage(i, { title: e.target.value })} />
                 <button
                   type="button"
@@ -145,11 +157,18 @@ export function AdmissionContentForm({ content }: { content: AdmissionContent })
                 <input type="checkbox" checked={s.featured} onChange={(e) => updateStage(i, { featured: e.target.checked })} />
                 Destacar esta etapa
               </label>
+              <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                <input type="checkbox" checked={Boolean(s.openEnded)} onChange={(e) => updateStage(i, { openEnded: e.target.checked })} />
+                Plazo abierto (se muestra como “Desde el…”)
+              </label>
             </fieldset>
           ))}
           <Button type="button" variant="secondary" size="sm" onClick={() => update({ stages: [...form.stages, { date: "", title: "", text: "", featured: false }] })}>
             <Plus className="h-4 w-4" /> Agregar etapa
           </Button>
+          <FormField label="Fuente oficial (bajo el calendario)" htmlFor="source">
+            <Textarea id="source" rows={2} value={form.source} onChange={(e) => update({ source: e.target.value })} />
+          </FormField>
         </CardBody>
       </Card>
 
