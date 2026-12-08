@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_GRADING_CONFIG, type GradingConfig } from "@/config/grading";
 import { SITE } from "@/config/site";
+import { DEFAULT_ENROLLMENT, type EnrollmentContent } from "@/config/enrollment";
 import { HISTORY, MISSION, VISION, PEI_INTRO } from "@/config/institutional-content";
 import { normalizeAlign, normalizeParagraphs, type Align, type AlignedText } from "@/lib/content-align";
 
@@ -226,6 +227,12 @@ export async function getHomeAdmissionContent(): Promise<HomeAdmissionContent> {
     },
     vacantes: mergeAdmissionBlock(DEFAULT_HOME_ADMISSION.vacantes, stored.vacantes, "justify"),
   };
+}
+
+/** Banner, informativo y calendario de matrícula (editable en Sitio web → Matrícula). */
+export async function getEnrollmentContent(): Promise<EnrollmentContent> {
+  const stored = await getConfigValue<Partial<EnrollmentContent>>("matricula_proceso", {});
+  return { ...DEFAULT_ENROLLMENT, ...stored };
 }
 
 export interface ScheduleBlock {

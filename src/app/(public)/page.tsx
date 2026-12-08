@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, Newspaper, Clock, Quote } from "lucide-react";
 import { Hero } from "@/components/public/Hero";
+import { EnrollmentBanner } from "@/components/public/EnrollmentBanner";
+import { bannerStatus } from "@/config/enrollment";
 import { NewsCard } from "@/components/public/NewsCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/Button";
 import { getPublishedNews, getContentCards, getApprovedTestimonials } from "@/services/public-content";
-import { getInstitutionalProfile, getHomeAdmissionContent, getHomeScheduleContent } from "@/services/school-config";
+import { getInstitutionalProfile, getHomeAdmissionContent, getHomeScheduleContent, getEnrollmentContent } from "@/services/school-config";
 import { resolveContentCardIcon } from "@/config/content-icons";
 import { SITE } from "@/config/site";
 import { ALIGN_CLASS } from "@/lib/content-align";
@@ -19,17 +21,20 @@ function initials(fullName: string): string {
 }
 
 export default async function HomePage() {
-  const [news, profile, admission, schedule, highlights, testimonials] = await Promise.all([
+  const [news, profile, admission, schedule, highlights, testimonials, enrollment] = await Promise.all([
     getPublishedNews(3),
     getInstitutionalProfile(),
     getHomeAdmissionContent(),
     getHomeScheduleContent(),
     getContentCards("inicio_destacados"),
     getApprovedTestimonials(3),
+    getEnrollmentContent(),
   ]);
 
   return (
     <>
+      {bannerStatus(enrollment) === "visible" && <EnrollmentBanner content={enrollment} />}
+
       <Hero name={profile.name} slogan={profile.slogan} />
 
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">

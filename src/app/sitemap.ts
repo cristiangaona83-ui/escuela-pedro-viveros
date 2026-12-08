@@ -19,5 +19,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...newsEntries];
+  return [...staticEntries, { url: `${base}/matricula`, changeFrequency: "weekly", priority: 0.8 }, ...newsEntries];
 }

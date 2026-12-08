@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Home, School, FileText, ArrowRight } from "lucide-react";
+import { Home, School, FileText, ArrowRight, ClipboardSignature } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 
 export const metadata: Metadata = { title: "Sitio Web" };
 
 const SECTIONS = [
+  { title: "Matrícula", description: "Banner de la portada, informativo, calendario y documentación del proceso de matrícula.", href: "/plataforma/administracion/sitio-web/matricula", icon: ClipboardSignature },
   { title: "Inicio", description: "Admisión (SAE/Vacantes), horario de estudiantes y tarjetas destacadas.", href: "/plataforma/administracion/sitio-web/inicio", icon: Home },
   { title: "Nuestra Escuela", description: "Historia, misión, visión, sellos educativos y valores institucionales.", href: "/plataforma/administracion/sitio-web/nuestra-escuela", icon: School },
   { title: "Proyecto Educativo", description: "Texto introductorio del PEI.", href: "/plataforma/administracion/sitio-web/proyecto-educativo", icon: FileText },

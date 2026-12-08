@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, Download, FolderOpen, Megaphone, Eye, ScrollText } from "lucide-react";
+import { FileText, Download, FolderOpen, Megaphone, Eye, ScrollText, ClipboardSignature } from "lucide-react";
 import { PageHeader } from "@/components/public/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { formatDate } from "@/lib/utils";
 import { formatBulletinDate } from "@/lib/bulletin-content";
 import { getPublicDocuments, getPublishedBulletins, getPublicCircularesInformativas } from "@/services/public-content";
+import { getEnrollmentContent } from "@/services/school-config";
 
 export const metadata: Metadata = { title: "Documentos Institucionales" };
 
 export default async function DocumentosPage() {
-  const [documents, bulletins, circulares] = await Promise.all([
+  const [documents, bulletins, circulares, enrollment] = await Promise.all([
     getPublicDocuments(),
     getPublishedBulletins(),
     getPublicCircularesInformativas(),
+    getEnrollmentContent(),
   ]);
 
   return (
@@ -24,6 +26,26 @@ export default async function DocumentosPage() {
         title="Documentos Institucionales"
         description="PEI, Reglamento Interno, protocolos, circulares y calendario escolar."
       />
+
+      <section className="mx-auto max-w-4xl px-4 pt-14 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-brand-200 bg-brand-50 p-5">
+          <div className="flex items-start gap-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700">
+              <ClipboardSignature className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-medium text-slate-900">{enrollment.title}</p>
+              <p className="mt-1 text-sm text-slate-600">{enrollment.bannerSubtitle}</p>
+            </div>
+          </div>
+          <Link
+            href="/matricula"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3.5 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100"
+          >
+            <Eye className="h-4 w-4" /> Ver informativo
+          </Link>
+        </div>
+      </section>
 
       <section className="mx-auto max-w-4xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2">
