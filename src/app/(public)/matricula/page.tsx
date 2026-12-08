@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CalendarDays, FileCheck2, Info, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/public/PageHeader";
 import { EnrollmentCalendar } from "@/components/public/EnrollmentCalendar";
+import { EnrollmentContactCard } from "@/components/public/EnrollmentContactCard";
 import { getEnrollmentContent, getInstitutionalProfile } from "@/services/school-config";
 import { santiagoToday } from "@/config/enrollment";
 
@@ -50,6 +51,8 @@ export default async function MatriculaPage() {
             <EnrollmentCalendar days={content.calendar} />
           </div>
         </section>
+
+        {content.contactName && <EnrollmentContactCard content={content} />}
 
         <section>
           <SectionTitle icon={FileCheck2}>Documentación requerida</SectionTitle>

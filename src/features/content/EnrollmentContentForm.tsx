@@ -202,6 +202,29 @@ export function EnrollmentContentForm({ content }: { content: EnrollmentContent 
         </CardBody>
       </Card>
 
+      <Card>
+        <CardBody className="space-y-4">
+          {title("Persona responsable del proceso")}
+          <FormField label="Encabezado" htmlFor="contactHeading" hint="Ej.: Encargada / Encargado del proceso de matrícula.">
+            <Input id="contactHeading" value={form.contactHeading} onChange={(e) => update({ contactHeading: e.target.value })} />
+          </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Nombre" htmlFor="contactName" hint="Si lo dejas vacío, la tarjeta no se muestra.">
+              <Input id="contactName" value={form.contactName} onChange={(e) => update({ contactName: e.target.value })} />
+            </FormField>
+            <FormField label="Cargo" htmlFor="contactRole">
+              <Input id="contactRole" value={form.contactRole} onChange={(e) => update({ contactRole: e.target.value })} />
+            </FormField>
+          </div>
+          <FormField label="Descripción" htmlFor="contactDescription">
+            <Textarea id="contactDescription" rows={4} value={form.contactDescription} onChange={(e) => update({ contactDescription: e.target.value })} />
+          </FormField>
+          <FormField label="Lugar de atención" htmlFor="contactPlace">
+            <Input id="contactPlace" value={form.contactPlace} onChange={(e) => update({ contactPlace: e.target.value })} />
+          </FormField>
+        </CardBody>
+      </Card>
+
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={saving}>
           <Save className="h-4 w-4" /> {saving ? "Guardando…" : "Guardar cambios"}

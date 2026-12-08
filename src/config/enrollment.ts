@@ -37,6 +37,12 @@ export interface EnrollmentContent {
   notice: string;
   placeName: string;
   placeAddress: string;
+  /** Persona responsable del proceso. Sin nombre, la tarjeta no se muestra. */
+  contactHeading: string;
+  contactName: string;
+  contactRole: string;
+  contactDescription: string;
+  contactPlace: string;
 }
 
 const day = (date: string, levels: string, hours: string, flags: Partial<EnrollmentDay> = {}): EnrollmentDay => ({
@@ -103,6 +109,12 @@ export const DEFAULT_ENROLLMENT: EnrollmentContent = {
   notice: "Los estudiantes nuevos que no formalicen su matrícula dentro del período oficial perderán el cupo asignado mediante el SAE.",
   placeName: "Escuela Profesor Pedro Viveros Ormeño",
   placeAddress: "Los Copihues N.º 1033, Tejas Verdes, San Antonio.",
+  contactHeading: "Encargada del proceso de matrícula",
+  contactName: "Elizabeth Acevedo Silva",
+  contactRole: "Inspectora General",
+  contactDescription:
+    "El proceso de matrícula estará a cargo de nuestra Inspectora General, quien será responsable de formalizar la matrícula de los estudiantes nuevos y de continuidad para el año escolar 2027, así como de orientar a los padres, madres y apoderados durante este proceso.",
+  contactPlace: "Escuela Profesor Pedro Viveros Ormeño, Los Copihues N.º 1033, Tejas Verdes, San Antonio.",
 };
 
 /** Fecha de hoy en Chile (YYYY-MM-DD), sin depender de la zona horaria del servidor. */
