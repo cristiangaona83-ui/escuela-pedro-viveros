@@ -3,7 +3,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { MatriculaFichaDocument } from "@/lib/pdf/MatriculaFichaDocument";
 import { blankFichaData, getMatriculaFichaData } from "@/services/matricula-ficha";
-import { getActiveAcademicYear } from "@/services/courses";
+import { getActiveAcademicYear, getCurrentAcademicYear, listAcademicYears } from "@/services/courses";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { slugify } from "@/lib/utils";
@@ -28,7 +28,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
   if (searchParams.get("blank")) {
-    const year = await getActiveAcademicYear();
+    // En noviembre y diciembre, con el año vigente seleccionado, se matricula para el siguiente.
+    const [working, current, years] = await Promise.all([getActiveAcademicYear(), getCurrentAcademicYear(), listAcademicYears()]);
+    const closing = new Date().getMonth() >= 10 && working?.id === current?.id;
+    const year = (closing && years.find((y) => y.year === (current?.year ?? 0) + 1)) || working;
     const buffer = await renderToBuffer(MatriculaFichaDocument({ data: blankFichaData(year ? String(year.year) : "") }));
     return new NextResponse(new Uint8Array(buffer), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="ficha-matricula-en-blanco.pdf"', "Cache-Control": "no-store" },

@@ -1,5 +1,6 @@
 import { Children, cloneElement, isValidElement } from "react";
-import { Document, Page, View, Text } from "@react-pdf/renderer";
+import { Document, Page, View, Text, Image } from "@react-pdf/renderer";
+import { getLogoDataUri } from "@/lib/pdf/DocumentHeader";
 import { SITE } from "@/config/site";
 import { ENROLLMENT_CHECKLIST, IMAGE_AUTH_OPTIONS, SUPPORT_OPTIONS, TRANSPORT_OPTIONS, ADMISSION_TYPES } from "@/lib/matricula";
 import { formatRun } from "@/lib/utils";
@@ -16,24 +17,71 @@ function dateText(value: string): string {
   return y && m && d ? `${d}-${m}-${y}` : value;
 }
 
-function Header({ title, note }: { title: string; note: string }) {
+// Márgenes laterales iguales; el contenido queda centrado en la hoja.
+const MARGIN = 40;
+const PAGE = { paddingTop: 26, paddingHorizontal: MARGIN, paddingBottom: 46, fontFamily: "Helvetica", color: "#1c2624" } as const;
+
+/**
+ * Encabezado institucional: insignia oficial a la izquierda, establecimiento al
+ * centro y año / número de matrícula a la derecha. Los dos costados miden lo
+ * mismo para que el centro quede realmente centrado. `compact`: páginas 2 y 3.
+ */
+function Header({ data, compact }: { data: MatriculaFichaData; compact?: boolean }) {
+  const crest = getLogoDataUri();
+  // La imagen es cuadrada: 76 pt ≈ 27 mm (insignia ≈ 26 mm de alto); compacta ≈ 15 mm.
+  const size = compact ? 44 : 76;
+  const side = 94;
+  const sideLabel = { fontSize: 6.5, fontFamily: "Helvetica-Bold", color: LABEL, letterSpacing: 0.4 } as const;
+  const sideValue = { fontSize: compact ? 9 : 10.5, fontFamily: "Times-Bold", color: "#1c2624", marginTop: 1 } as const;
   return (
     <View>
-      <View style={{ backgroundColor: GREEN, marginTop: -34, marginLeft: -36, marginRight: -36, paddingHorizontal: 36, paddingTop: 22, paddingBottom: 18 }}>
-        <Text style={{ color: "#bfe3d3", fontSize: 7.5, fontFamily: "Helvetica-Bold", letterSpacing: 0.6 }}>INSPECTORÍA GENERAL  /  MATRÍCULA ESTUDIANTIL</Text>
-        <Text style={{ color: "#ffffff", fontSize: 18, fontFamily: "Helvetica-Bold", marginTop: 5 }}>{SITE.name.toUpperCase()}</Text>
-        <Text style={{ color: "#dff2ea", fontSize: 8.5, marginTop: 4 }}>San Antonio · RBD {SITE.rbd.split("-")[0]} · Prekínder a 8° básico</Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <View style={{ width: side }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
+          {crest && <Image src={crest} style={{ width: size, height: size }} />}
+        </View>
+        <View style={{ flex: 1, alignItems: "center" }}>
+          <Text style={{ fontSize: compact ? 10.5 : 12.5, fontFamily: "Times-Bold", color: GREEN, textAlign: "center" }}>{SITE.name.toUpperCase()}</Text>
+          <Text style={{ fontSize: compact ? 8 : 9, fontFamily: "Times-Roman", marginTop: 3 }}>RBD {SITE.rbd.split("-")[0]} · San Antonio</Text>
+          <Text style={{ fontSize: compact ? 7 : 8, fontFamily: "Helvetica-Bold", color: LABEL, letterSpacing: 1.2, marginTop: 3 }}>INSPECTORÍA GENERAL</Text>
+        </View>
+        <View style={{ width: side, alignItems: "flex-end" }}>
+          <Text style={sideLabel}>AÑO ESCOLAR</Text>
+          <Text style={sideValue}>{data.yearLabel || "________"}</Text>
+          <Text style={[sideLabel, { marginTop: compact ? 3 : 7 }]}>N° DE MATRÍCULA</Text>
+          <Text style={sideValue}>{data.folio || "________"}</Text>
+        </View>
       </View>
-      <Text style={{ fontSize: 15, fontFamily: "Helvetica-Bold", color: GREEN, marginTop: 14 }}>{title}</Text>
-      <Text style={{ fontSize: 8, color: LABEL, marginTop: 3, marginBottom: 6 }}>{note}</Text>
+      <View style={{ borderBottomWidth: 1, borderBottomColor: GREEN, marginTop: compact ? 4 : 6 }} />
     </View>
   );
 }
 
-function Footer({ page }: { page: number }) {
+function DocumentTitle({ year }: { year: string }) {
   return (
-    <View style={{ position: "absolute", bottom: 18, left: 36, right: 36, borderTopWidth: 0.75, borderTopColor: LINE, paddingTop: 5, flexDirection: "row", justifyContent: "space-between" }} fixed>
-      <Text style={{ fontSize: 7, color: LABEL }}>Ficha para registro manual y posterior digitalización · Resguardo institucional</Text>
+    <View style={{ alignItems: "center", marginTop: 8 }}>
+      <Text style={{ fontSize: 15, fontFamily: "Times-Bold", letterSpacing: 1.5 }}>FICHA DE MATRÍCULA</Text>
+      <Text style={{ fontSize: 9.5, fontFamily: "Times-Roman", letterSpacing: 1, marginTop: 2 }}>AÑO ESCOLAR {year || "________"}</Text>
+    </View>
+  );
+}
+
+/** Título de cada página; la indicación de llenado solo va en la ficha en blanco. */
+function SectionTitle({ title, note }: { title: string; note?: string }) {
+  return (
+    <View style={{ marginTop: 9 }}>
+      <Text style={{ fontSize: 11.5, fontFamily: "Times-Bold", color: GREEN }}>{title}</Text>
+      {note && <Text style={{ fontSize: 7.5, color: LABEL, marginTop: 2 }}>{note}</Text>}
+    </View>
+  );
+}
+
+function Footer({ page, blank }: { page: number; blank: boolean }) {
+  return (
+    <View style={{ position: "absolute", bottom: 18, left: MARGIN, right: MARGIN, borderTopWidth: 0.75, borderTopColor: LINE, paddingTop: 5, flexDirection: "row", justifyContent: "space-between" }} fixed>
+      <Text style={{ fontSize: 7, color: LABEL }}>
+        {blank ? "Ficha para registro manual y posterior digitalización · Resguardo institucional" : "Registro institucional de matrícula · Documento de uso reservado"}
+      </Text>
       <Text style={{ fontSize: 7, color: LABEL }}>Página {page} de 3</Text>
     </View>
   );
@@ -41,7 +89,7 @@ function Footer({ page }: { page: number }) {
 
 function Bar({ children }: { children: string }) {
   return (
-    <View style={{ backgroundColor: BAR, borderRadius: 4, paddingVertical: 4, paddingHorizontal: 7, marginTop: 10, marginBottom: 4 }}>
+    <View style={{ backgroundColor: BAR, borderRadius: 2, paddingVertical: 3.5, paddingHorizontal: 7, marginTop: 8, marginBottom: 4 }}>
       <Text style={{ fontSize: 8, fontFamily: "Helvetica-Bold", color: GREEN, letterSpacing: 0.3 }}>{children}</Text>
     </View>
   );
@@ -102,8 +150,10 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
 
   return (
     <Document title={`Ficha de matrícula${f.run ? ` - ${f.first_names} ${f.paternal_last_name}` : ""}`}>
-      <Page size="A4" style={{ padding: 34, paddingTop: 34, paddingBottom: 46, fontFamily: "Helvetica", color: "#1c2624" }}>
-        <Header title="1. Matrícula e identificación" note="Complete con letra clara. Los campos se validarán en el registro digital." />
+      <Page size="A4" style={PAGE}>
+        <Header data={data} />
+        <DocumentTitle year={data.yearLabel} />
+        <SectionTitle title="1. Matrícula e identificación" note={roomy ? "Complete con letra clara. Los campos se validarán en el registro digital." : undefined} />
         <Bar>DATOS DE MATRÍCULA</Bar>
         <Row roomy={roomy}>
           <Field label="Año escolar" value={data.yearLabel} />
@@ -155,11 +205,12 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Field label="Correo electrónico" value={f.guardian.email} />
           <Field label="Domicilio si es distinto" value={f.guardian.address} />
         </Row>
-        <Footer page={1} />
+        <Footer page={1} blank={roomy} />
       </Page>
 
-      <Page size="A4" style={{ padding: 34, paddingBottom: 46, fontFamily: "Helvetica", color: "#1c2624" }}>
-        <Header title="2. Responsables y antecedentes esenciales" note="Solo registre datos necesarios para el funcionamiento y seguridad escolar." />
+      <Page size="A4" style={PAGE}>
+        <Header data={data} compact />
+        <SectionTitle title="2. Responsables y antecedentes esenciales" note={roomy ? "Solo registre datos necesarios para el funcionamiento y seguridad escolar." : undefined} />
         <Bar>APODERADO/A SUPLENTE</Bar>
         <Row roomy={roomy}>
           <Field label="Nombre completo" value={f.substitute.full_name} flex={2} />
@@ -206,11 +257,12 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           ))}
         </Checks>
         <Text style={{ fontSize: 7, color: LABEL, marginTop: 2 }}>*Según corresponda al caso. La documentación solicitada debe ajustarse a los requisitos legales vigentes.</Text>
-        <Footer page={2} />
+        <Footer page={2} blank={roomy} />
       </Page>
 
-      <Page size="A4" style={{ padding: 34, paddingBottom: 46, fontFamily: "Helvetica", color: "#1c2624" }}>
-        <Header title="3. Constancias y cierre administrativo" note="Las autorizaciones opcionales son independientes de la matrícula." />
+      <Page size="A4" style={PAGE}>
+        <Header data={data} compact />
+        <SectionTitle title="3. Constancias y cierre administrativo" note="Las autorizaciones opcionales son independientes de la matrícula." />
         <Bar>CONSTANCIAS DE INFORMACIÓN</Bar>
         <Label>Marque cuando corresponda:</Label>
         <Checks>
@@ -253,10 +305,12 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Field label="Estado / folio posterior al ingreso" value={data.folio} tall />
         </Row>
 
-        <Text style={{ fontSize: 7.5, color: LABEL, marginTop: 14 }}>
-          IMPORTANTE: Esta ficha de contingencia no confirma cupo ni formaliza por sí sola la matrícula; sus datos deben ingresarse y validarse posteriormente en el sistema.
-        </Text>
-        <Footer page={3} />
+        {roomy && (
+          <Text style={{ fontSize: 7.5, color: LABEL, marginTop: 14 }}>
+            IMPORTANTE: Esta ficha de contingencia no confirma cupo ni formaliza por sí sola la matrícula; sus datos deben ingresarse y validarse posteriormente en el sistema.
+          </Text>
+        )}
+        <Footer page={3} blank={roomy} />
       </Page>
     </Document>
   );
