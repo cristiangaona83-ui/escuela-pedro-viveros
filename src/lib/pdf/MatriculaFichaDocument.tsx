@@ -42,7 +42,7 @@ function Header({ data, compact }: { data: MatriculaFichaData; compact?: boolean
         </View>
         <View style={{ flex: 1, alignItems: "center" }}>
           <Text style={{ fontSize: compact ? 10.5 : 12.5, fontFamily: "Times-Bold", color: GREEN, textAlign: "center" }}>{SITE.name.toUpperCase()}</Text>
-          <Text style={{ fontSize: compact ? 8 : 9, fontFamily: "Times-Roman", marginTop: 3 }}>RBD {SITE.rbd.split("-")[0]} · San Antonio</Text>
+          <Text style={{ fontSize: compact ? 8 : 9, fontFamily: "Times-Roman", marginTop: 3 }}>RBD {SITE.rbd} · San Antonio</Text>
           <Text style={{ fontSize: compact ? 7 : 8, fontFamily: "Helvetica-Bold", color: LABEL, letterSpacing: 1.2, marginTop: 3 }}>INSPECTORÍA GENERAL</Text>
         </View>
         <View style={{ width: side, alignItems: "flex-end" }}>
