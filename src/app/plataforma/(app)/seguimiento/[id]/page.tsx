@@ -7,10 +7,9 @@ import { listStudents } from "@/services/students";
 import { listSubjectOptions } from "@/services/subjects";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
+import { INSPECTORIA_CATEGORIES, SUPPORT_CATEGORIES, SUPPORT_ROLES } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Editar seguimiento" };
-
-const WRITE_ROLES = ["director", "utp", "docente", "convivencia", "superadmin"] as const;
 
 export default async function EditarSeguimientoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,7 +21,9 @@ export default async function EditarSeguimientoPage({ params }: { params: Promis
   ]);
 
   if (!record) notFound();
-  if (!canWrite(session?.roles ?? [], [...WRITE_ROLES])) redirect("/plataforma/seguimiento");
+  const roles = session?.roles ?? [];
+  if (!canWrite(roles, [...SUPPORT_ROLES])) redirect("/plataforma/seguimiento");
+  const onlyInspectoria = roles.includes("inspectoria_general") && !canWrite(roles, ["director", "utp", "docente", "convivencia", "superadmin"]);
 
   const studentOptions = students.map((s) => ({
     id: s.id,
@@ -34,7 +35,13 @@ export default async function EditarSeguimientoPage({ params }: { params: Promis
       <h1 className="text-2xl font-semibold text-slate-900">Editar seguimiento</h1>
       <Card className="mt-6">
         <CardBody>
-          <SupportForm record={record} studentOptions={studentOptions} subjectOptions={subjectOptions} currentUserId={session!.userId} />
+          <SupportForm
+            record={record}
+            studentOptions={studentOptions}
+            subjectOptions={subjectOptions}
+            currentUserId={session!.userId}
+            categories={onlyInspectoria ? INSPECTORIA_CATEGORIES : Object.keys(SUPPORT_CATEGORIES)}
+          />
         </CardBody>
       </Card>
     </div>

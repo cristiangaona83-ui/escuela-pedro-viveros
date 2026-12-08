@@ -10,6 +10,7 @@ import {
   AUTHORIZATION_LABEL,
   CASE_SECTIONS,
   REASON_LABEL,
+  SIMPLE_FIELDS,
   SITUATION_LABEL,
   formatAttendance,
   type Authorization,
@@ -30,6 +31,8 @@ export interface PromotionReportProps {
   profile: InstitutionalProfile;
   utpHead: { name: string; title: string };
   snapshot: CaseSnapshot;
+  /** Informe breve: solo los apartados de la resolución directa. */
+  simplified?: boolean;
   causes: string[];
   fields: Record<string, string>;
   /** Solo se pasa cuando la resolución está confirmada. */
@@ -180,6 +183,27 @@ export function PromotionReportDocument(props: PromotionReportProps) {
           )}
         </Section>
 
+        {props.simplified ? (
+          <>
+            {SIMPLE_FIELDS.map((f, i) => (
+              <Section key={f.key} letter={"DEFG"[i]} title={f.label}>
+                <Text style={justified}>{fields[f.key]?.trim() || "Sin registro."}</Text>
+                {f.key === "progreso" && contributions("pedagogico", "pie", "asistencia")}
+                {f.key === "socioemocional" && contributions("convivencia")}
+              </Section>
+            ))}
+            <Section letter="H" title="Consulta al Consejo de Profesores">
+              <Table
+                rows={[
+                  ["Fecha", fields.consejo_fecha ? date(fields.consejo_fecha) : "Sin registro"],
+                  ["Constancia", fields.consejo_acta?.trim() || "Sin registro"],
+                ]}
+              />
+              {props.attachments.length > 0 && <Entry title="Documentos de respaldo archivados" value={props.attachments.join("; ")} />}
+            </Section>
+          </>
+        ) : (
+          <>
         <Section letter="D" title="Antecedentes de asistencia">
           <Entry title="Causas informadas" value={causes.join(" ")} />
           {entries("asistencia")}
@@ -211,8 +235,10 @@ export function PromotionReportDocument(props: PromotionReportProps) {
           {entries("consejo")}
           <Text style={{ fontSize: 8, color: "#5c6b66" }}>La opinión del Consejo de Profesores es consultiva.</Text>
         </Section>
+          </>
+        )}
 
-        <Section letter="J" title="Resolución fundada">
+        <Section letter={props.simplified ? "I" : "J"} title="Resolución fundada">
           <View style={{ borderWidth: 1.5, borderColor: GREEN, padding: 6, marginBottom: 5 }} wrap={false}>
             <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold" }}>
               {resolution
@@ -223,7 +249,7 @@ export function PromotionReportDocument(props: PromotionReportProps) {
             </Text>
             <Text style={{ fontSize: 8.5, color: "#5c6b66", marginTop: 2 }}>
               {resolution
-                ? `Confirmada por Dirección el ${date(resolution.confirmedAt)}.`
+                ? `Resolución registrada el ${date(resolution.confirmedAt)}.`
                 : props.proposed
                   ? `Propuesta en estudio: ${SITUATION_LABEL[props.proposed]}. Requiere confirmación de Dirección.`
                   : "Aún no se registra una decisión."}
@@ -232,8 +258,8 @@ export function PromotionReportDocument(props: PromotionReportProps) {
           <Entry title="Fundamentos pedagógicos de la decisión adoptada" value={props.foundations} />
         </Section>
 
-        <Section letter="K" title="Plan de acompañamiento (artículo 12)">
-          {ACCOMPANIMENT_FIELDS.map((f) => (
+        <Section letter={props.simplified ? "J" : "K"} title="Plan de acompañamiento (artículo 12)">
+          {ACCOMPANIMENT_FIELDS.filter((f) => !props.simplified || props.accompaniment[f.key]?.trim()).map((f) => (
             <Entry
               key={f.key}
               title={f.label}
@@ -249,7 +275,7 @@ export function PromotionReportDocument(props: PromotionReportProps) {
 
         <View wrap={false} style={{ marginTop: 10 }}>
           <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: GREEN, backgroundColor: HEAD_FILL, paddingVertical: 3, paddingHorizontal: 5 }}>
-            L. FIRMAS
+            {props.simplified ? "K" : "L"}. FIRMAS
           </Text>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 46 }}>
             {(

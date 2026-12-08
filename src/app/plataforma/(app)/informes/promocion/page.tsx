@@ -15,7 +15,7 @@ import { getCoursePromotion, getRegulations, listBasicCourses, type PromotionRow
 import {
   FOLLOW_UP,
   PROMOTION_ACCESS_ROLES,
-  PROMOTION_CONFIRM_ROLES,
+  PROMOTION_DIRECTOR_ROLES,
   PROMOTION_FROM_YEAR,
   PROMOTION_MANAGER_ROLES,
   REASON_LABEL,
@@ -25,6 +25,10 @@ import {
 } from "@/lib/promotion";
 import { ReportPdfButton } from "@/features/promotion/CaseActions";
 import { RegulationManager } from "@/features/promotion/RegulationManager";
+import { getFollowUpCounts } from "@/services/pedagogical-support";
+
+/** Desde este año el panel se usa durante todo el año como seguimiento preventivo. */
+const PREVENTIVE_FROM_YEAR = 2027;
 
 export const metadata: Metadata = { title: "Análisis de Promoción Escolar" };
 
@@ -37,13 +41,16 @@ const COLOR: Record<FollowUpColor, string> = {
 };
 const PRIORITY: Record<FollowUpColor, number> = { rojo: 0, amarillo: 1, naranjo: 2, azul: 3, verde: 4 };
 
-const planPending = (r: PromotionRow) => Boolean(r.closure) && !r.accompaniment?.plan.objetivos?.trim();
+const planPending = (r: PromotionRow) =>
+  Boolean(r.closure) && r.case?.report_mode !== "externo" && !(r.accompaniment?.plan.objetivos?.trim() || r.accompaniment?.plan.acciones?.trim());
+const inAlert = (r: PromotionRow) => r.evaluation.attendance === "bajo" || r.facts.failed.length > 0;
 
 const STATE_FILTER: Record<string, { label: string; test: (r: PromotionRow) => boolean }> = {
   requiere: { label: "Requieren análisis, sin abrir", test: (r) => !r.closure && r.evaluation.reasons.length > 0 && !r.result },
   verificar: { label: "Registrados sin respaldo", test: (r) => r.state === "verificar_respaldo" },
   pendiente: { label: "Con análisis pendiente de resolución", test: (r) => Boolean(r.closure) && r.closure!.status !== "resuelto" },
   resuelto: { label: "Con resolución fundada", test: (r) => r.closure?.status === "resuelto" },
+  alerta: { label: "En alerta (asistencia o asignaturas)", test: inAlert },
   cumple: { label: "Cumplen requisitos", test: (r) => r.evaluation.academic === "cumple" && r.evaluation.attendance === "cumple" && !r.closure },
 };
 
@@ -63,12 +70,16 @@ export default async function PromocionPage({
   const selected = eligible.find((y) => y.id === sp.year) ?? eligible.find((y) => y.id === active?.id) ?? eligible[0];
   if (!selected) return <EmptyState icon={Users} title="Sin año académico" description="No hay años académicos desde 2026." />;
 
+  const preventive = selected.year >= PREVENTIVE_FROM_YEAR;
   const header = (
     <>
       <Breadcrumbs items={[{ label: "Informes", href: "/plataforma/informes" }, { label: "Promoción escolar" }]} />
-      <h1 className="mt-2 text-2xl font-semibold text-slate-900">Análisis de Promoción Escolar – Decreto N.º 67/2018</h1>
+      <h1 className="mt-2 text-2xl font-semibold text-slate-900">
+        {preventive ? "Seguimiento preventivo de trayectorias educativas" : "Análisis de Promoción Escolar – Decreto N.º 67/2018"}
+      </h1>
       <p className="mt-1 text-sm text-slate-500">
         1° a 8° Básico, año {selected.year}. Prekínder y Kínder no se rigen por calificaciones ni por el 85% de asistencia.
+        {preventive && " Las alertas usan las notas y la asistencia registradas a la fecha."}
       </p>
     </>
   );
@@ -107,12 +118,23 @@ export default async function PromocionPage({
   }
 
   const [courses, regulations] = await Promise.all([listBasicCourses(selected.id), getRegulations()]);
-  const rows = (await Promise.all(courses.map((c) => getCoursePromotion(c.id, selected.id, selected.year)))).flat();
+  const [grouped, followUpCount] = await Promise.all([
+    Promise.all(courses.map((c) => getCoursePromotion(c.id, selected.id, selected.year))),
+    getFollowUpCounts(selected.year),
+  ]);
+  const rows = grouped.flat();
+  const unattended = (r: PromotionRow) => inAlert(r) && !followUpCount.has(r.studentId);
 
   const count = (test: (r: PromotionRow) => boolean) => rows.filter(test).length;
   const low = (r: PromotionRow) => r.evaluation.attendance === "bajo";
   const failing = (r: PromotionRow) => r.evaluation.academic === "no_cumple";
   const indicators: [string, number][] = [
+    ...(preventive
+      ? ([
+          ["En alerta temprana", count(inAlert)],
+          ["En alerta sin seguimiento registrado", count(unattended)],
+        ] as [string, number][])
+      : []),
     ["Estudiantes analizados", rows.length],
     ["Cumplen los requisitos", count(STATE_FILTER.cumple.test)],
     ["Asistencia bajo 85%", count(low)],
@@ -132,7 +154,9 @@ export default async function PromocionPage({
     .filter((r) => !sp.asistencia || r.evaluation.attendance === sp.asistencia)
     .filter((r) => !sp.academica || r.evaluation.academic === sp.academica)
     .filter((r) => !sp.estado || !STATE_FILTER[sp.estado] || STATE_FILTER[sp.estado].test(r))
-    .sort((a, b) => PRIORITY[FOLLOW_UP[a.state].color] - PRIORITY[FOLLOW_UP[b.state].color]);
+    .sort((a, b) =>
+      preventive ? Number(unattended(b)) - Number(unattended(a)) || Number(inAlert(b)) - Number(inAlert(a)) : PRIORITY[FOLLOW_UP[a.state].color] - PRIORITY[FOLLOW_UP[b.state].color]
+    );
 
   const link = (r: PromotionRow, anchor: string, text: string) => (
     <Link href={`/plataforma/informes/promocion/${r.studentId}?year=${selected.id}${anchor}`} className="text-xs font-medium text-brand-700 hover:underline">
@@ -228,7 +252,14 @@ export default async function PromocionPage({
                       <td className="py-2 pr-3 text-xs text-slate-600">{r.facts.failed.length ? r.facts.failed.join(", ") : "Ninguna"}</td>
                       <td className={`py-2 pr-3 ${low(r) ? "font-medium text-amber-700" : ""}`}>{formatAttendance(r.facts.attendance)}</td>
                       <td className="py-2 pr-3">
-                        <Badge className={`${COLOR[FOLLOW_UP[r.state].color]} max-w-56 whitespace-normal`}>{FOLLOW_UP[r.state].label}</Badge>
+                        {preventive && !r.closure && !r.result && inAlert(r) ? (
+                          <Badge className={`${COLOR.amarillo} max-w-56 whitespace-normal`}>
+                            Alerta:{" "}
+                            {[low(r) && "asistencia bajo 85%", r.facts.failed.length > 0 && `${r.facts.failed.length} bajo 4,0`].filter(Boolean).join(" y ")}
+                          </Badge>
+                        ) : (
+                          <Badge className={`${COLOR[FOLLOW_UP[r.state].color]} max-w-56 whitespace-normal`}>{FOLLOW_UP[r.state].label}</Badge>
+                        )}
                       </td>
                       <td className="py-2 pr-3 text-xs text-slate-600">
                         {r.closure?.status === "resuelto" && r.closure.decision
@@ -242,14 +273,14 @@ export default async function PromocionPage({
                       <td className="py-2 pr-3">
                         <div className="flex max-w-64 flex-wrap gap-x-3 gap-y-1">
                           {link(r, "", "Ver antecedentes")}
-                          {!r.closure && link(r, "#analisis", "Analizar situación")}
+                          {r.closure?.status !== "resuelto" && link(r, "#resolucion", "Registrar resolución")}
+                          <Link href={`/plataforma/seguimiento?estudiante=${r.studentId}`} className="text-xs font-medium text-brand-700 hover:underline">
+                            Seguimiento ({followUpCount.get(r.studentId) ?? 0})
+                          </Link>
                           {r.closure && (
                             <>
-                              {link(r, "#progreso", "Informe individual")}
-                              {link(r, "#consejo", "Consejo")}
-                              {link(r, "#resolucion", "Resolución")}
                               {link(r, "#acompanamiento", "Acompañamiento")}
-                              <ReportPdfButton studentId={r.studentId} yearId={selected.id} />
+                              {r.case?.report_mode !== "externo" && <ReportPdfButton studentId={r.studentId} yearId={selected.id} />}
                             </>
                           )}
                         </div>
@@ -270,7 +301,7 @@ export default async function PromocionPage({
             <RegulationManager
               versions={regulations.versions}
               years={[...regulations.years].sort(([a], [b]) => a - b)}
-              canManage={canWrite(session.roles, PROMOTION_CONFIRM_ROLES)}
+              canManage={canWrite(session.roles, PROMOTION_DIRECTOR_ROLES)}
             />
           </div>
         </CardBody>

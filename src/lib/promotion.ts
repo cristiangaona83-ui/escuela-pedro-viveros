@@ -10,8 +10,10 @@ export const PROMOTION_FROM_YEAR = 2026;
 export const ATTENDANCE_MINIMUM = 85;
 
 export const PROMOTION_MANAGER_ROLES: RoleCode[] = ["director", "utp", "superadmin"];
-/** Solo Dirección confirma la resolución (superadmin como respaldo técnico). */
-export const PROMOTION_CONFIRM_ROLES: RoleCode[] = ["director", "superadmin"];
+/** Registran la resolución Dirección y UTP (superadmin como respaldo técnico). */
+export const PROMOTION_CONFIRM_ROLES: RoleCode[] = ["director", "utp", "superadmin"];
+/** Solo Dirección reabre una resolución confirmada y administra el Reglamento. */
+export const PROMOTION_DIRECTOR_ROLES: RoleCode[] = ["director", "superadmin"];
 export const PROMOTION_ACCESS_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "docente", "pie", "convivencia"];
 
 export type PromotionReason = "asistencia" | "rendimiento" | "riesgo";
@@ -89,7 +91,7 @@ export const FOLLOW_UP: Record<FollowUpState, { label: string; color: FollowUpCo
   verificar_respaldo: { label: "Situación registrada sin respaldo: verificar", color: "rojo" },
   en_analisis: { label: "En proceso de análisis", color: "amarillo" },
   pendiente_resolucion: { label: "Pendiente de resolución", color: "rojo" },
-  promocion_fundada: { label: "Promoción autorizada mediante decisión fundada", color: "azul" },
+  promocion_fundada: { label: "Promoción autorizada conforme al Decreto 67", color: "azul" },
   repitencia_fundada: { label: "Repitencia mediante decisión fundada", color: "azul" },
 };
 
@@ -184,12 +186,13 @@ export function promotionFoundation(decision: FinalSituation, reasons: Promotion
   }
   const title = "FUNDAMENTO DE LA PROMOCIÓN ESCOLAR";
   if (reasons.includes("asistencia")) {
-    const other = reasons.some((r) => r !== "asistencia");
+    // Observación institucional aprobada (en 8° no existe "curso siguiente" en el establecimiento).
+    const destination = finishesBasic ? "concluyendo la Enseñanza Básica" : "al curso siguiente";
     return {
-      title,
-      modality: other ? "Promoción mediante decisión fundada, con asistencia inferior al 85%" : "Promoción autorizada por asistencia inferior al 85%",
-      basis: other ? "Artículos 10 y 11 del Decreto N.º 67/2018" : "Artículo 10, numeral 2, del Decreto N.º 67/2018",
-      text: `El estudiante ha sido promovido ${finishesBasic ? "concluyendo la Enseñanza Básica" : "al curso siguiente"} con un porcentaje de asistencia inferior al 85%, mediante una decisión fundada de Dirección y la Unidad Técnico-Pedagógica, previa consulta al Consejo de Profesores, conforme a los artículos 10 y 11 del Decreto N.º 67/2018 y a los artículos ${refs.analisis} y ${refs.asistencia}, ${regulation}.`,
+      title: "OBSERVACIÓN",
+      modality: "",
+      basis: "",
+      text: `El estudiante es promovido ${destination} con un porcentaje de asistencia inferior al 85%, mediante decisión fundada de Dirección y la Unidad Técnico-Pedagógica, previa consulta al Consejo de Profesores, conforme a lo establecido en el Decreto N.º 67/2018 del Ministerio de Educación y al Reglamento de Evaluación y Promoción Escolar del establecimiento.`,
     };
   }
   return {
@@ -328,7 +331,58 @@ export const AREA_LABEL: Record<ContributionArea, string> = {
   convivencia: "Convivencia Educativa",
 };
 
-/** Lo que falta para poder confirmar la resolución (misma regla que valida la base de datos). */
+// ---------------------------------------------------------------------------
+// Resolución directa (cierre del año): informe breve o informe ya elaborado
+// ---------------------------------------------------------------------------
+export type ReportMode = "avanzado" | "simplificado" | "externo";
+export type Resolution = FinalSituation | "pendiente";
+
+export const RESOLUTION_LABEL: Record<Resolution, string> = {
+  promovido: "Promoción autorizada conforme al Decreto 67",
+  repitente: "Repitencia mediante decisión fundada",
+  pendiente: "Pendiente de resolución",
+};
+
+export const SIMPLE_FIELDS: CaseField[] = [
+  { key: "progreso", label: "Progreso de los aprendizajes" },
+  { key: "brecha", label: "Brechas de aprendizaje y su incidencia en el curso siguiente" },
+  { key: "socioemocional", label: "Consideraciones socioemocionales" },
+  { key: "perspectiva", label: "Perspectiva del estudiante y de su apoderado/a" },
+];
+
+export const EXTERNAL_ATTESTATION =
+  "Declaro que el informe adjunto corresponde a este estudiante, contiene los fundamentos de la decisión y las medidas de acompañamiento, y que el procedimiento descrito se realizó.";
+
+/** Lo que falta para registrar la decisión (misma regla que valida la base de datos). */
+export function missingForSimple(args: {
+  resolution: Resolution | null;
+  external: boolean;
+  reasons: PromotionReason[];
+  fields: Record<string, string>;
+  foundations: string;
+  accompaniment: string;
+  hasFile: boolean;
+  attested: boolean;
+}): string[] {
+  if (!args.resolution) return ["La decisión"];
+  if (args.resolution === "pendiente") return [];
+  const missing: string[] = [];
+  if (args.reasons.includes("asistencia")) {
+    if (!args.fields.consejo_fecha) missing.push("Fecha de la consulta al Consejo de Profesores");
+    if (!args.fields.consejo_acta?.trim()) missing.push("Constancia de la consulta al Consejo de Profesores");
+  }
+  if (args.external) {
+    if (!args.hasFile) missing.push("El informe adjunto");
+    if (!args.attested) missing.push("La declaración sobre el informe adjunto");
+    return missing;
+  }
+  for (const f of SIMPLE_FIELDS) if (!args.fields[f.key]?.trim()) missing.push(f.label);
+  if (args.foundations.trim().length < 40) missing.push("Fundamento de la decisión");
+  if (!args.accompaniment.trim()) missing.push("Medidas de acompañamiento");
+  return missing;
+}
+
+/** Lo que falta para confirmar desde el análisis detallado. */
 export function missingForResolution(args: {
   reasons: PromotionReason[];
   fields: Record<string, string>;

@@ -357,6 +357,8 @@ export type StudentSupportRow = {
   follow_up: string | null;
   event_date: string;
   created_at: string;
+  category: string | null;
+  evidence_path: string | null;
 }
 
 export type PieRecordRow = {
@@ -877,6 +879,7 @@ export type PromotionCaseRow = {
   fields: Record<string, string>;
   decision: "promovido" | "repitente" | null;
   foundations: string | null;
+  report_mode: "avanzado" | "simplificado" | "externo";
   snapshot: Record<string, unknown> | null;
   created_by: string | null;
   created_at: string;
@@ -915,7 +918,7 @@ export type PromotionAccompanimentRow = {
 export type PromotionFileRow = {
   id: string;
   case_id: string;
-  kind: "respaldo" | "informe";
+  kind: "respaldo" | "informe" | "externo";
   label: string;
   storage_path: string;
   folio: string | null;
@@ -1677,6 +1680,10 @@ export interface Database {
       };
       confirm_promotion_case: { Args: { p_case_id: string; p_snapshot: Record<string, unknown> }; Returns: undefined };
       reopen_promotion_case: { Args: { p_case_id: string; p_note: string }; Returns: undefined };
+      register_promotion_resolution: {
+        Args: { p_case_id: string; p: Record<string, unknown>; p_snapshot: Record<string, unknown> };
+        Returns: undefined;
+      };
       promotion_cases_for_me: {
         Args: { p_year_id: string };
         Returns: {

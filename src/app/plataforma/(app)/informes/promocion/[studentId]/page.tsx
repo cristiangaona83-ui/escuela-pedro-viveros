@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { Users } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -7,7 +8,9 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
-import { getCaseDetail, getStudentPromotion, type CaseDetail } from "@/services/promotion";
+import { foundationFor, getCaseDetail, getStudentPromotion, type CaseDetail } from "@/services/promotion";
+import { listSupportRecords } from "@/services/pedagogical-support";
+import { SUPPORT_CATEGORIES } from "@/lib/support";
 import { getStudentAttendanceRate } from "@/services/student-attendance";
 import {
   ACCOMPANIMENT_COORDINATION,
@@ -15,6 +18,8 @@ import {
   FOLLOW_UP,
   PROMOTION_ACCESS_ROLES,
   PROMOTION_CONFIRM_ROLES,
+  PROMOTION_DIRECTOR_ROLES,
+  RESOLUTION_LABEL,
   PROMOTION_MANAGER_ROLES,
   REASON_LABEL,
   SITUATION_LABEL,
@@ -22,7 +27,8 @@ import {
   type ContributionArea,
 } from "@/lib/promotion";
 import { CaseEditor } from "@/features/promotion/CaseEditor";
-import { AccompanimentForm, AttachmentForm, ContributionForm, OpenCaseForm, PrivateFileButton, ReportPdfButton } from "@/features/promotion/CaseActions";
+import { AccompanimentForm, AttachmentForm, ContributionForm, PrivateFileButton, ReportPdfButton } from "@/features/promotion/CaseActions";
+import { ReopenButton, SimpleResolution } from "@/features/promotion/SimpleResolution";
 import type { PromotionAccompanimentRow, RoleCode } from "@/types/database";
 
 export const metadata: Metadata = { title: "Análisis individual de promoción" };
@@ -167,7 +173,28 @@ export default async function AnalisisEstudiantePage({
   const row = await getStudentPromotion(studentId, yearId, year.year);
   if (!row) notFound();
   const found = row.case;
-  const detail = found ? await getCaseDetail(found.id) : null;
+  const [detail, followUps] = await Promise.all([found ? getCaseDetail(found.id) : null, listSupportRecords({ studentId, year: year.year })]);
+  const resolved = found?.status === "resuelto" && found.decision ? found : null;
+  const observation = resolved ? foundationFor(row) : null;
+  const confirmation = detail?.versions.find((v) => v.action === "confirmacion");
+  const externalFiles = detail?.files.filter((f) => f.kind === "externo") ?? [];
+  const canRegister = canWrite(session.roles, PROMOTION_CONFIRM_ROLES);
+  const canReopen = canWrite(session.roles, PROMOTION_DIRECTOR_ROLES);
+  const needsDecision = Boolean(found) || row.evaluation.reasons.length > 0 || row.result === "repitente";
+
+  const form = (
+    <SimpleResolution
+      key={studentId}
+      studentId={studentId}
+      yearId={yearId}
+      caseId={found?.id ?? null}
+      detected={row.evaluation.reasons}
+      caseReasons={found?.reasons ?? []}
+      initial={{ fields: found?.fields ?? {}, foundations: found?.foundations ?? "", accompaniment: row.accompaniment?.plan.acciones ?? "" }}
+      hasExternalFile={externalFiles.length > 0}
+      initialExternal={found?.report_mode === "externo"}
+    />
+  );
 
   return (
     <div className="space-y-4">
@@ -181,7 +208,7 @@ export default async function AnalisisEstudiantePage({
               {row.result && !found ? ` · Registrado: ${SITUATION_LABEL[row.result]}` : ""}
             </p>
           </div>
-          {found && (
+          {found && found.report_mode !== "externo" && (
             <ReportPdfButton
               studentId={studentId}
               yearId={yearId}
@@ -229,38 +256,90 @@ export default async function AnalisisEstudiantePage({
         </div>
       </Section>
 
-      {!found || !detail ? (
-        <Section id="analisis" title="Análisis individual">
-          <p className="mb-3 text-sm text-slate-600">
-            {row.evaluation.reasons.length
-              ? "Este caso requiere análisis y resolución fundada. La plataforma no decide la promoción ni la repitencia."
-              : "Con los datos actuales cumple los requisitos. Abra un análisis solo si hay riesgo en la continuidad de sus aprendizajes."}
-          </p>
-          <OpenCaseForm studentId={studentId} yearId={yearId} detected={row.evaluation.reasons} />
-        </Section>
-      ) : (
+      <Section id="seguimiento" title={`Seguimiento registrado en ${year.year}`}>
+        {followUps.length === 0 ? (
+          <p className="text-sm text-slate-500">Sin registros de seguimiento este año.</p>
+        ) : (
+          <ul className="space-y-2">
+            {followUps.map((f) => (
+              <li key={f.id} className="text-sm text-slate-700">
+                <p className="text-xs font-medium text-slate-500">
+                  {f.event_date} · {f.category ? SUPPORT_CATEGORIES[f.category] : "Seguimiento"}
+                  {f.responsible?.full_name ? ` · ${f.responsible.full_name}` : ""}
+                </p>
+                <p className="whitespace-pre-wrap">{[f.difficulty, f.action, f.follow_up].filter(Boolean).join(" · ") || "—"}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href={`/plataforma/seguimiento?estudiante=${studentId}`} className="mt-3 inline-block text-xs font-medium text-brand-700 hover:underline">
+          Registrar intervención, entrevista o compromiso
+        </Link>
+      </Section>
+
+      <Section id="resolucion" title="Resolución de promoción">
+        {resolved ? (
+          <div className="space-y-3 text-sm text-slate-700">
+            <p className="text-base font-semibold text-slate-900">{RESOLUTION_LABEL[resolved.decision!]}</p>
+            <p className="text-xs text-slate-500">
+              Registrada {confirmation ? `por ${confirmation.author} el ${when(confirmation.createdAt)}` : ""}
+              {resolved.report_mode === "externo" ? " · Respaldo: informe adjunto" : ""}
+            </p>
+            {externalFiles.map((f) => (
+              <PrivateFileButton key={f.id} path={f.path} label={f.label} />
+            ))}
+            {observation && (
+              <div className="rounded-lg bg-slate-50 px-3 py-2">
+                <p className="text-xs font-medium text-slate-500">Texto que llevará el Informe de Cierre</p>
+                <p>{observation.text}</p>
+              </div>
+            )}
+            {canReopen && <ReopenButton caseId={resolved.id} />}
+          </div>
+        ) : !canRegister ? (
+          <p className="text-sm text-slate-600">La resolución la registran Dirección o UTP.</p>
+        ) : needsDecision ? (
+          form
+        ) : (
+          <details className="text-sm text-slate-600">
+            <summary className="cursor-pointer">
+              Con los datos actuales cumple los requisitos: su promoción se registra en el Informe de Cierre del curso. Abrir solo si hay riesgo en la
+              continuidad de sus aprendizajes (artículo 11).
+            </summary>
+            <div className="mt-4">{form}</div>
+          </details>
+        )}
+      </Section>
+
+      {found && detail && (
         <>
-          <CaseEditor
-            key={`${found.id}:${found.status}`}
-            caseId={found.id}
-            studentId={studentId}
-            yearId={yearId}
-            status={found.status}
-            detected={found.status === "resuelto" ? [] : row.evaluation.reasons}
-            accompaniment={row.accompaniment?.plan ?? {}}
-            canConfirm={canWrite(session.roles, PROMOTION_CONFIRM_ROLES)}
-            initial={{
-              reasons: found.reasons,
-              collaborators: found.collaborators,
-              causes: found.causes,
-              fields: found.fields,
-              decision: found.decision,
-              foundations: found.foundations ?? "",
-            }}
-          />
           <Accompaniment caseId={found.id} row={row.accompaniment} canEdit />
-          <Contributions detail={detail} caseId={found.id} areas={["pedagogico", "asistencia", "pie", "convivencia"]} />
           <Files detail={detail} caseId={found.id} />
+          <details className="rounded-xl border border-slate-200 bg-white p-5">
+            <summary className="cursor-pointer text-base font-semibold text-slate-900">Análisis detallado y aportes de los equipos (opcional)</summary>
+            <div className="mt-4 space-y-4">
+              <Contributions detail={detail} caseId={found.id} areas={["pedagogico", "asistencia", "pie", "convivencia"]} />
+              <CaseEditor
+                key={`${found.id}:${found.status}`}
+                caseId={found.id}
+                studentId={studentId}
+                yearId={yearId}
+                status={found.status}
+                detected={found.status === "resuelto" ? [] : row.evaluation.reasons}
+                accompaniment={row.accompaniment?.plan ?? {}}
+                canConfirm={canRegister}
+                canReopen={canReopen}
+                initial={{
+                  reasons: found.reasons,
+                  collaborators: found.collaborators,
+                  causes: found.causes,
+                  fields: found.fields,
+                  decision: found.decision,
+                  foundations: found.foundations ?? "",
+                }}
+              />
+            </div>
+          </details>
           <Section id="historial" title="Historial">
             <ul className="space-y-1 text-xs text-slate-600">
               {detail.versions.map((v) => (

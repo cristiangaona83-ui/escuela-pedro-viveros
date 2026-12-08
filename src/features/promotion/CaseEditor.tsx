@@ -37,6 +37,7 @@ export function CaseEditor({
   detected,
   accompaniment,
   canConfirm,
+  canReopen,
 }: {
   caseId: string;
   studentId: string;
@@ -46,6 +47,7 @@ export function CaseEditor({
   detected: PromotionReason[];
   accompaniment: Record<string, string>;
   canConfirm: boolean;
+  canReopen: boolean;
 }) {
   const router = useRouter();
   const [values, setValues] = useState<CaseValues>(initial);
@@ -162,10 +164,10 @@ export function CaseEditor({
         </Card>
       ))}
 
-      <Card id="resolucion" className="scroll-mt-20">
+      <Card id="resolucion-detallada" className="scroll-mt-20">
         <CardBody>
           <h2 className="text-base font-semibold text-slate-900">Resolución fundada</h2>
-          <p className="mt-1 text-xs text-slate-500">La plataforma no propone ni decide la situación final. La confirma Dirección.</p>
+          <p className="mt-1 text-xs text-slate-500">La plataforma no propone ni decide la situación final. La confirman Dirección o UTP.</p>
           <div className="mt-3 space-y-3">
             <label className="block text-sm font-medium text-slate-700">
               Decisión
@@ -203,7 +205,7 @@ export function CaseEditor({
                 <CheckCircle2 className="h-4 w-4" /> Confirmar resolución
               </Button>
             )}
-            {locked && canConfirm && (
+            {locked && canReopen && (
               <Button type="button" variant="secondary" size="sm" onClick={() => void reopen()}>
                 <RotateCcw className="h-4 w-4" /> Reabrir resolución
               </Button>

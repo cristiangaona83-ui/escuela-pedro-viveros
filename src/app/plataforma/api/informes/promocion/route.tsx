@@ -38,6 +38,10 @@ export async function POST(request: Request) {
   const found = row?.case;
   if (!row || !found) return NextResponse.json({ error: "Primero abre el análisis de este estudiante" }, { status: 400 });
 
+  if (found.report_mode === "externo") {
+    return NextResponse.json({ error: "El informe de este caso es el documento adjunto (ver Documentos en su expediente)" }, { status: 400 });
+  }
+
   const resolved = found.status === "resuelto" && found.decision && found.confirmed_at;
   // Con resolución confirmada se usan los antecedentes fijados en ese momento.
   const stored = resolved ? (found.snapshot as unknown as CaseSnapshot & { reglamento?: { version_label: string; refs: Partial<RegulationRefs> } }) : null;
@@ -54,6 +58,7 @@ export async function POST(request: Request) {
     profile,
     utpHead,
     snapshot: stored?.rows ? stored : snapshotOf(row, homeroom),
+    simplified: found.report_mode === "simplificado",
     causes: found.causes,
     fields: found.fields,
     resolution: resolved ? { decision: found.decision!, confirmedAt: found.confirmed_at! } : null,

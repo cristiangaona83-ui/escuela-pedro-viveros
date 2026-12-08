@@ -79,14 +79,18 @@ export function CertificadoCierreAnioPage(props: CertificadoCierreAnioProps) {
       {!draft && foundation && (
         <View style={{ marginTop: 6, borderWidth: 1, borderColor: "#274a3a", paddingHorizontal: 8, paddingVertical: 5 }} wrap={false}>
           <Text style={{ fontSize: 8.5, fontFamily: "Helvetica-Bold", color: "#274a3a", marginBottom: 2 }}>{foundation.title}</Text>
-          <Text style={{ fontSize: 8, lineHeight: 1.3 }}>
-            <Text style={pdfStyles.bold}>Modalidad: </Text>
-            {foundation.modality}.
-          </Text>
-          <Text style={{ fontSize: 8, lineHeight: 1.3 }}>
-            <Text style={pdfStyles.bold}>Fundamento normativo: </Text>
-            {foundation.basis}.
-          </Text>
+          {foundation.modality ? (
+            <Text style={{ fontSize: 8, lineHeight: 1.3 }}>
+              <Text style={pdfStyles.bold}>Modalidad: </Text>
+              {foundation.modality}.
+            </Text>
+          ) : null}
+          {foundation.basis ? (
+            <Text style={{ fontSize: 8, lineHeight: 1.3 }}>
+              <Text style={pdfStyles.bold}>Fundamento normativo: </Text>
+              {foundation.basis}.
+            </Text>
+          ) : null}
           <Text style={{ fontSize: 8, lineHeight: 1.3, textAlign: "justify", marginTop: 2 }}>{foundation.text}</Text>
         </View>
       )}

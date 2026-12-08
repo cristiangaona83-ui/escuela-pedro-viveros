@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, FolderOpen, Loader2, Paperclip } from "lucide-react";
+import { FileText, Loader2, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Textarea, Select } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
@@ -12,47 +12,9 @@ import {
   ACCOMPANIMENT_FIELDS,
   AREA_LABEL,
   AUTHORIZATION_LABEL,
-  REASON_LABEL,
   type Authorization,
   type ContributionArea,
-  type PromotionReason,
 } from "@/lib/promotion";
-
-/** Abre el expediente. Los motivos detectados vienen marcados; el riesgo lo señala el equipo. */
-export function OpenCaseForm({ studentId, yearId, detected }: { studentId: string; yearId: string; detected: PromotionReason[] }) {
-  const router = useRouter();
-  const [risk, setRisk] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const reasons: PromotionReason[] = risk ? [...detected, "riesgo"] : detected;
-
-  async function open() {
-    setSaving(true);
-    setError(null);
-    const { error: dbError } = await createClient().rpc("open_promotion_case", { p_student_id: studentId, p_year_id: yearId, p_reasons: reasons });
-    setSaving(false);
-    if (dbError) setError(dbError.message);
-    else router.refresh();
-  }
-
-  return (
-    <div className="space-y-3 text-sm">
-      {detected.map((r) => (
-        <p key={r} className="text-slate-700">
-          • {REASON_LABEL[r]}
-        </p>
-      ))}
-      <label className="flex items-start gap-2 text-slate-700">
-        <input type="checkbox" className="mt-0.5" checked={risk} onChange={(e) => setRisk(e.target.checked)} />
-        {REASON_LABEL.riesgo} (artículo 11: aunque cumpla los requisitos, su calificación pone en riesgo la continuidad).
-      </label>
-      <Button type="button" size="sm" disabled={saving || reasons.length === 0} onClick={() => void open()}>
-        <FolderOpen className="h-4 w-4" /> {saving ? "Abriendo…" : "Abrir análisis"}
-      </Button>
-      {error && <p className="text-xs text-red-700">{error}</p>}
-    </div>
-  );
-}
 
 export function ReportPdfButton({ studentId, yearId, label = "Generar PDF", className }: { studentId: string; yearId: string; label?: string; className?: string }) {
   const [loading, setLoading] = useState(false);
