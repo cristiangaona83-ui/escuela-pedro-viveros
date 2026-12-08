@@ -81,7 +81,9 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     const known = [...(await getContinuity(yearId)).byRun.values()].find((s) => s.studentId === student);
     const { data: years } = await supabase.from("academic_years").select("id, year");
     const previous = (years ?? []).find((y) => y.year === Number(yearLabel) - 1);
-    const ficha = previous ? await getMatriculaFichaData(student, previous.id, session.roles.includes("inspectoria_general")) : null;
+    // Igual que al imprimir la ficha: solo quien es únicamente Inspectoría no ve el RUN de los apoderados.
+    const limited = session.roles.includes("inspectoria_general") && !session.roles.some((r) => ["director", "utp", "administrativo", "superadmin"].includes(r));
+    const ficha = previous ? await getMatriculaFichaData(student, previous.id, limited) : null;
     if (known && ficha) {
       continuityLevel = known.projectedLevel ?? "";
       continuityName = known.name;
