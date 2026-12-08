@@ -192,7 +192,7 @@ export function promotionFoundation(decision: FinalSituation, reasons: Promotion
       title: "OBSERVACIÓN",
       modality: "",
       basis: "",
-      text: `El estudiante es promovido ${destination} con un porcentaje de asistencia inferior al 85%, mediante decisión fundada de Dirección y la Unidad Técnico-Pedagógica, previa consulta al Consejo de Profesores, conforme a lo establecido en el Decreto N.º 67/2018 del Ministerio de Educación y al Reglamento de Evaluación y Promoción Escolar del establecimiento.`,
+      text: `El estudiante es promovido ${destination} con un porcentaje de asistencia inferior al 85%, mediante decisión fundada de Dirección y la Unidad Técnico-Pedagógica, conforme a lo establecido en el Decreto N.º 67/2018 del Ministerio de Educación y al Reglamento de Evaluación y Promoción Escolar del establecimiento.`,
     };
   }
   return {
@@ -356,8 +356,7 @@ export const EXTERNAL_ATTESTATION =
 /** Promover a quien no cumple un requisito pide una sola confirmación de quien resuelve. */
 export const needsConfirmation = (reasons: PromotionReason[]) => reasons.includes("asistencia") || reasons.includes("rendimiento");
 
-export const confirmationText = (reasons: PromotionReason[]) =>
-  `Confirmo que Dirección y UTP analizaron el caso y resolvieron de forma fundada${reasons.includes("asistencia") ? ", previa consulta al Consejo de Profesores" : ""}.`;
+export const CONFIRMATION_TEXT = "Confirmo que Dirección y UTP analizaron el caso y resolvieron de forma fundada.";
 
 /** Lo que falta para registrar la decisión (misma regla que valida la base de datos). */
 export function missingForSimple(args: {

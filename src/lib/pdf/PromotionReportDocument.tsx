@@ -112,7 +112,6 @@ export function PromotionReportDocument(props: PromotionReportProps) {
   const briefAreas: Record<string, ContributionArea[]> = { progreso: ["pedagogico", "pie", "asistencia"], socioemocional: ["convivencia"] };
   const brief = SIMPLE_FIELDS.filter((f) => fields[f.key]?.trim() || byArea(...(briefAreas[f.key] ?? [])).length > 0);
   const council: [string, string][] = [
-    ...(attendanceReason && fields.confirmacion === "si" ? [["Consulta", "Realizada (confirmada al registrar la resolución)"] as [string, string]] : []),
     ...(fields.consejo_fecha ? [["Fecha", date(fields.consejo_fecha)] as [string, string]] : []),
     ...(fields.consejo_acta?.trim() ? [["Constancia", fields.consejo_acta.trim()] as [string, string]] : []),
   ];

@@ -11,7 +11,7 @@ import {
   EXTERNAL_ATTESTATION,
   RESOLUTION_LABEL,
   SIMPLE_FIELDS,
-  confirmationText,
+  CONFIRMATION_TEXT,
   missingForSimple,
   needsConfirmation,
   type PromotionReason,
@@ -119,7 +119,7 @@ export function SimpleResolution({
         <div className="rounded-lg border border-slate-200 px-3 py-2">
           <label className="flex items-start gap-2 font-medium">
             <input type="checkbox" className="mt-0.5" checked={fields.confirmacion === "si"} onChange={(e) => field("confirmacion", e.target.checked ? "si" : "")} />
-            {confirmationText(reasons)}
+            {CONFIRMATION_TEXT}
           </label>
           <p className="mt-1 pl-6 text-xs text-slate-500">El informe del caso puede quedar consignado en la hoja de vida del estudiante.</p>
         </div>
@@ -142,7 +142,7 @@ export function SimpleResolution({
             </label>
           </div>
 
-          {reasons.includes("asistencia") && (
+          {repeating && reasons.includes("asistencia") && (
             <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
               <label className="block font-medium">
                 Consulta al Consejo
