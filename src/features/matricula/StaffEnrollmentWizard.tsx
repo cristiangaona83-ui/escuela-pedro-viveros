@@ -30,6 +30,7 @@ export function StaffEnrollmentWizard({
   prematriculaId,
   templatePath,
   prematriculaImageAnswer,
+  pie,
 }: {
   academicYearId: string;
   yearLabel: string;
@@ -40,6 +41,8 @@ export function StaffEnrollmentWizard({
   /** Documento de compromisos del año; sin él, la matrícula se registra como antes. */
   templatePath?: string | null;
   prematriculaImageAnswer?: string;
+  /** Antecedente PIE para los años que registran la situación (desde 2027). */
+  pie?: { year: number; known: boolean; background: string | null } | null;
 }) {
   const router = useRouter();
   const [commitments, setCommitments] = useState(() => emptyCommitments(santiagoToday()));
@@ -63,6 +66,13 @@ export function StaffEnrollmentWizard({
         ? "No tienes permiso para registrar matrículas."
         : error?.message || "No se pudo registrar la matrícula. Revisa los datos e inténtalo de nuevo.";
     }
+    // Pendiente es el estado sin registro: no se escribe, así no se pisa una confirmación ya hecha por PIE.
+    let pieFailed = false;
+    if (pie && (data.pie_status === "pertenece" || data.pie_status === "no_pertenece")) {
+      const { error: pieError } = await supabase.rpc("set_enrollment_pie_status", { p_enrollment_id: result.enrollment_id, p_status: data.pie_status });
+      if (pieError) console.error("[matricula] error al guardar la situación PIE", pieError);
+      pieFailed = Boolean(pieError);
+    }
     if (templatePath) {
       // La matrícula ya está confirmada: un problema al guardar las decisiones no la invalida.
       const { error: commitmentsError } = await supabase.rpc("save_enrollment_commitments", {
@@ -72,7 +82,7 @@ export function StaffEnrollmentWizard({
       });
       if (commitmentsError) console.error("[matricula] error al guardar compromisos", commitmentsError);
       setRedirecting(true); // evita un segundo envío mientras carga la documentación
-      router.push(`/plataforma/matricula/documentacion/${result.enrollment_id}?nuevo=1${commitmentsError ? "&aviso=decisiones" : ""}`);
+      router.push(`/plataforma/matricula/documentacion/${result.enrollment_id}?nuevo=1${commitmentsError ? "&aviso=decisiones" : ""}${pieFailed ? "&pie=error" : ""}`);
       return null;
     }
     setDone({
@@ -136,7 +146,8 @@ export function StaffEnrollmentWizard({
       yearLabel={yearLabel}
       courses={courses}
       // Al matricular a otro estudiante seguido, la ficha vuelve en blanco (conserva solo quien recibe).
-      initial={formKey === 0 ? initial : { ...emptyMatriculaForm(), received_by: initial.received_by }}
+      initial={formKey === 0 ? initial : { ...emptyMatriculaForm(), received_by: initial.received_by, pie_status: pie ? "pendiente" : "" }}
+      pie={pie ? (formKey === 0 ? pie : { year: pie.year, known: false, background: null }) : undefined}
       initialCourseId={formKey === 0 ? initialCourseId : ""}
       submitLabel={templatePath ? "Confirmar e imprimir documentación completa" : "Matricular"}
       commitmentsSection={

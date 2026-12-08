@@ -15,6 +15,7 @@ import {
   type ContactData,
   type MatriculaFormData,
 } from "@/lib/matricula";
+import { PIE_OPTIONS, pieBackgroundText } from "@/lib/pie";
 
 const STEPS = [
   { n: 1, title: "Matrícula e identificación" },
@@ -81,6 +82,7 @@ export function MatriculaForm({
   submitLabel,
   onSubmit,
   commitmentsSection,
+  pie,
 }: {
   mode: "staff" | "public";
   yearLabel: string;
@@ -94,6 +96,8 @@ export function MatriculaForm({
    * información del Reglamento Interno y de las salidas para mostrarlas junto a su tema.
    */
   commitmentsSection?: (context: { data: MatriculaFormData; rulesNotice: React.ReactNode; outingsNotice: React.ReactNode }) => React.ReactNode;
+  /** Solo Inspectoría, desde 2027: situación PIE. `background` es el antecedente del año anterior si el estudiante ya existe. */
+  pie?: { year: number; known: boolean; background: string | null };
   /** Devuelve un mensaje de error, o null si salió bien (quien la usa muestra el éxito). */
   onSubmit: (data: MatriculaFormData, courseId: string, honeypot: string) => Promise<string | null>;
 }) {
@@ -384,6 +388,22 @@ export function MatriculaForm({
             <p className="mb-1.5 text-sm font-medium text-slate-700">Forma habitual de traslado</p>
             <Radios name="transport" value={data.transport_mode} options={TRANSPORT_OPTIONS} onChange={(v) => set("transport_mode", v)} />
           </div>
+
+          {pie && (
+            <>
+              <SectionBar>Programa de Integración Escolar (PIE)</SectionBar>
+              <div className="space-y-2">
+                <p className="rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700">
+                  {pie.known
+                    ? `${pieBackgroundText(pie.background, pie.year)} No confirma por sí solo la situación ${pie.year}.`
+                    : "Sin antecedentes vinculados: si no cuenta con información suficiente, déjelo pendiente de verificación."}
+                </p>
+                <p className="text-sm font-medium text-slate-700">Situación PIE año escolar {pie.year}</p>
+                <Radios name="pie" value={data.pie_status} options={PIE_OPTIONS} onChange={(v) => set("pie_status", v)} />
+                <p className="text-xs text-slate-500">No condiciona la matrícula. No registre aquí diagnósticos ni clasificaciones.</p>
+              </div>
+            </>
+          )}
 
           {mode === "staff" && (
             <>

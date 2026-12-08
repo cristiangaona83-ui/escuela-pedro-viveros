@@ -18,14 +18,14 @@ export default async function EnrollmentDocumentationPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ nuevo?: string; aviso?: string }>;
+  searchParams: Promise<{ nuevo?: string; aviso?: string; pie?: string }>;
 }) {
   const session = await getSessionContext();
   if (!session || !canWrite(session.roles, [...DOCUMENT_ROLES])) {
     return <EmptyState icon={Users} title="Sin acceso" description="No tienes permiso para ver la documentación de matrícula." />;
   }
 
-  const [{ id }, { nuevo, aviso }] = await Promise.all([params, searchParams]);
+  const [{ id }, { nuevo, aviso, pie }] = await Promise.all([params, searchParams]);
   const summary = await getEnrollmentSummary(id);
   if (!summary) notFound();
   const documentation = await getEnrollmentDocumentation(summary);
@@ -71,6 +71,13 @@ export default async function EnrollmentDocumentationPage({
         </p>
       )}
 
+      {pie === "error" && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          La matrícula quedó registrada, pero la situación PIE no se guardó.{" "}
+          <Link href={`/plataforma/estudiantes/${summary.studentId}?tab=pie`} className="font-medium underline">Regístrala en la ficha del estudiante</Link> antes de imprimir.
+        </p>
+      )}
+
       <div className="mt-6">
         <DocumentationPanel
           key={JSON.stringify(documentation.commitments)}
@@ -83,7 +90,7 @@ export default async function EnrollmentDocumentationPage({
           files={documentation.files}
           signatures={documentation.signatures}
           history={documentation.history}
-          autoPreview={Boolean(nuevo) && !aviso}
+          autoPreview={Boolean(nuevo) && !aviso && !pie}
         />
       </div>
     </div>

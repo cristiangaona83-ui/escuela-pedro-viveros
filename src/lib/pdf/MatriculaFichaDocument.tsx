@@ -4,6 +4,7 @@ import { getLogoDataUri } from "@/lib/pdf/DocumentHeader";
 import { SITE } from "@/config/site";
 import { ENROLLMENT_CHECKLIST, IMAGE_AUTH_OPTIONS, SUPPORT_OPTIONS, TRANSPORT_OPTIONS, ADMISSION_TYPES } from "@/lib/matricula";
 import { displayId } from "@/lib/run";
+import { PIE_OPTIONS, pieBackgroundText } from "@/lib/pie";
 import type { MatriculaFichaData } from "@/services/matricula-ficha";
 
 const GREEN = "#0b5540";
@@ -248,6 +249,21 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
             <Check key={o.value} label={o.label} checked={f.transport_mode === o.value} />
           ))}
         </Checks>
+
+        {data.pie && (
+          <>
+            <Bar>{`PROGRAMA DE INTEGRACIÓN ESCOLAR (PIE) · AÑO ESCOLAR ${data.yearLabel}`}</Bar>
+            <Checks>
+              {PIE_OPTIONS.map((o) => (
+                <Check key={o.value} label={o.label} checked={f.pie_status === o.value} />
+              ))}
+            </Checks>
+            <Text style={{ fontSize: 7, color: LABEL, textAlign: "justify", lineHeight: 1.3 }}>
+              {data.pie.background ? `${pieBackgroundText(data.pie.background, data.yearLabel)} No confirma por sí solo la situación ${data.yearLabel}. ` : ""}
+              Esta información no condiciona la matrícula. No registre diagnósticos en esta ficha.
+            </Text>
+          </>
+        )}
 
         <Bar>CONTROL DE ANTECEDENTES</Bar>
         <Label>Documentos recibidos / verificados</Label>

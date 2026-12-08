@@ -850,6 +850,13 @@ export type EnrollmentFileRow = {
   created_at: string;
 };
 
+export type EnrollmentPieStatusRow = {
+  enrollment_id: string;
+  status: "pertenece" | "no_pertenece" | "pendiente";
+  updated_by: string | null;
+  updated_at: string;
+};
+
 export type EnrollmentSignatureRow = {
   enrollment_id: string;
   doc_type: "ficha" | "compromisos";
@@ -1580,6 +1587,29 @@ export interface Database {
         Args: { p: Record<string, unknown> };
         Returns: { student_id: string; enrollment_id: string; enrollment_number: string | null; created_student: boolean };
       };
+      set_enrollment_pie_status: {
+        Args: { p_enrollment_id: string; p_status: "pertenece" | "no_pertenece" | "pendiente" };
+        Returns: undefined;
+      };
+      pie_background: {
+        Args: { p_student_id: string; p_year: number };
+        Returns: string | null;
+      };
+      pie_enrollment_overview: {
+        Args: { p_academic_year_id: string };
+        Returns: {
+          enrollment_id: string;
+          student_id: string;
+          first_names: string;
+          last_names: string;
+          course_id: string;
+          course_level: string;
+          course_letter: string | null;
+          support_coordination: string | null;
+          pie_status: "pertenece" | "no_pertenece" | "pendiente";
+          previous_status: string | null;
+        }[];
+      };
       save_enrollment_commitments: {
         Args: { p_enrollment_id: string; p: Record<string, unknown>; p_note?: string | null };
         Returns: undefined;
@@ -1739,6 +1769,7 @@ export interface Database {
       enrollment_commitment_history: CrudTable<EnrollmentCommitmentHistoryRow>;
       enrollment_files: CrudTable<EnrollmentFileRow>;
       enrollment_signatures: CrudTable<EnrollmentSignatureRow>;
+      enrollment_pie_status: CrudTable<EnrollmentPieStatusRow>;
       academic_periods: CrudTable<AcademicPeriodRow>;
       evaluations: CrudTable<EvaluationRow>;
       grades: CrudTable<GradeRow>;

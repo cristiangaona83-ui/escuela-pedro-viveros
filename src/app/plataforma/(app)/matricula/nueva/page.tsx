@@ -15,6 +15,9 @@ import { getContinuity } from "@/services/continuity";
 import { getMatriculaFichaData } from "@/services/matricula-ficha";
 import { commitmentsTemplate, responsibleFor, responsibleLine } from "@/config/enrollment-documents";
 import { getEnrollmentResponsibles } from "@/services/school-config";
+import { pieApplies } from "@/lib/pie";
+import { cleanRun } from "@/lib/run";
+import { getEnrollmentPieStatus, getPieBackground } from "@/services/pie-status";
 
 export const metadata: Metadata = { title: "Nueva matrícula" };
 
@@ -111,6 +114,21 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
   if (responsible) initial = { ...initial, received_by: responsibleLine(responsible) };
   const familyAnswer = (prematricula?.data as Partial<MatriculaFormData> | undefined)?.image_authorization;
 
+  // Situación PIE: se recupera lo ya registrado; el año anterior solo se muestra como antecedente.
+  let pie: { year: number; known: boolean; background: string | null } | null = null;
+  if (yearId && pieApplies(yearLabel)) {
+    let studentId = continuityName ? student! : null;
+    if (!studentId && initial.run) {
+      const { data: found } = await supabase.from("students").select("id").eq("run", cleanRun(initial.run)).maybeSingle();
+      studentId = found?.id ?? null;
+    }
+    pie = { year: Number(yearLabel), known: Boolean(studentId), background: studentId ? await getPieBackground(studentId, Number(yearLabel)) : null };
+    const { data: enrolled } = studentId
+      ? await supabase.from("enrollments").select("id").eq("student_id", studentId).eq("academic_year_id", yearId).maybeSingle()
+      : { data: null };
+    initial = { ...initial, pie_status: (enrolled && (await getEnrollmentPieStatus(enrolled.id))) || "pendiente" };
+  }
+
   const courseRows = yearId ? await listCourseOptions(yearId) : [];
   const courses = courseRows
     .slice()
@@ -171,6 +189,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
               initial={initial}
               initialCourseId={initialCourseId}
               prematriculaId={prematricula?.id ?? null}
+              pie={pie}
               templatePath={template?.publicPath ?? null}
               prematriculaImageAnswer={familyAnswer === "autorizo" ? "Autorizo" : familyAnswer === "no_autorizo" ? "No autorizo" : ""}
             />

@@ -46,6 +46,9 @@ import { listStudentSeguroEscolarHistory } from "@/services/seguro-escolar";
 import { SEGURO_ESCOLAR_STATUS_LABELS, SEGURO_ESCOLAR_STATUS_TONE, SEGURO_ESCOLAR_ACCIDENT_TYPE_LABELS } from "@/features/seguro-escolar/labels";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
+import { PieStatusSelect } from "@/features/pie/PieStatusSelect";
+import { PIE_STATUS_ROLES, pieBackgroundText } from "@/lib/pie";
+import { listPieSituations } from "@/services/pie-status";
 
 export const metadata: Metadata = { title: "Ficha de Matrícula" };
 
@@ -130,6 +133,21 @@ export default async function EstudianteDetailPage({
 
   const pieRecords = hasPieAccess ? await listPieRecordsForStudent(student.id) : null;
   const pieActive = pieRecords?.some((r) => r.status === "activo") ?? false;
+  // Situación PIE por año de matrícula: sin diagnósticos, visible también para quienes matriculan.
+  const canSeePieStatus = canWrite(roles, PIE_STATUS_ROLES);
+  const pieSituations = canSeePieStatus && (tab === "resumen" || tab === "pie") ? await listPieSituations(student.id) : [];
+  const pieSituationList = pieSituations.length > 0 && (
+    <ul className="mt-2 space-y-3">
+      {pieSituations.map((s) => (
+        <li key={s.enrollmentId}>
+          <p className="mb-1 text-xs text-slate-500">
+            Matrícula {s.year} · {pieBackgroundText(s.background, s.year)}
+          </p>
+          <PieStatusSelect key={s.status} enrollmentId={s.enrollmentId} status={s.status} label={`Situación PIE ${s.year}`} />
+        </li>
+      ))}
+    </ul>
+  );
 
   // Convivencia Educativa: pestaña y datos separados de PIE (nunca se
   // mezclan), visibles solo para director/superadmin/convivencia/
@@ -374,8 +392,9 @@ export default async function EstudianteDetailPage({
                     <Link href={`/plataforma/estudiantes/${student.id}?tab=pie`} className="text-xs font-medium text-brand-700 hover:underline">Ver detalle</Link>
                   )}
                 </div>
+                {pieSituationList}
                 {!hasPieAccess ? (
-                  <p className="mt-2 text-sm text-slate-500">Esta sección no está disponible para tu rol.</p>
+                  <p className="mt-2 text-sm text-slate-500">{canSeePieStatus ? "Los registros especializados no están disponibles para tu rol." : "Esta sección no está disponible para tu rol."}</p>
                 ) : pieRecords && pieRecords.length > 0 ? (
                   <p className="mt-2 text-sm text-slate-700">{pieRecords.length} registro(s) — estado más reciente: {PIE_STATUS_LABEL[pieRecords[0].status] ?? pieRecords[0].status}</p>
                 ) : (
@@ -601,8 +620,9 @@ export default async function EstudianteDetailPage({
         {tab === "pie" && (
           <Card>
             <CardBody>
+              {pieSituationList && <div className="mb-4 border-b border-slate-100 pb-4">{pieSituationList}</div>}
               {!hasPieAccess ? (
-                <EmptyState icon={HeartHandshake} title="Sección no disponible" description="Tu rol no tiene acceso a la información PIE de los estudiantes." />
+                <EmptyState icon={HeartHandshake} title="Sección no disponible" description="Tu rol no tiene acceso a los registros especializados PIE." />
               ) : pieRecords && pieRecords.length > 0 ? (
                 <ul className="divide-y divide-slate-100">
                   {pieRecords.map((r) => {

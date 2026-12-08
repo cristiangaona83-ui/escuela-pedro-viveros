@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cleanRun, isOtherDocument, isValidRun } from "@/lib/run";
+import type { PieStatus } from "@/lib/pie";
 
 /**
  * Ficha de matrícula / pre-matrícula (mismo formato que la ficha impresa de
@@ -97,6 +98,8 @@ export interface MatriculaFormData {
   pickup_restriction: string;
   emergency_alerts: string;
   support_coordination: "" | "si" | "no" | "verificar";
+  /** Situación PIE del año; se guarda aparte (enrollment_pie_status) y la pre-matrícula pública no la pregunta. */
+  pie_status: "" | PieStatus;
   transport_mode: "" | "familia_a_pie" | "transporte_escolar" | "publico" | "otro";
   documents: Record<string, boolean>;
   // 3. Constancias
@@ -141,6 +144,7 @@ export function emptyMatriculaForm(): MatriculaFormData {
     pickup_restriction: "",
     emergency_alerts: "",
     support_coordination: "",
+    pie_status: "",
     transport_mode: "",
     documents: {},
     rules_informed: false,

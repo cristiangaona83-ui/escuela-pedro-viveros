@@ -11,6 +11,8 @@ import { listPieRecords, listPieTeamOptions } from "@/services/pie-records";
 import { listStudents } from "@/services/students";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
+import { buttonClassName } from "@/components/ui/Button";
+import { PIE_COORDINATION_ROLES } from "@/lib/pie";
 import type { PieRecordRow } from "@/types/database";
 
 export const metadata: Metadata = { title: "PIE" };
@@ -56,6 +58,11 @@ export default async function PiePage({
 
       <h1 className="text-2xl font-semibold text-slate-900">Programa de Integración Escolar</h1>
       <p className="mt-1 text-sm text-slate-500">Estudiantes asociados, profesionales responsables, apoyos y seguimiento individual.</p>
+      {canWrite(session?.roles ?? [], PIE_COORDINATION_ROLES) && (
+        <Link href="/plataforma/pie/matricula" className={`mt-3 ${buttonClassName("secondary", "sm")}`}>
+          Situación PIE de las matrículas
+        </Link>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_420px]">
         <Card>
