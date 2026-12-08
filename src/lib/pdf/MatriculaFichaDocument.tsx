@@ -4,7 +4,7 @@ import { getLogoDataUri } from "@/lib/pdf/DocumentHeader";
 import { SITE } from "@/config/site";
 import { ENROLLMENT_CHECKLIST, IMAGE_AUTH_OPTIONS, SUPPORT_OPTIONS, TRANSPORT_OPTIONS, ADMISSION_TYPES } from "@/lib/matricula";
 import { displayId } from "@/lib/run";
-import { PIE_OPTIONS, pieBackgroundText } from "@/lib/pie";
+import { NOT_CONDITIONING, OTHER_SUPPORT_EXAMPLES, OTHER_SUPPORT_QUESTION, PIE_OPTIONS, SUPPORT_SECTION_TITLE, pieApplies, pieBackgroundText, pieQuestion } from "@/lib/pie";
 import type { MatriculaFichaData } from "@/services/matricula-ficha";
 
 const GREEN = "#0b5540";
@@ -136,6 +136,26 @@ function Label({ children }: { children: string }) {
   return <Text style={{ fontSize: 6.8, fontFamily: "Helvetica-Bold", color: LABEL, marginTop: 3 }}>{children}</Text>;
 }
 
+/** Pregunta del apartado de apoyos: más marcada que la etiqueta de un campo. */
+function Question({ children }: { children: string }) {
+  return <Text style={{ fontSize: 8.5, fontFamily: "Helvetica-Bold", color: "#1c2624", marginTop: 3, marginBottom: 2 }}>{children}</Text>;
+}
+
+/** Casillas en columnas iguales, para que las de ambas preguntas queden alineadas. */
+function Columns({ options, value }: { options: readonly { value: string; label: string }[]; value: string }) {
+  return (
+    <View style={{ flexDirection: "row", marginTop: 1, marginBottom: 2 }}>
+      {options.map((o) => (
+        <View key={o.value} style={{ flex: 1 }}>
+          <Check label={o.label} checked={value === o.value} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const HINT = { fontSize: 7, color: LABEL, lineHeight: 1.3, textAlign: "justify" } as const;
+
 /**
  * Ficha de matrícula de Inspectoría General -- mismo formato de la ficha impresa
  * (3 páginas: 1. Matrícula e identificación, 2. Responsables y antecedentes,
@@ -148,6 +168,8 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
   const sexText = f.sex === "F" ? "Femenino" : f.sex === "M" ? "Masculino" : "";
 
   const roomy = !f.first_names && !f.run;
+  // Desde 2027, apoyos y PIE forman un apartado propio; las fichas anteriores no cambian.
+  const supportSection = pieApplies(data.yearLabel);
 
   return (
     <Document title={`Ficha de matrícula${f.run ? ` - ${f.first_names} ${f.paternal_last_name}` : ""}`}>
@@ -237,12 +259,16 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Field label="Teléfono" value={f.emergency.phone} />
         </Row>
         <Field label="Alertas indispensables para respuesta de emergencia (sin diagnósticos extensos)" value={f.emergency_alerts} tall solo roomy={roomy} />
-        <Label>¿Requiere coordinación de apoyos escolares?</Label>
-        <Checks>
-          {SUPPORT_OPTIONS.map((o) => (
-            <Check key={o.value} label={o.label} checked={f.support_coordination === o.value} />
-          ))}
-        </Checks>
+        {!supportSection && (
+          <>
+            <Label>¿Requiere coordinación de apoyos escolares?</Label>
+            <Checks>
+              {SUPPORT_OPTIONS.map((o) => (
+                <Check key={o.value} label={o.label} checked={f.support_coordination === o.value} />
+              ))}
+            </Checks>
+          </>
+        )}
         <Label>Forma habitual de traslado</Label>
         <Checks>
           {TRANSPORT_OPTIONS.map((o) => (
@@ -250,18 +276,23 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           ))}
         </Checks>
 
-        {data.pie && (
+        {supportSection && (
           <>
-            <Bar>{`PROGRAMA DE INTEGRACIÓN ESCOLAR (PIE) · AÑO ESCOLAR ${data.yearLabel}`}</Bar>
-            <Checks>
-              {PIE_OPTIONS.map((o) => (
-                <Check key={o.value} label={o.label} checked={f.pie_status === o.value} />
-              ))}
-            </Checks>
-            <Text style={{ fontSize: 7, color: LABEL, textAlign: "justify", lineHeight: 1.3 }}>
-              {data.pie.background ? `${pieBackgroundText(data.pie.background, data.yearLabel)} No confirma por sí solo la situación ${data.yearLabel}. ` : ""}
-              Esta información no condiciona la matrícula. No registre diagnósticos en esta ficha.
-            </Text>
+            {/* Sin permiso para ver la situación PIE, la ficha muestra solo los otros apoyos. */}
+            <Bar>{data.pie ? SUPPORT_SECTION_TITLE.toUpperCase() : "APOYOS EDUCATIVOS"}</Bar>
+            {data.pie && (
+              <>
+                <Question>{pieQuestion(data.yearLabel)}</Question>
+                <Columns options={PIE_OPTIONS} value={f.pie_status} />
+                {data.pie.background && (
+                  <Text style={HINT}>{`${pieBackgroundText(data.pie.background, data.yearLabel)} No confirma por sí solo la situación ${data.yearLabel}.`}</Text>
+                )}
+              </>
+            )}
+            <Question>{OTHER_SUPPORT_QUESTION}</Question>
+            <Columns options={SUPPORT_OPTIONS.map((o) => ({ value: o.value, label: `${o.label}.` }))} value={f.support_coordination} />
+            <Text style={HINT}>{OTHER_SUPPORT_EXAMPLES}</Text>
+            <Text style={{ fontSize: 7.5, fontFamily: "Helvetica-Oblique", color: "#1c2624", marginTop: 4 }}>{NOT_CONDITIONING}</Text>
           </>
         )}
 

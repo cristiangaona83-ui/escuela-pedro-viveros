@@ -15,7 +15,7 @@ import {
   type ContactData,
   type MatriculaFormData,
 } from "@/lib/matricula";
-import { PIE_OPTIONS, pieBackgroundText } from "@/lib/pie";
+import { NOT_CONDITIONING, OTHER_SUPPORT_EXAMPLES, OTHER_SUPPORT_QUESTION, PIE_OPTIONS, SUPPORT_SECTION_TITLE, pieBackgroundText, pieQuestion } from "@/lib/pie";
 
 const STEPS = [
   { n: 1, title: "Matrícula e identificación" },
@@ -41,14 +41,17 @@ function Radios<T extends string>({
   value,
   options,
   onChange,
+  aligned,
 }: {
   name: string;
   value: T | "";
   options: readonly { value: T; label: string }[];
   onChange: (v: T | "") => void;
+  /** Tres columnas iguales, para que las casillas de preguntas seguidas queden alineadas. */
+  aligned?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap gap-x-5 gap-y-2">
+    <div className={aligned ? "grid gap-x-5 gap-y-2 sm:grid-cols-3" : "flex flex-wrap gap-x-5 gap-y-2"}>
       {options.map((o) => (
         <label key={o.value} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
           <input
@@ -380,10 +383,12 @@ export function MatriculaForm({
           <FormField label="Alertas indispensables para respuesta de emergencia (sin diagnósticos extensos)" htmlFor="emergency_alerts">
             <Textarea id="emergency_alerts" rows={2} value={data.emergency_alerts} onChange={(e) => set("emergency_alerts", e.target.value)} />
           </FormField>
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-slate-700">¿Requiere coordinación de apoyos escolares?</p>
-            <Radios name="support" value={data.support_coordination} options={SUPPORT_OPTIONS} onChange={(v) => set("support_coordination", v)} />
-          </div>
+          {!pie && (
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-slate-700">¿Requiere coordinación de apoyos escolares?</p>
+              <Radios name="support" value={data.support_coordination} options={SUPPORT_OPTIONS} onChange={(v) => set("support_coordination", v)} />
+            </div>
+          )}
           <div>
             <p className="mb-1.5 text-sm font-medium text-slate-700">Forma habitual de traslado</p>
             <Radios name="transport" value={data.transport_mode} options={TRANSPORT_OPTIONS} onChange={(v) => set("transport_mode", v)} />
@@ -391,16 +396,26 @@ export function MatriculaForm({
 
           {pie && (
             <>
-              <SectionBar>Programa de Integración Escolar (PIE)</SectionBar>
-              <div className="space-y-2">
-                <p className="rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700">
-                  {pie.known
-                    ? `${pieBackgroundText(pie.background, pie.year)} No confirma por sí solo la situación ${pie.year}.`
-                    : "Sin antecedentes vinculados: si no cuenta con información suficiente, déjelo pendiente de verificación."}
+              <SectionBar>{SUPPORT_SECTION_TITLE}</SectionBar>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-slate-800">{pieQuestion(pie.year)}</p>
+                  <p className="rounded-lg bg-slate-100 px-3.5 py-2.5 text-sm text-slate-700">
+                    {pie.known
+                      ? `${pieBackgroundText(pie.background, pie.year)} No confirma por sí solo la situación ${pie.year}.`
+                      : "Sin antecedentes vinculados: si no cuenta con información suficiente, déjelo pendiente de verificación."}
+                  </p>
+                  <Radios aligned name="pie" value={data.pie_status} options={PIE_OPTIONS} onChange={(v) => set("pie_status", v)} />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-slate-800">{OTHER_SUPPORT_QUESTION}</p>
+                  <p className="text-xs text-slate-500">{OTHER_SUPPORT_EXAMPLES}</p>
+                  <Radios aligned name="support" value={data.support_coordination} options={SUPPORT_OPTIONS.map((o) => ({ ...o, label: `${o.label}.` }))} onChange={(v) => set("support_coordination", v)} />
+                </div>
+                <p className="text-sm italic text-slate-600">{NOT_CONDITIONING}</p>
+                <p className="rounded-lg bg-amber-50 px-3.5 py-2 text-xs text-amber-800">
+                  Para funcionarios: no registre diagnósticos, antecedentes clínicos ni información psicológica en la ficha de matrícula.
                 </p>
-                <p className="text-sm font-medium text-slate-700">Situación PIE año escolar {pie.year}</p>
-                <Radios name="pie" value={data.pie_status} options={PIE_OPTIONS} onChange={(v) => set("pie_status", v)} />
-                <p className="text-xs text-slate-500">No condiciona la matrícula. No registre aquí diagnósticos ni clasificaciones.</p>
               </div>
             </>
           )}

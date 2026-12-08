@@ -47,7 +47,8 @@ import { SEGURO_ESCOLAR_STATUS_LABELS, SEGURO_ESCOLAR_STATUS_TONE, SEGURO_ESCOLA
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { PieStatusSelect } from "@/features/pie/PieStatusSelect";
-import { PIE_STATUS_ROLES, pieBackgroundText } from "@/lib/pie";
+import { NOT_CONDITIONING, OTHER_SUPPORT_QUESTION, PIE_STATUS_ROLES, SUPPORT_SECTION_TITLE, pieBackgroundText, pieQuestion } from "@/lib/pie";
+import { SUPPORT_OPTIONS } from "@/lib/matricula";
 import { listPieSituations } from "@/services/pie-status";
 
 export const metadata: Metadata = { title: "Ficha de Matrícula" };
@@ -133,20 +134,25 @@ export default async function EstudianteDetailPage({
 
   const pieRecords = hasPieAccess ? await listPieRecordsForStudent(student.id) : null;
   const pieActive = pieRecords?.some((r) => r.status === "activo") ?? false;
-  // Situación PIE por año de matrícula: sin diagnósticos, visible también para quienes matriculan.
+  // Apoyos y PIE por año de matrícula: sin diagnósticos, visible también para quienes matriculan.
   const canSeePieStatus = canWrite(roles, PIE_STATUS_ROLES);
   const pieSituations = canSeePieStatus && (tab === "resumen" || tab === "pie") ? await listPieSituations(student.id) : [];
   const pieSituationList = pieSituations.length > 0 && (
-    <ul className="mt-2 space-y-3">
-      {pieSituations.map((s) => (
-        <li key={s.enrollmentId}>
-          <p className="mb-1 text-xs text-slate-500">
-            Matrícula {s.year} · {pieBackgroundText(s.background, s.year)}
-          </p>
-          <PieStatusSelect key={s.status} enrollmentId={s.enrollmentId} status={s.status} label={`Situación PIE ${s.year}`} />
-        </li>
-      ))}
-    </ul>
+    <div className="mt-2">
+      <ul className="space-y-4">
+        {pieSituations.map((s) => (
+          <li key={s.enrollmentId} className="space-y-1.5">
+            <p className="text-sm font-medium text-slate-800">{pieQuestion(s.year)}</p>
+            <p className="text-xs text-slate-500">{pieBackgroundText(s.background, s.year)}</p>
+            <PieStatusSelect key={s.status} enrollmentId={s.enrollmentId} status={s.status} label={pieQuestion(s.year)} />
+            <p className="text-sm text-slate-700">
+              {OTHER_SUPPORT_QUESTION} <strong>{SUPPORT_OPTIONS.find((o) => o.value === s.support)?.label ?? "Sin respuesta"}</strong>
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs italic text-slate-500">{NOT_CONDITIONING}</p>
+    </div>
   );
 
   // Convivencia Educativa: pestaña y datos separados de PIE (nunca se
@@ -386,7 +392,7 @@ export default async function EstudianteDetailPage({
               <CardBody>
                 <div className="flex items-center justify-between">
                   <h2 className="flex items-center gap-2 font-semibold text-slate-900">
-                    <HeartHandshake className="h-4 w-4 text-slate-400" /> PIE
+                    <HeartHandshake className="h-4 w-4 text-slate-400" /> Apoyos y PIE
                   </h2>
                   {hasPieAccess && (
                     <Link href={`/plataforma/estudiantes/${student.id}?tab=pie`} className="text-xs font-medium text-brand-700 hover:underline">Ver detalle</Link>
@@ -620,7 +626,12 @@ export default async function EstudianteDetailPage({
         {tab === "pie" && (
           <Card>
             <CardBody>
-              {pieSituationList && <div className="mb-4 border-b border-slate-100 pb-4">{pieSituationList}</div>}
+              {pieSituationList && (
+                <div className="mb-4 border-b border-slate-100 pb-4">
+                  <h2 className="font-semibold text-slate-900">{SUPPORT_SECTION_TITLE}</h2>
+                  {pieSituationList}
+                </div>
+              )}
               {!hasPieAccess ? (
                 <EmptyState icon={HeartHandshake} title="Sección no disponible" description="Tu rol no tiene acceso a los registros especializados PIE." />
               ) : pieRecords && pieRecords.length > 0 ? (

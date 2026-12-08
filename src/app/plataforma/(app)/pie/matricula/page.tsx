@@ -65,7 +65,7 @@ export default async function PieMatriculaPage({
             </Select>
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" name="apoyos" value="1" defaultChecked={Boolean(apoyos)} className="h-4 w-4" />
-              Requiere apoyos
+              Requiere otros apoyos
             </label>
             <button type="submit" className="h-11 rounded-lg border border-slate-200 px-4 text-sm font-medium text-slate-600 hover:bg-slate-50">
               Filtrar
@@ -89,7 +89,7 @@ export default async function PieMatriculaPage({
                       {r.name}
                     </Link>
                     <p className="text-xs text-slate-500">
-                      {r.course} · Coordinación de apoyos: {supportLabel(r.support)} · {pieBackgroundText(r.background, year!.year)}
+                      {r.course} · Otros apoyos: {supportLabel(r.support)} · {pieBackgroundText(r.background, year!.year)}
                     </p>
                   </div>
                   <PieStatusSelect key={`${r.enrollmentId}-${r.status}`} enrollmentId={r.enrollmentId} status={r.status} label={`Situación PIE de ${r.name}`} />

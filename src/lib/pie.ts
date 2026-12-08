@@ -10,10 +10,21 @@ export const PIE_FROM_YEAR = 2027;
 export type PieStatus = "pertenece" | "no_pertenece" | "pendiente";
 
 export const PIE_OPTIONS: { value: PieStatus; label: string }[] = [
-  { value: "pertenece", label: "Pertenece actualmente al PIE." },
+  { value: "pertenece", label: "Pertenece al PIE." },
   { value: "no_pertenece", label: "No pertenece al PIE." },
-  { value: "pendiente", label: "Situación pendiente de verificación." },
+  { value: "pendiente", label: "Pendiente de verificación." },
 ];
+
+/** Textos del apartado único, iguales en el formulario, las fichas PDF y la ficha del estudiante. */
+export const SUPPORT_SECTION_TITLE = "Apoyos educativos y Programa de Integración Escolar (PIE)";
+export const OTHER_SUPPORT_QUESTION = "¿Requiere otros apoyos educativos o psicosociales?";
+export const OTHER_SUPPORT_EXAMPLES =
+  "Por ejemplo: reforzamiento pedagógico, acompañamiento socioemocional, apoyo psicosocial, acompañamiento desde Convivencia Educativa o apoyo en la adaptación escolar.";
+export const NOT_CONDITIONING = "Esta información no condiciona la matrícula.";
+
+export function pieQuestion(year: number | string): string {
+  return `Situación del estudiante respecto del PIE – Año escolar ${year}`;
+}
 
 /** Quienes registran y consultan la situación (mismos roles que en la base de datos). */
 export const PIE_STATUS_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "administrativo", "pie"];

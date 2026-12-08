@@ -19,7 +19,7 @@ export const DOCUMENT_ROLES = ["director", "utp", "superadmin", "inspectoria_gen
 export const PRIVATE_FOLDER = "matricula";
 const BUCKET = "archivos-internos";
 /** Cambiar si cambia el diseño de un documento: las nuevas emisiones quedan como otra versión. */
-const RENDER_REVISION = 4;
+const RENDER_REVISION = 5;
 
 /** La insignia oficial a 400 px (unos 370 ppp impresa): cada versión guardada pesa mucho menos. */
 async function smallCrest(): Promise<string | undefined> {

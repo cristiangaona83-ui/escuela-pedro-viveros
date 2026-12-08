@@ -20,12 +20,12 @@ export async function getEnrollmentPieStatus(enrollmentId: string): Promise<PieS
   return data?.status ?? "pendiente";
 }
 
-/** Situación de cada matrícula de un estudiante (desde 2027), con el antecedente del año anterior. */
+/** Apoyos y situación PIE de cada matrícula de un estudiante (desde 2027), con el antecedente del año anterior. */
 export async function listPieSituations(studentId: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("enrollments").select("id, academic_years(year)").eq("student_id", studentId);
-  const enrollments = ((data ?? []) as unknown as { id: string; academic_years: { year: number } | null }[])
-    .map((e) => ({ enrollmentId: e.id, year: e.academic_years?.year ?? 0 }))
+  const { data } = await supabase.from("enrollments").select("id, support_coordination, academic_years(year)").eq("student_id", studentId);
+  const enrollments = ((data ?? []) as unknown as { id: string; support_coordination: string | null; academic_years: { year: number } | null }[])
+    .map((e) => ({ enrollmentId: e.id, year: e.academic_years?.year ?? 0, support: e.support_coordination ?? "" }))
     .filter((e) => e.year >= PIE_FROM_YEAR)
     .sort((a, b) => b.year - a.year);
 
