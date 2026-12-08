@@ -56,9 +56,9 @@ const label = { fontSize: 9, fontFamily: "Helvetica-Bold", color: GREEN };
 const date = (value: string) => formatDate(value.length === 10 ? `${value}T12:00:00` : value, { day: "numeric", month: "long", year: "numeric" });
 const grade = (value: number | null) => (value === null ? "—" : value.toFixed(1).replace(".", ","));
 
-function Section({ letter, title, children }: { letter: string; title: string; children: React.ReactNode }) {
+function Section({ letter, title, children, keep }: { letter: string; title: string; children: React.ReactNode; keep?: boolean }) {
   return (
-    <View style={{ marginTop: 10 }}>
+    <View style={{ marginTop: 10 }} wrap={!keep}>
       <Text
         style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: GREEN, backgroundColor: HEAD_FILL, paddingVertical: 3, paddingHorizontal: 5, marginBottom: 4 }}
         minPresenceAhead={40}
@@ -107,6 +107,17 @@ export function PromotionReportDocument(props: PromotionReportProps) {
   const entries = (id: string) =>
     section(id).fields.map((f) => <Entry key={f.key} title={f.label} value={fields[f.key] && f.type === "date" ? date(fields[f.key]) : fields[f.key]} />);
   const causes = ATTENDANCE_CAUSES.filter((c) => props.causes.includes(c.value)).map((c) => c.label);
+
+  // Informe breve: solo se imprime lo que efectivamente se registró.
+  const briefAreas: Record<string, ContributionArea[]> = { progreso: ["pedagogico", "pie", "asistencia"], socioemocional: ["convivencia"] };
+  const brief = SIMPLE_FIELDS.filter((f) => fields[f.key]?.trim() || byArea(...(briefAreas[f.key] ?? [])).length > 0);
+  const council: [string, string][] = [
+    ...(attendanceReason && fields.confirmacion === "si" ? [["Consulta", "Realizada (confirmada al registrar la resolución)"] as [string, string]] : []),
+    ...(fields.consejo_fecha ? [["Fecha", date(fields.consejo_fecha)] as [string, string]] : []),
+    ...(fields.consejo_acta?.trim() ? [["Constancia", fields.consejo_acta.trim()] as [string, string]] : []),
+  ];
+  const briefCouncil = council.length > 0 || props.attachments.length > 0;
+  const letterAfter = (offset: number) => "DEFGHIJKL"[brief.length + (briefCouncil ? 1 : 0) + offset];
 
   return (
     <Document title={`Análisis de promoción - ${snapshot.studentName}`}>
@@ -185,22 +196,18 @@ export function PromotionReportDocument(props: PromotionReportProps) {
 
         {props.simplified ? (
           <>
-            {SIMPLE_FIELDS.map((f, i) => (
+            {brief.map((f, i) => (
               <Section key={f.key} letter={"DEFG"[i]} title={f.label}>
-                <Text style={justified}>{fields[f.key]?.trim() || "Sin registro."}</Text>
-                {f.key === "progreso" && contributions("pedagogico", "pie", "asistencia")}
-                {f.key === "socioemocional" && contributions("convivencia")}
+                {fields[f.key]?.trim() ? <Text style={justified}>{fields[f.key]}</Text> : null}
+                {contributions(...(briefAreas[f.key] ?? []))}
               </Section>
             ))}
-            <Section letter="H" title="Consulta al Consejo de Profesores">
-              <Table
-                rows={[
-                  ["Fecha", fields.consejo_fecha ? date(fields.consejo_fecha) : "Sin registro"],
-                  ["Constancia", fields.consejo_acta?.trim() || "Sin registro"],
-                ]}
-              />
-              {props.attachments.length > 0 && <Entry title="Documentos de respaldo archivados" value={props.attachments.join("; ")} />}
-            </Section>
+            {briefCouncil && (
+              <Section letter={"DEFGH"[brief.length]} title="Consulta al Consejo de Profesores">
+                {council.length > 0 && <Table rows={council} />}
+                {props.attachments.length > 0 && <Entry title="Documentos de respaldo archivados" value={props.attachments.join("; ")} />}
+              </Section>
+            )}
           </>
         ) : (
           <>
@@ -238,7 +245,7 @@ export function PromotionReportDocument(props: PromotionReportProps) {
           </>
         )}
 
-        <Section letter={props.simplified ? "I" : "J"} title="Resolución fundada">
+        <Section letter={props.simplified ? letterAfter(0) : "J"} title="Resolución fundada">
           <View style={{ borderWidth: 1.5, borderColor: GREEN, padding: 6, marginBottom: 5 }} wrap={false}>
             <Text style={{ fontSize: 11, fontFamily: "Helvetica-Bold" }}>
               {resolution
@@ -255,10 +262,14 @@ export function PromotionReportDocument(props: PromotionReportProps) {
                   : "Aún no se registra una decisión."}
             </Text>
           </View>
-          <Entry title="Fundamentos pedagógicos de la decisión adoptada" value={props.foundations} />
+          {!props.simplified || props.foundations?.trim() ? (
+            <Entry title="Fundamentos pedagógicos de la decisión adoptada" value={props.foundations} />
+          ) : (
+            <Text style={justified}>Los fundamentos y antecedentes del caso se consignan en los registros del establecimiento.</Text>
+          )}
         </Section>
 
-        <Section letter={props.simplified ? "J" : "K"} title="Plan de acompañamiento (artículo 12)">
+        <Section letter={props.simplified ? letterAfter(1) : "K"} title="Plan de acompañamiento (artículo 12)" keep={props.simplified}>
           {ACCOMPANIMENT_FIELDS.filter((f) => !props.simplified || props.accompaniment[f.key]?.trim()).map((f) => (
             <Entry
               key={f.key}
@@ -275,7 +286,7 @@ export function PromotionReportDocument(props: PromotionReportProps) {
 
         <View wrap={false} style={{ marginTop: 10 }}>
           <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: GREEN, backgroundColor: HEAD_FILL, paddingVertical: 3, paddingHorizontal: 5 }}>
-            {props.simplified ? "K" : "L"}. FIRMAS
+            {props.simplified ? letterAfter(2) : "L"}. FIRMAS
           </Text>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 46 }}>
             {(

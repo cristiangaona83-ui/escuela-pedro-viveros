@@ -353,6 +353,12 @@ export const SIMPLE_FIELDS: CaseField[] = [
 export const EXTERNAL_ATTESTATION =
   "Declaro que el informe adjunto corresponde a este estudiante, contiene los fundamentos de la decisión y las medidas de acompañamiento, y que el procedimiento descrito se realizó.";
 
+/** Promover a quien no cumple un requisito pide una sola confirmación de quien resuelve. */
+export const needsConfirmation = (reasons: PromotionReason[]) => reasons.includes("asistencia") || reasons.includes("rendimiento");
+
+export const confirmationText = (reasons: PromotionReason[]) =>
+  `Confirmo que Dirección y UTP analizaron el caso y resolvieron de forma fundada${reasons.includes("asistencia") ? ", previa consulta al Consejo de Profesores" : ""}.`;
+
 /** Lo que falta para registrar la decisión (misma regla que valida la base de datos). */
 export function missingForSimple(args: {
   resolution: Resolution | null;
@@ -367,7 +373,9 @@ export function missingForSimple(args: {
   if (!args.resolution) return ["La decisión"];
   if (args.resolution === "pendiente") return [];
   const missing: string[] = [];
-  if (args.reasons.includes("asistencia")) {
+  const promoting = args.resolution === "promovido";
+  if (promoting && needsConfirmation(args.reasons) && args.fields.confirmacion !== "si") missing.push("Marcar la confirmación");
+  if (!promoting && args.reasons.includes("asistencia")) {
     if (!args.fields.consejo_fecha) missing.push("Fecha de la consulta al Consejo de Profesores");
     if (!args.fields.consejo_acta?.trim()) missing.push("Constancia de la consulta al Consejo de Profesores");
   }
@@ -376,6 +384,8 @@ export function missingForSimple(args: {
     if (!args.attested) missing.push("La declaración sobre el informe adjunto");
     return missing;
   }
+  // Al promover, el informe es opcional en la plataforma.
+  if (promoting) return missing;
   for (const f of SIMPLE_FIELDS) if (!args.fields[f.key]?.trim()) missing.push(f.label);
   if (args.foundations.trim().length < 40) missing.push("Fundamento de la decisión");
   if (!args.accompaniment.trim()) missing.push("Medidas de acompañamiento");

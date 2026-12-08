@@ -1,9 +1,9 @@
--- PRUEBA de la migración 0067 (ejecutar DESPUÉS de ella).
+-- PRUEBA de la migración 0068 (ejecutar DESPUÉS de ella).
 -- Usa estudiantes ficticios y DESHACE todo: no queda ningún dato.
 -- Todas las filas del resultado deben comenzar con "OK".
 
-drop table if exists _prueba_0067;
-create temp table _prueba_0067 (n int generated always as identity, resultado text);
+drop table if exists _prueba_0068;
+create temp table _prueba_0068 (n int generated always as identity, resultado text);
 
 do $$
 declare
@@ -21,7 +21,7 @@ declare
   v_text text;
   v_count int;
   v_snapshot jsonb := '{"reasons":["asistencia"]}';
-  v_brief jsonb := '{"status":"promovido","mode":"simplificado","fields":{"progreso":"x","brecha":"x","socioemocional":"x","perspectiva":"x","consejo_fecha":"2026-12-04","consejo_acta":"PRUEBA"},"foundations":"Fundamentos ficticios para la prueba de la migración 0067.","accompaniment":"x"}';
+  v_brief jsonb := '{"status":"promovido","mode":"simplificado","fields":{"confirmacion":"si"}}';
   v_external jsonb := '{"status":"repitente","mode":"externo","fields":{"consejo_fecha":"2026-12-04","consejo_acta":"PRUEBA"},"attested":true}';
   v_other_roles text[] := array['director','utp','superadmin','administrativo','convivencia','inspectoria_general','pie'];
 begin
@@ -48,8 +48,8 @@ begin
     perform set_config('request.jwt.claim.sub', v_director::text, true);
     perform set_config('request.jwt.claims', json_build_object('sub', v_director, 'role', 'authenticated')::text, true);
 
-    insert into public.students (first_names, last_names, run) values ('FICTICIO', 'PRUEBA A', 'PRUEBA-0067-A') returning id into v_a;
-    insert into public.students (first_names, last_names, run) values ('FICTICIO', 'PRUEBA B', 'PRUEBA-0067-B') returning id into v_b;
+    insert into public.students (first_names, last_names, run) values ('FICTICIO', 'PRUEBA A', 'PRUEBA-0068-A') returning id into v_a;
+    insert into public.students (first_names, last_names, run) values ('FICTICIO', 'PRUEBA B', 'PRUEBA-0068-B') returning id into v_b;
     insert into public.enrollments (student_id, course_id, academic_year_id) values (v_a, v_course, v_year), (v_b, v_course, v_year);
     v_case_a := public.open_promotion_case(v_a, v_year, array['asistencia']);
     v_case_b := public.open_promotion_case(v_b, v_year, array['asistencia']);
@@ -59,10 +59,16 @@ begin
     v := array_append(v, case when v_count = 0 then 'OK: "pendiente" no fija ninguna situación final' else 'FALLA: pendiente fijó situación' end);
 
     begin
-      perform public.register_promotion_resolution(v_case_a, v_brief #- '{fields,consejo_fecha}', v_snapshot);
-      v := array_append(v, 'FALLA: registró sin fecha de consulta al Consejo');
+      perform public.register_promotion_resolution(v_case_a, '{"status":"promovido"}', v_snapshot);
+      v := array_append(v, 'FALLA: promovió sin confirmación');
     exception when others then
-      v := array_append(v, 'OK: exige la consulta al Consejo de Profesores');
+      v := array_append(v, 'OK: promover exige la confirmación');
+    end;
+    begin
+      perform public.register_promotion_resolution(v_case_b, '{"status":"repitente"}', v_snapshot);
+      v := array_append(v, 'FALLA: registró repitencia sin respaldo');
+    exception when others then
+      v := array_append(v, 'OK: la repitencia sigue exigiendo respaldo');
     end;
     begin
       perform public.register_promotion_resolution(v_case_b, v_external, v_snapshot);
@@ -72,7 +78,7 @@ begin
     end;
 
     insert into public.promotion_files (case_id, kind, label, storage_path, created_by)
-    values (v_case_b, 'externo', 'PRUEBA', 'promocion/informes/prueba-0067', v_director);
+    values (v_case_b, 'externo', 'PRUEBA', 'promocion/informes/prueba-0068', v_director);
     begin
       perform public.register_promotion_resolution(v_case_b, v_external || '{"attested":false}', v_snapshot);
       v := array_append(v, 'FALLA: aceptó sin declaración');
@@ -90,8 +96,8 @@ begin
     perform public.register_promotion_resolution(v_case_a, v_brief, v_snapshot);
     select status into v_text from public.year_end_results where student_id = v_a;
     v := array_append(v, case when v_text = 'promovido' then
-      case when v_utp is null then 'OK: informe breve registrado (sin usuario solo UTP)' else 'OK: UTP registra con el informe breve' end
-      else 'FALLA: informe breve' end);
+      case when v_utp is null then 'OK: promoción registrada (sin usuario solo UTP)' else 'OK: UTP promueve solo con la decisión y la confirmación' end
+      else 'FALLA: promoción' end);
     begin
       perform public.register_promotion_resolution(v_case_a, v_brief, v_snapshot);
       v := array_append(v, 'FALLA: modificó una resolución confirmada');
@@ -142,10 +148,10 @@ begin
     end if;
   end;
 
-  select count(*) into v_count from public.students where run like 'PRUEBA-0067-%';
+  select count(*) into v_count from public.students where run like 'PRUEBA-0068-%';
   v := array_append(v, case when v_count = 0 then 'OK: no quedó ningún dato de prueba' else 'FALLA: quedaron datos de prueba' end);
-  insert into _prueba_0067 (resultado) select unnest(v);
+  insert into _prueba_0068 (resultado) select unnest(v);
 end;
 $$;
 
-select resultado from _prueba_0067 order by n;
+select resultado from _prueba_0068 order by n;
