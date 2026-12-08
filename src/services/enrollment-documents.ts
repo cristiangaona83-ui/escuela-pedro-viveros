@@ -7,7 +7,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { MatriculaFichaDocument } from "@/lib/pdf/MatriculaFichaDocument";
 import { buildCompromisos, type CompromisosData } from "@/lib/pdf/compromisos-overlay";
 import { getMatriculaFichaData, type MatriculaFichaData } from "@/services/matricula-ficha";
-import { commitmentsTemplate } from "@/config/enrollment-documents";
+import { commitmentsTemplate, responsibleLine } from "@/config/enrollment-documents";
 import { toCommitments, type AttachmentType, type Commitments, type SignedDocumentType } from "@/lib/commitments";
 import { cleanRun, displayId } from "@/lib/run";
 import { levelSortIndex } from "@/services/courses";
@@ -19,7 +19,7 @@ export const DOCUMENT_ROLES = ["director", "utp", "superadmin", "inspectoria_gen
 export const PRIVATE_FOLDER = "matricula";
 const BUCKET = "archivos-internos";
 /** Cambiar si cambia el diseño de un documento: las nuevas emisiones quedan como otra versión. */
-const RENDER_REVISION = 2;
+const RENDER_REVISION = 3;
 
 /** La insignia oficial a 400 px (unos 370 ppp impresa): cada versión guardada pesa mucho menos. */
 async function smallCrest(): Promise<string | undefined> {
@@ -103,6 +103,7 @@ async function getDocumentData(summary: EnrollmentSummary, limited: boolean) {
     guardianName: signer.full_name,
     guardianId: displayId(signer.run),
     commitments,
+    responsible: ficha.responsible ? responsibleLine(ficha.responsible) : undefined,
   };
   return { ficha: { ...ficha, signerName: signer.full_name } satisfies MatriculaFichaData, compromisos };
 }

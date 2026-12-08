@@ -13,8 +13,8 @@ import type { PrematriculaRequestRow } from "@/types/database";
 import { RequestContinuity } from "@/features/matricula/RequestContinuity";
 import { getContinuity } from "@/services/continuity";
 import { getMatriculaFichaData } from "@/services/matricula-ficha";
-import { commitmentsTemplate } from "@/config/enrollment-documents";
-import { getStaffPosition } from "@/services/staff-position";
+import { commitmentsTemplate, responsibleFor, responsibleLine } from "@/config/enrollment-documents";
+import { getEnrollmentResponsibles } from "@/services/school-config";
 
 export const metadata: Metadata = { title: "Nueva matrícula" };
 
@@ -105,12 +105,10 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     }
   }
 
-  // Funcionario/a responsable: la cuenta que está realizando la matrícula, con su cargo.
-  const staffName = session.profile?.full_name ?? "";
-  const position = staffName ? await getStaffPosition(session.userId, staffName, session.roles) : "";
-  initial = { ...initial, received_by: [staffName, position].filter(Boolean).join(" · ") };
-
   const template = commitmentsTemplate(yearLabel);
+  // Responsable institucional del proceso (configurable). Quien opera queda en la auditoría.
+  const responsible = template ? responsibleFor(await getEnrollmentResponsibles(), yearLabel) : null;
+  if (responsible) initial = { ...initial, received_by: responsibleLine(responsible) };
   const familyAnswer = (prematricula?.data as Partial<MatriculaFormData> | undefined)?.image_authorization;
 
   const courseRows = yearId ? await listCourseOptions(yearId) : [];

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_GRADING_CONFIG, type GradingConfig } from "@/config/grading";
 import { SITE } from "@/config/site";
 import { DEFAULT_ENROLLMENT, type EnrollmentContent } from "@/config/enrollment";
+import { DEFAULT_RESPONSIBLES, type EnrollmentResponsible } from "@/config/enrollment-documents";
 import { DEFAULT_ADMISSION, type AdmissionContent } from "@/config/admission";
 import { HISTORY, MISSION, VISION, PEI_INTRO } from "@/config/institutional-content";
 import { normalizeAlign, normalizeParagraphs, type Align, type AlignedText } from "@/lib/content-align";
@@ -42,6 +43,13 @@ const DEFAULT_INSTITUTIONAL_PROFILE = {
 export type InstitutionalProfile = typeof DEFAULT_INSTITUTIONAL_PROFILE & {
   officialRecognition: typeof DEFAULT_INSTITUTIONAL_PROFILE.officialRecognition & { recofi: string };
 };
+
+/** Responsables del proceso de matrícula por año (lo configurado reemplaza al valor inicial). */
+export async function getEnrollmentResponsibles(): Promise<Record<string, EnrollmentResponsible>> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("school_config").select("value").eq("key", "enrollment_responsible").maybeSingle();
+  return { ...DEFAULT_RESPONSIBLES, ...((data?.value as Record<string, EnrollmentResponsible> | undefined) ?? {}) };
+}
 
 export async function getInstitutionalProfile(): Promise<InstitutionalProfile> {
   let stored: Partial<typeof DEFAULT_INSTITUTIONAL_PROFILE> = {};

@@ -17,6 +17,8 @@ export interface CompromisosData {
   guardianName: string;
   guardianId: string;
   commitments: Commitments;
+  /** "Nombre · Cargo" del responsable del proceso, bajo la firma y timbre. */
+  responsible?: string;
 }
 
 // Una ruta literal por año: así el archivo viaja con la función en el despliegue.
@@ -54,6 +56,8 @@ const FIELDS_2027 = {
 };
 
 const INK = rgb(0.05, 0.07, 0.1);
+/** Nombre ya impreso en la plantilla 2027 bajo "Firma y timbre de Inspectoría General". */
+const PRINTED_RESPONSIBLE_2027 = "Elizabeth Acevedo Silva · Inspectora General";
 
 /** Helvetica solo tiene el juego latino: se simplifica el carácter que no exista. */
 function printable(font: PDFFont, value: string): string {
@@ -115,6 +119,14 @@ export async function buildCompromisos(year: number, data: CompromisosData, blan
     write(page, font, dateText(c.signature_date), f.date);
   }
   write(first, font, data.studentId, fields.page1.studentId);
+
+  // El original solo se toca si Dirección configuró a otra persona: se cubre esa línea y se escribe centrada.
+  if (data.responsible && data.responsible !== PRINTED_RESPONSIBLE_2027) {
+    const text = printable(font, data.responsible);
+    const size = Math.min(9.8, (9.8 * 230) / font.widthOfTextAtSize(text, 9.8));
+    second.drawRectangle({ x: 300, y: 80.5, width: 245, height: 11.8, color: rgb(1, 1, 1) });
+    second.drawText(text, { x: 421.8 - font.widthOfTextAtSize(text, size) / 2, y: 83.7, size, font, color: INK });
+  }
 
   if (!blankChoices) {
     const pages: Record<string, PDFPage> = { regulation_delivery: first, image_internal: second, image_public: second, religion: second, outings: second };

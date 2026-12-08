@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, AlertCircle, Check, Plus, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, AlertCircle, Check, Plus, Send, UserRoundCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/components/ui/Field";
 import { cn } from "@/lib/utils";
@@ -454,9 +454,20 @@ export function MatriculaForm({
               <FormField label="Pendientes, documentos por revisar o datos que requieren verificación (no incluir antecedentes sensibles)" htmlFor="notes">
                 <Textarea id="notes" rows={3} value={data.notes} onChange={(e) => set("notes", e.target.value)} />
               </FormField>
-              <FormField label="Funcionario/a responsable de la matrícula" htmlFor="received_by" hint="Se completa con tu cuenta; la fecha y hora se registran al confirmar.">
-                <Input id="received_by" value={data.received_by} readOnly className="bg-slate-50" />
-              </FormField>
+              {commitmentsSection && data.received_by ? (
+                <div id="received_by" className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <UserRoundCheck className="h-5 w-5 shrink-0 text-brand-700" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Responsable del proceso de matrícula</p>
+                    <p className="text-sm font-semibold text-slate-900">{data.received_by.split(" · ")[0]}</p>
+                    <p className="text-sm text-slate-600">{data.received_by.split(" · ")[1]}</p>
+                  </div>
+                </div>
+              ) : (
+                <FormField label="Responsable del proceso de matrícula" htmlFor="received_by">
+                  <Input id="received_by" value={data.received_by} onChange={(e) => set("received_by", e.target.value)} />
+                </FormField>
+              )}
             </>
           )}
 

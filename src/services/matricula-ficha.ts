@@ -4,7 +4,8 @@ import { listStudentGuardiansFull, listStudentGuardiansLimited } from "@/service
 import { getPickupRestriction, listEnrollmentDocuments, listPickupAuthorizations, listStudentAuthorizations } from "@/services/student-record";
 import { emptyContact, emptyMatriculaForm, mergeMatriculaForm, type ContactData, type MatriculaFormData } from "@/lib/matricula";
 import type { EnrollmentRow } from "@/types/database";
-import { commitmentsTemplate } from "@/config/enrollment-documents";
+import { commitmentsTemplate, responsibleFor, type EnrollmentResponsible } from "@/config/enrollment-documents";
+import { getEnrollmentResponsibles } from "@/services/school-config";
 
 export interface MatriculaFichaData {
   form: MatriculaFormData;
@@ -15,6 +16,8 @@ export interface MatriculaFichaData {
   hasCommitmentsDoc?: boolean;
   /** Insignia ya reducida (para las copias que se guardan). */
   crest?: string;
+  /** Responsable institucional del proceso de ese año. */
+  responsible?: EnrollmentResponsible;
   /** Fecha y hora en que se formalizó la matrícula en la plataforma. */
   registeredAt?: string;
   /** Apoderado/a que firma (titular por defecto). */
@@ -122,6 +125,9 @@ export async function getMatriculaFichaData(studentId: string, academicYearId: s
     courseLabel: enrollment.courses ? `${enrollment.courses.level} ${enrollment.courses.letter}`.trim() : "",
     folio: enrollment.enrollment_number ?? "",
     hasCommitmentsDoc: Boolean(commitmentsTemplate(enrollment.academic_years?.year)),
+    responsible: commitmentsTemplate(enrollment.academic_years?.year)
+      ? (responsibleFor(await getEnrollmentResponsibles(), enrollment.academic_years!.year) ?? undefined)
+      : undefined,
     // Solo años con proceso en la plataforma: en matrículas históricas la hora sería la de la carga de datos.
     registeredAt: commitmentsTemplate(enrollment.academic_years?.year) ? dateTimeText(enrollment.created_at) : undefined,
   };

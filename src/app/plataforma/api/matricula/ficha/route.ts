@@ -7,6 +7,8 @@ import { getActiveAcademicYear, getCurrentAcademicYear, listAcademicYears } from
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { slugify } from "@/lib/utils";
+import { responsibleFor } from "@/config/enrollment-documents";
+import { getEnrollmentResponsibles } from "@/services/school-config";
 
 export const runtime = "nodejs";
 
@@ -32,7 +34,9 @@ export async function GET(request: Request) {
     const [working, current, years] = await Promise.all([getActiveAcademicYear(), getCurrentAcademicYear(), listAcademicYears()]);
     const closing = new Date().getMonth() >= 10 && working?.id === current?.id;
     const year = (closing && years.find((y) => y.year === (current?.year ?? 0) + 1)) || working;
-    const buffer = await renderToBuffer(MatriculaFichaDocument({ data: blankFichaData(year ? String(year.year) : "") }));
+    const blank = blankFichaData(year ? String(year.year) : "");
+    if (blank.hasCommitmentsDoc) blank.responsible = responsibleFor(await getEnrollmentResponsibles(), blank.yearLabel) ?? undefined;
+    const buffer = await renderToBuffer(MatriculaFichaDocument({ data: blank }));
     return new NextResponse(new Uint8Array(buffer), {
       headers: { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="ficha-matricula-en-blanco.pdf"', "Cache-Control": "no-store" },
     });

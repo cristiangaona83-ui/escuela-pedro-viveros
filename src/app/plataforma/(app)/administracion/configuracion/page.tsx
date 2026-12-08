@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import { Settings2 } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
-import { getGradingConfig, getCertificateSignature, getInstitutionalProfile } from "@/services/school-config";
-import { GradingScaleForm, SignatureForm, InstitutionalProfileForm } from "@/features/admin/ConfigForms";
+import { getGradingConfig, getCertificateSignature, getInstitutionalProfile, getEnrollmentResponsibles } from "@/services/school-config";
+import { listAcademicYears } from "@/services/courses";
+import { GradingScaleForm, SignatureForm, InstitutionalProfileForm, EnrollmentResponsibleForm } from "@/features/admin/ConfigForms";
 import { ContactExtrasForm } from "@/features/content/ContactExtrasForm";
 import { SITE } from "@/config/site";
 
 export const metadata: Metadata = { title: "Configuración institucional" };
 
 export default async function ConfiguracionPage() {
-  const [gradingConfig, signature, institutionalProfile] = await Promise.all([
+  const [gradingConfig, signature, institutionalProfile, responsibles, academicYears] = await Promise.all([
     getGradingConfig(),
     getCertificateSignature(),
     getInstitutionalProfile(),
+    getEnrollmentResponsibles(),
+    listAcademicYears(),
   ]);
+  // Procesos de matrícula desde 2027 (el primero gestionado en la plataforma).
+  const processYears = academicYears.map((y) => y.year).filter((y) => y >= 2027).sort((a, b) => a - b);
 
   return (
     <div>
@@ -44,6 +49,16 @@ export default async function ConfiguracionPage() {
             <p className="mt-1 text-xs text-slate-500">Se muestran en la página pública de Contacto.</p>
             <div className="mt-4">
               <ContactExtrasForm profile={institutionalProfile} />
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardBody>
+            <h2 className="font-semibold text-slate-900">Responsable del proceso de matrícula</h2>
+            <p className="mt-1 text-xs text-slate-500">Aparece en la ficha de matrícula y en el documento de compromisos y autorizaciones de ese año.</p>
+            <div className="mt-4">
+              <EnrollmentResponsibleForm years={processYears.length > 0 ? processYears : [2027]} responsibles={responsibles} />
             </div>
           </CardBody>
         </Card>

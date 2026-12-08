@@ -8,6 +8,7 @@ import { FormField, Input, Select } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
 import type { GradingConfig } from "@/config/grading";
 import type { InstitutionalProfile } from "@/services/school-config";
+import { responsibleFor, type EnrollmentResponsible } from "@/config/enrollment-documents";
 
 export function GradingScaleForm({ config }: { config: GradingConfig }) {
   const router = useRouter();
@@ -108,6 +109,57 @@ export function SignatureForm({ name, title }: { name: string; title: string }) 
       {error && <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"><AlertCircle className="h-4 w-4 shrink-0" /> {error}</div>}
       {saved && <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700"><CheckCircle2 className="h-4 w-4 shrink-0" /> Firma actualizada.</div>}
       <Button type="submit" size="sm" disabled={loading}><Save className="h-4 w-4" /> Guardar firma</Button>
+    </form>
+  );
+}
+
+export function EnrollmentResponsibleForm({ years, responsibles }: { years: number[]; responsibles: Record<string, EnrollmentResponsible> }) {
+  const router = useRouter();
+  const [year, setYear] = useState(years[0]);
+  const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const current = responsibleFor(responsibles, year);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    setSaved(false);
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("responsible_name") || "").trim();
+    const title = String(form.get("responsible_title") || "").trim();
+
+    const { error: dbError } = await createClient()
+      .from("school_config")
+      .upsert({ key: "enrollment_responsible", value: { ...responsibles, [year]: { name, title } }, is_public: false }, { onConflict: "key" });
+
+    setLoading(false);
+    if (dbError) { setError("No pudimos guardar. Solo Dirección puede cambiar este dato."); return; }
+    setSaved(true);
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <FormField label="Proceso de matrícula" htmlFor="responsible_year">
+        <Select id="responsible_year" value={year} onChange={(e) => { setYear(Number(e.target.value)); setSaved(false); }}>
+          {years.map((y) => (
+            <option key={y} value={y}>Año escolar {y}</option>
+          ))}
+        </Select>
+      </FormField>
+      <div key={year} className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Nombre" htmlFor="responsible_name" required>
+          <Input id="responsible_name" name="responsible_name" defaultValue={current?.name ?? ""} required maxLength={80} />
+        </FormField>
+        <FormField label="Cargo" htmlFor="responsible_title" required>
+          <Input id="responsible_title" name="responsible_title" defaultValue={current?.title ?? ""} required maxLength={60} />
+        </FormField>
+      </div>
+      {error && <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"><AlertCircle className="h-4 w-4 shrink-0" /> {error}</div>}
+      {saved && <div className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700"><CheckCircle2 className="h-4 w-4 shrink-0" /> Responsable actualizado.</div>}
+      <Button type="submit" size="sm" disabled={loading}><Save className="h-4 w-4" /> Guardar responsable</Button>
     </form>
   );
 }

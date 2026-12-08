@@ -301,7 +301,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
 
         <Bar>CIERRE Y FIRMAS</Bar>
         <Row roomy={roomy}>
-          <Field label="Funcionario/a responsable de la matrícula" value={f.received_by} flex={2} />
+          <Field label="Responsable del proceso de matrícula" value={data.responsible ? `${data.responsible.name}\n${data.responsible.title}` : f.received_by} flex={2} />
           <Field label="Fecha / hora de registro" value={data.registeredAt || dateText(f.enrolled_at)} />
         </Row>
         <View style={{ height: 8 }} />
@@ -310,7 +310,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Field label="Firma del apoderado/a" tall />
         </Row>
         <Row roomy={roomy}>
-          <Field label="Firma y timbre del funcionario/a" tall flex={2} />
+          <Field label="Firma y timbre del responsable del proceso" tall flex={2} />
           <Field label="Estado / folio posterior al ingreso" value={data.folio} tall />
         </Row>
 
