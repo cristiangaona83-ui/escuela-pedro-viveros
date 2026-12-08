@@ -15,8 +15,15 @@ export interface MatriculaFichaData {
   hasCommitmentsDoc?: boolean;
   /** Insignia ya reducida (para las copias que se guardan). */
   crest?: string;
+  /** Fecha y hora en que se formalizó la matrícula en la plataforma. */
+  registeredAt?: string;
   /** Apoderado/a que firma (titular por defecto). */
   signerName?: string;
+}
+
+function dateTimeText(iso: string | null | undefined): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 }
 
 /** La ficha en blanco para imprimir (no lleva ningún dato). */
@@ -115,5 +122,7 @@ export async function getMatriculaFichaData(studentId: string, academicYearId: s
     courseLabel: enrollment.courses ? `${enrollment.courses.level} ${enrollment.courses.letter}`.trim() : "",
     folio: enrollment.enrollment_number ?? "",
     hasCommitmentsDoc: Boolean(commitmentsTemplate(enrollment.academic_years?.year)),
+    // Solo años con proceso en la plataforma: en matrículas históricas la hora sería la de la carga de datos.
+    registeredAt: commitmentsTemplate(enrollment.academic_years?.year) ? dateTimeText(enrollment.created_at) : undefined,
   };
 }

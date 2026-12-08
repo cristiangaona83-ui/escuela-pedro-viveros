@@ -50,6 +50,9 @@ export function DocumentationPanel({
   const [error, setError] = useState<{ message: string; retry?: { doc: Doc; mode: "view" | "print" | "download" } } | null>(null);
   const [values, setValues] = useState(commitments.values);
   const [note, setNote] = useState("");
+  const [verified, setVerified] = useState(false);
+  // Solo al cambiar a suplente: si ya estaba guardado así, se verificó antes.
+  const needsVerification = values.signer === "suplente" && commitments.values.signer !== "suplente";
   const [busy, setBusy] = useState(false);
   const [attachType, setAttachType] = useState<AttachmentType>(templatePath ? "compromisos" : "ficha");
   const frame = useRef<HTMLIFrameElement>(null);
@@ -105,9 +108,12 @@ export function DocumentationPanel({
   }, [preview]);
 
   async function saveCommitments() {
+    if (needsVerification && !verified) return setError({ message: "Confirma en la tarjeta 01 que verificaste las atribuciones del apoderado/a suplente." });
     setBusy(true);
     setError(null);
-    const { error: rpcError } = await createClient().rpc("save_enrollment_commitments", { p_enrollment_id: enrollmentId, p: { ...values }, p_note: note || null });
+    const { error: rpcError } = await createClient().rpc("save_enrollment_commitments", { p_enrollment_id: enrollmentId, p: { ...values },
+      p_note: [needsVerification ? "Atribuciones del apoderado/a suplente verificadas" : "", note].filter(Boolean).join(" · ") || null,
+    });
     setBusy(false);
     if (rpcError) return setError({ message: "No se pudieron guardar las decisiones. Inténtalo de nuevo." });
     setNote("");
@@ -157,7 +163,10 @@ export function DocumentationPanel({
         <Card>
           <CardBody className="space-y-4">
             <h2 className="text-lg font-semibold text-slate-900">Compromisos y autorizaciones institucionales</h2>
-            <CommitmentsFields value={values} onChange={setValues} templatePath={templatePath} signers={signers} prematriculaImageAnswer={prematriculaImageAnswer} />
+            <CommitmentsFields value={values} onChange={setValues} templatePath={templatePath} signers={signers}
+              prematriculaImageAnswer={prematriculaImageAnswer}
+              verification={needsVerification ? { checked: verified, onChange: setVerified } : undefined}
+            />
             <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
               {commitments.recorded && (
                 <div className="min-w-56 flex-1">

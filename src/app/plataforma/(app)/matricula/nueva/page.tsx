@@ -14,6 +14,7 @@ import { RequestContinuity } from "@/features/matricula/RequestContinuity";
 import { getContinuity } from "@/services/continuity";
 import { getMatriculaFichaData } from "@/services/matricula-ficha";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
+import { getStaffPosition } from "@/services/staff-position";
 
 export const metadata: Metadata = { title: "Nueva matrícula" };
 
@@ -104,8 +105,10 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     }
   }
 
-  // Quien recibe en Inspectoría: la persona que está atendiendo (se puede cambiar).
-  initial = { ...initial, received_by: initial.received_by || session.profile?.full_name || "" };
+  // Funcionario/a responsable: la cuenta que está realizando la matrícula, con su cargo.
+  const staffName = session.profile?.full_name ?? "";
+  const position = staffName ? await getStaffPosition(session.userId, staffName, session.roles) : "";
+  initial = { ...initial, received_by: [staffName, position].filter(Boolean).join(" · ") };
 
   const template = commitmentsTemplate(yearLabel);
   const familyAnswer = (prematricula?.data as Partial<MatriculaFormData> | undefined)?.image_authorization;

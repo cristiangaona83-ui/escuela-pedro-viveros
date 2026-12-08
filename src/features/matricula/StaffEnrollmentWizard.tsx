@@ -43,11 +43,15 @@ export function StaffEnrollmentWizard({
 }) {
   const router = useRouter();
   const [commitments, setCommitments] = useState(() => emptyCommitments(santiagoToday()));
+  const [verified, setVerified] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const [redirecting, setRedirecting] = useState(false);
   const [formKey, setFormKey] = useState(0);
 
   async function handleSubmit(data: MatriculaFormData, courseId: string): Promise<string | null> {
+    const bySubstitute = Boolean(templatePath) && commitments.signer === "suplente";
+    if (bySubstitute && !data.substitute.full_name.trim()) return "Elegiste que firma el apoderado/a suplente: registra su nombre en el paso 2 o cambia quién firma.";
+    if (bySubstitute && !verified) return "Confirma en la tarjeta 01 que verificaste las atribuciones del apoderado/a suplente.";
     const supabase = createClient();
     const { data: result, error } = await supabase.rpc("register_student_enrollment", {
       // Con documento de compromisos, las autorizaciones se registran allí (por año), no en la ficha.
@@ -61,7 +65,11 @@ export function StaffEnrollmentWizard({
     }
     if (templatePath) {
       // La matrícula ya está confirmada: un problema al guardar las decisiones no la invalida.
-      const { error: commitmentsError } = await supabase.rpc("save_enrollment_commitments", { p_enrollment_id: result.enrollment_id, p: { ...commitments } });
+      const { error: commitmentsError } = await supabase.rpc("save_enrollment_commitments", {
+        p_enrollment_id: result.enrollment_id,
+        p: { ...commitments },
+        p_note: bySubstitute ? "Atribuciones del apoderado/a suplente verificadas" : null,
+      });
       if (commitmentsError) console.error("[matricula] error al guardar compromisos", commitmentsError);
       setRedirecting(true); // evita un segundo envío mientras carga la documentación
       router.push(`/plataforma/matricula/documentacion/${result.enrollment_id}?nuevo=1${commitmentsError ? "&aviso=decisiones" : ""}`);
@@ -132,9 +140,20 @@ export function StaffEnrollmentWizard({
       initialCourseId={formKey === 0 ? initialCourseId : ""}
       submitLabel={templatePath ? "Confirmar e imprimir documentación completa" : "Matricular"}
       commitmentsSection={
-        templatePath ? (
-          <CommitmentsFields value={commitments} onChange={setCommitments} templatePath={templatePath} prematriculaImageAnswer={prematriculaImageAnswer} />
-        ) : undefined
+        templatePath
+          ? ({ data, rulesNotice, outingsNotice }) => (
+              <CommitmentsFields
+                value={commitments}
+                onChange={setCommitments}
+                templatePath={templatePath}
+                signers={{ titular: data.guardian.full_name, suplente: data.substitute.full_name }}
+                prematriculaImageAnswer={prematriculaImageAnswer}
+                verification={{ checked: verified, onChange: setVerified }}
+                regulationNotice={rulesNotice}
+                outingsNotice={outingsNotice}
+              />
+            )
+          : undefined
       }
       onSubmit={handleSubmit}
     />

@@ -89,8 +89,11 @@ export function MatriculaForm({
   initial: MatriculaFormData;
   initialCourseId?: string;
   submitLabel: string;
-  /** Solo Inspectoría: reemplaza la autorización general de imágenes por los compromisos y autorizaciones del año. */
-  commitmentsSection?: React.ReactNode;
+  /**
+   * Solo Inspectoría: compromisos y autorizaciones del año. Recibe las constancias de
+   * información del Reglamento Interno y de las salidas para mostrarlas junto a su tema.
+   */
+  commitmentsSection?: (context: { data: MatriculaFormData; rulesNotice: React.ReactNode; outingsNotice: React.ReactNode }) => React.ReactNode;
   /** Devuelve un mensaje de error, o null si salió bien (quien la usa muestra el éxito). */
   onSubmit: (data: MatriculaFormData, courseId: string, honeypot: string) => Promise<string | null>;
 }) {
@@ -147,6 +150,24 @@ export function MatriculaForm({
   }
 
   const err = (key: string) => errors[key];
+
+  const rulesNotice = (
+    <Check_
+      id="rules"
+      label={mode === "staff" ? "Reglamento interno informado" : "He sido informado/a del Reglamento Interno del establecimiento"}
+      checked={data.rules_informed}
+      onChange={(v) => set("rules_informed", v)}
+    />
+  );
+  const outingsNotice = (
+    <Check_ id="outings" label="Información sobre actividades y salidas entregada" checked={data.outings_informed} onChange={(v) => set("outings_informed", v)} />
+  );
+  const notice = (children: React.ReactNode) => (
+    <div className="rounded-lg bg-slate-50 px-3 py-2.5">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Constancia de información (no es una autorización)</p>
+      {children}
+    </div>
+  );
 
   return (
     <div ref={top} className="space-y-6">
@@ -303,7 +324,7 @@ export function MatriculaForm({
             <FormField label="Nombre completo" htmlFor="s_name">
               <Input id="s_name" value={data.substitute.full_name} onChange={(e) => setContact("substitute", "full_name", e.target.value)} />
             </FormField>
-            <FormField label="RUN / RUT" htmlFor="s_run">
+            <FormField label={mode === "staff" ? "RUN / IPA / documento" : "RUN / RUT"} htmlFor="s_run">
               <Input id="s_run" value={data.substitute.run} onChange={(e) => setContact("substitute", "run", e.target.value)} autoComplete="off" />
             </FormField>
             <FormField label="Vínculo con estudiante" htmlFor="s_rel">
@@ -393,7 +414,7 @@ export function MatriculaForm({
 
           <SectionBar>{mode === "staff" ? "Constancias de información" : "Declaración e información"}</SectionBar>
           <div className="space-y-2">
-            <Check_ id="rules" label={mode === "staff" ? "Reglamento interno informado" : "He sido informado/a del Reglamento Interno del establecimiento"} checked={data.rules_informed} onChange={(v) => set("rules_informed", v)} />
+            {!commitmentsSection && rulesNotice}
             <Check_ id="eval" label={mode === "staff" ? "Reglamento de evaluación informado" : "He sido informado/a del Reglamento de Evaluación"} checked={data.evaluation_rules_informed} onChange={(v) => set("evaluation_rules_informed", v)} />
             <Check_
               id="privacy"
@@ -409,7 +430,9 @@ export function MatriculaForm({
           </div>
 
           <SectionBar>{commitmentsSection ? "Compromisos y autorizaciones institucionales" : "Autorizaciones opcionales"}</SectionBar>
-          {commitmentsSection ?? (
+          {commitmentsSection ? (
+            commitmentsSection({ data, rulesNotice: notice(rulesNotice), outingsNotice: notice(outingsNotice) })
+          ) : (
             <div>
               <p className="mb-1.5 text-sm font-medium text-slate-700">Uso institucional de imágenes del estudiante</p>
               <Radios name="image" value={data.image_authorization} options={IMAGE_AUTH_OPTIONS} onChange={(v) => set("image_authorization", v)} />
@@ -418,10 +441,12 @@ export function MatriculaForm({
               </p>
             </div>
           )}
-          <div>
-            <Check_ id="outings" label="Información sobre actividades y salidas entregada" checked={data.outings_informed} onChange={(v) => set("outings_informed", v)} />
-            <p className="mt-1 text-xs text-slate-500">Esta constancia no reemplaza la autorización específica que pueda requerirse para cada salida educativa.</p>
-          </div>
+          {!commitmentsSection && (
+            <div>
+              {outingsNotice}
+              <p className="mt-1 text-xs text-slate-500">Esta constancia no reemplaza la autorización específica que pueda requerirse para cada salida educativa.</p>
+            </div>
+          )}
 
           {mode === "staff" && (
             <>
@@ -429,8 +454,8 @@ export function MatriculaForm({
               <FormField label="Pendientes, documentos por revisar o datos que requieren verificación (no incluir antecedentes sensibles)" htmlFor="notes">
                 <Textarea id="notes" rows={3} value={data.notes} onChange={(e) => set("notes", e.target.value)} />
               </FormField>
-              <FormField label="Nombre de quien recibe en Inspectoría" htmlFor="received_by">
-                <Input id="received_by" value={data.received_by} onChange={(e) => set("received_by", e.target.value)} />
+              <FormField label="Funcionario/a responsable de la matrícula" htmlFor="received_by" hint="Se completa con tu cuenta; la fecha y hora se registran al confirmar.">
+                <Input id="received_by" value={data.received_by} readOnly className="bg-slate-50" />
               </FormField>
             </>
           )}

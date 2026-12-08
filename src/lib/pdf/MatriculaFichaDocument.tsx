@@ -301,8 +301,8 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
 
         <Bar>CIERRE Y FIRMAS</Bar>
         <Row roomy={roomy}>
-          <Field label="Nombre de quien recibe en Inspectoría" value={f.received_by} flex={2} />
-          <Field label="Fecha / hora de registro" value={dateText(f.enrolled_at)} />
+          <Field label="Funcionario/a responsable de la matrícula" value={f.received_by} flex={2} />
+          <Field label="Fecha / hora de registro" value={data.registeredAt || dateText(f.enrolled_at)} />
         </Row>
         <View style={{ height: 8 }} />
         <Row roomy={roomy}>
