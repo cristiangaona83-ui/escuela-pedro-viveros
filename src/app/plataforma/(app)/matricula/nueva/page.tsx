@@ -82,6 +82,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
   // Continuidad (desde la lista de continuidad): la ficha parte con lo ya registrado el año anterior.
   let continuityLevel = "";
   let continuityName = "";
+  let continuityPending = false;
   if (!prematricula && student && yearId) {
     const known = [...(await getContinuity(yearId)).byRun.values()].find((s) => s.studentId === student);
     const { data: years } = await supabase.from("academic_years").select("id, year");
@@ -92,6 +93,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
     if (known && ficha) {
       continuityLevel = known.projectedLevel ?? "";
       continuityName = known.name;
+      continuityPending = Boolean(known.pendingResolution);
       initial = {
         ...ficha.form,
         admission_type: "Continuidad",
@@ -168,6 +170,7 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
       {continuityName && (
         <p className="mt-4 rounded-lg bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800">
           Continuidad de <strong>{continuityName}</strong>{continuityLevel ? <> · curso proyectado: <strong>{continuityLevel}</strong></> : null}. Confirma los datos con el apoderado/a y revisa el curso antes de guardar.
+          {continuityPending && <strong> Su promoción está pendiente de resolución: el curso es provisional y podrá cambiarse una vez resuelta.</strong>}
         </p>
       )}
 

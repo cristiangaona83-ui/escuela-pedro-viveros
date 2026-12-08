@@ -55,6 +55,7 @@ export const PLATFORM_NAV: PlatformNavItem[] = [
   { label: "Evaluaciones", href: "/plataforma/evaluaciones", icon: "ClipboardList", roles: ["director", "utp", "docente", "superadmin"], group: "utp" },
   { label: "Calificaciones", href: "/plataforma/calificaciones", icon: "NotebookPen", roles: ["director", "utp", "docente", "superadmin"], group: "utp" },
   { label: "Informes", href: "/plataforma/informes", icon: "FileBarChart", roles: ["director", "utp", "administrativo", "docente", "superadmin"], group: "utp" },
+  { label: "Promoción escolar", href: "/plataforma/informes/promocion", icon: "Scale", roles: ["director", "utp", "superadmin", "inspectoria_general", "docente", "pie", "convivencia"], group: "utp" },
   { label: "Licencias", href: "/plataforma/licencias", icon: "GraduationCap", roles: ["director", "utp", "administrativo", "superadmin"], group: "utp" },
   { label: "Traspaso de año", href: "/plataforma/administracion/traspaso", icon: "ArrowRightLeft", roles: ["director", "utp", "superadmin"], group: "utp" },
   { label: "Seguimiento Pedagógico", href: "/plataforma/seguimiento", icon: "Activity", roles: ["director", "utp", "docente", "convivencia", "superadmin"], group: "utp" },

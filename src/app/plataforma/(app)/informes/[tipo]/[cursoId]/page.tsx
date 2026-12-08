@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { Users, CheckCircle2, Clock } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -15,9 +16,10 @@ import { PrintAllButton } from "@/features/reports/PrintAllButton";
 import { StudentReportActions } from "@/features/reports/StudentReportActions";
 import { FinalResultSelect, MarkPromotedButton } from "@/features/reports/FinalResultSelect";
 import { SemesterNoteButton } from "@/features/reports/SemesterNoteButton";
-import { getSemesterNotes, getYearEndResults } from "@/services/academic-closure";
-import { getCourseAttendanceRates } from "@/services/student-attendance";
-import { DEFAULT_GRADING_CONFIG } from "@/config/grading";
+import { getSemesterNotes } from "@/services/academic-closure";
+import { getCoursePromotion, getRecommendations, type PromotionRow } from "@/services/promotion";
+import { FOLLOW_UP, PROMOTION_FROM_YEAR, SITUATION_LABEL, formatAttendance } from "@/lib/promotion";
+import { RecommendationButton } from "@/features/reports/RecommendationButton";
 
 const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
 /** Registran la situación final y las observaciones (igual que la RLS de 0062). */
@@ -75,22 +77,28 @@ export default async function InformesCursoPage({
   const isSemester = tipo === "semestral";
   const canEdit = canWrite(session.roles, [...EDITOR_ROLES]);
   const studentIds = reports.map((r) => r.studentId);
-  const [results, notes, academicYear, periodDates] = await Promise.all([
-    isClosing ? getYearEndResults(year, studentIds) : null,
+  const [notes, academicYear, periodDates] = await Promise.all([
     isSemester ? getSemesterNotes(period!, studentIds) : null,
     isClosing ? supabase.from("academic_years").select("year").eq("id", year).maybeSingle() : null,
     isSemester ? supabase.from("academic_periods").select("start_date, end_date").eq("id", period!).maybeSingle() : null,
   ]);
-  // Referencia para decidir (no determina la situación): asignaturas bajo la nota mínima y asistencia del año.
   const calendarYear = academicYear?.data?.year;
-  const attendance = isClosing && calendarYear ? await getCourseAttendanceRates(cursoId, `${calendarYear}-01-01`, `${calendarYear}-12-31`) : null;
-  const failedCount = (r: (typeof reports)[number]) =>
-    r.rows.filter((row) => !row.concept && row.average !== null && row.average < DEFAULT_GRADING_CONFIG.approvalMinimum).length;
+  const [promotionRows, recommendations] = await Promise.all([
+    isClosing && calendarYear ? getCoursePromotion(cursoId, year, calendarYear) : null,
+    isClosing && canEdit ? getRecommendations(year, studentIds) : null,
+  ]);
+  const promotion = new Map((promotionRows ?? []).map((r) => [r.studentId, r]));
+  const regulated = Boolean(calendarYear && calendarYear >= PROMOTION_FROM_YEAR);
 
-  const isReady = (r: (typeof reports)[number]) => r.generalAverage !== null && (!isClosing || Boolean(results?.has(r.studentId)));
+  const isReady = (r: (typeof reports)[number]) => r.generalAverage !== null && (!isClosing || promotion.get(r.studentId)?.block === null);
   const completed = reports.filter(isReady);
   const pending = reports.filter((r) => !isReady(r));
-  const undecided = isClosing ? reports.filter((r) => r.generalAverage !== null && !results?.has(r.studentId)).map((r) => r.studentId) : [];
+  // El registro masivo solo alcanza a quienes cumplen todo, con antecedentes completos y sin expediente.
+  const undecided = (promotionRows ?? [])
+    .filter((r) => !r.result && !r.closure && !r.incomplete && r.evaluation.academic === "cumple" && r.evaluation.attendance === "cumple")
+    .map((r) => r.studentId);
+  /** Con expediente, sin requisitos o con repitencia, la situación se resuelve en el análisis individual. */
+  const needsAnalysis = (p: PromotionRow) => regulated && Boolean(p.closure || p.evaluation.reasons.length > 0 || p.result === "repitente");
   const missingDates = isSemester && !(periodDates?.data?.start_date && periodDates.data.end_date);
   const subjectsPending = (gradeDetail?.subjects ?? [])
     .filter((s) => s.status !== "completo")
@@ -140,8 +148,13 @@ export default async function InformesCursoPage({
       {isClosing && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800">
           <span>
-            El informe se emite con la <strong>situación final registrada</strong> aquí por Dirección o UTP; el promedio y la asistencia son solo
-            una referencia.
+            El informe se emite con la <strong>situación final registrada</strong>. Quienes no cumplen requisitos o tienen menos de 85% de asistencia
+            requieren análisis y resolución fundada (Decreto 67).{" "}
+            {canEdit && (
+              <Link href={`/plataforma/informes/promocion?year=${year}&curso=${cursoId}`} className="font-semibold underline">
+                Ver análisis de promoción
+              </Link>
+            )}
           </span>
           {canEdit && undecided.length > 0 && <MarkPromotedButton academicYearId={year} studentIds={undecided} />}
         </div>
@@ -166,12 +179,15 @@ export default async function InformesCursoPage({
                     <th className="py-2 pr-3">Estado</th>
                     {isClosing && <th className="py-2 pr-3">Referencia</th>}
                     {isClosing && <th className="py-2 pr-3">Situación final</th>}
+                    {isClosing && canEdit && <th className="py-2 pr-3">Recomendación</th>}
                     {isSemester && <th className="py-2 pr-3">Observación</th>}
                     <th className="py-2 pr-3">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {reports.map((r) => (
+                  {reports.map((r) => {
+                    const p = promotion.get(r.studentId);
+                    return (
                     <tr key={r.studentId} className="border-b border-slate-100 last:border-0">
                       <td className="py-2 pr-3 text-slate-800">{r.studentName}</td>
                       <td className="py-2 pr-3">
@@ -180,30 +196,47 @@ export default async function InformesCursoPage({
                       {isClosing && (
                         <td className="py-2 pr-3 text-xs text-slate-500">
                           {r.generalAverage === null ? "Sin notas" : `Promedio ${r.generalAverage.toFixed(1).replace(".", ",")}`}
-                          {failedCount(r) > 0 && <span className="font-medium text-red-700"> · {failedCount(r)} bajo 4,0</span>}
-                          {attendance?.get(r.studentId) != null && (
-                            <span className={attendance.get(r.studentId)! < 85 ? "font-medium text-amber-700" : undefined}>
+                          {p && p.facts.failed.length > 0 && <span className="font-medium text-red-700"> · {p.facts.failed.length} bajo 4,0</span>}
+                          {p?.facts.attendance != null && (
+                            <span className={p.evaluation.attendance === "bajo" ? "font-medium text-amber-700" : undefined}>
                               {" "}
-                              · Asist. {attendance.get(r.studentId)!.toFixed(0)} %
+                              · Asist. {formatAttendance(p.facts.attendance)}
                             </span>
                           )}
                         </td>
                       )}
                       {isClosing && (
                         <td className="py-2 pr-3">
-                          {canEdit ? (
+                          {p && canEdit && !needsAnalysis(p) ? (
                             <FinalResultSelect
-                              key={`${r.studentId}:${results?.get(r.studentId) ?? ""}`}
+                              key={`${r.studentId}:${p.result ?? ""}`}
                               studentId={r.studentId}
                               studentName={r.studentName}
                               academicYearId={year}
-                              status={results?.get(r.studentId) ?? null}
+                              status={p.result}
+                              allowRepeat={!regulated}
                             />
                           ) : (
                             <span className="text-xs text-slate-600">
-                              {results?.get(r.studentId) === "promovido" ? "Promovido/a" : results?.get(r.studentId) === "repitente" ? "Repitente" : "Sin registrar"}
+                              {p && needsAnalysis(p) ? FOLLOW_UP[p.state].label : p?.result ? SITUATION_LABEL[p.result] : "Sin registrar"}
+                              {p && needsAnalysis(p) && p.result ? ` (${SITUATION_LABEL[p.result]})` : ""}
                             </span>
                           )}
+                          {p && canEdit && regulated && (
+                            <Link href={`/plataforma/informes/promocion/${r.studentId}?year=${year}`} className="mt-0.5 block text-xs font-medium text-brand-700 hover:underline">
+                              {needsAnalysis(p) ? "Analizar situación" : "Analizar riesgo o repitencia"}
+                            </Link>
+                          )}
+                        </td>
+                      )}
+                      {isClosing && canEdit && (
+                        <td className="py-2 pr-3">
+                          <RecommendationButton
+                            studentId={r.studentId}
+                            studentName={r.studentName}
+                            academicYearId={year}
+                            recommendation={recommendations?.get(r.studentId) ?? null}
+                          />
                         </td>
                       )}
                       {isSemester && (
@@ -223,11 +256,13 @@ export default async function InformesCursoPage({
                           year={year}
                           period={period}
                           available={isReady(r)}
-                          unavailableReason={r.generalAverage === null ? "Sin notas suficientes" : "Falta situación final"}
+                          unavailableReason={r.generalAverage === null ? "Sin notas suficientes" : (p?.block ?? "Falta situación final")}
+                          draft={isClosing && r.generalAverage !== null}
                         />
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

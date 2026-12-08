@@ -21,6 +21,8 @@ export interface ContinuityStudent {
   /** 'provisional': aún no hay situación final de promoción registrada (o no tienes permiso para verla). */
   basis: "promovido" | "repitente" | "provisional";
   graduates: boolean;
+  /** Análisis de promoción sin resolver: el curso de destino es provisional (no impide matricular). */
+  pendingResolution?: boolean;
   /** Curso en el año destino si ya está matriculado. */
   enrolledCourse: string | null;
 }
@@ -53,17 +55,20 @@ export async function getContinuity(targetYearId: string): Promise<{ previousYea
         .then((r) => ({ data: r.data as unknown as EnrollmentJoin[] | null, error: r.error }))
     );
 
-  const [before, after, { data: results }] = await Promise.all([
+  const [before, after, { data: results }, { data: unresolved }] = await Promise.all([
     enrollmentsOf(previous.id),
     enrollmentsOf(target.id),
     supabase.from("year_end_results").select("student_id, status").eq("academic_year_id", previous.id),
+    supabase.rpc("promotion_pending_students", { p_year_id: previous.id }),
   ]);
+  const pendingIds = new Set(unresolved ?? []);
   const resultOf = new Map((results ?? []).map((r) => [r.student_id, r.status as "promovido" | "repitente"]));
 
   const byRun = new Map<string, ContinuityStudent>();
   for (const e of before) {
     if (e.status !== "activa" || !e.students || !e.courses) continue;
-    const basis = resultOf.get(e.student_id) ?? "provisional";
+    const pendingResolution = pendingIds.has(e.student_id);
+    const basis = (pendingResolution ? undefined : resultOf.get(e.student_id)) ?? "provisional";
     const next = nextLevel(e.courses.level);
     const projectedLevel = basis === "repitente" ? e.courses.level : next;
     byRun.set(runKey(e.students.run), {
@@ -75,6 +80,7 @@ export async function getContinuity(targetYearId: string): Promise<{ previousYea
       projectedLevel,
       basis,
       graduates: !projectedLevel,
+      pendingResolution,
       enrolledCourse: null,
     });
   }

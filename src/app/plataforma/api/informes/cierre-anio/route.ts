@@ -3,12 +3,10 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { CertificadoCierreAnioDocument } from "@/lib/pdf/CertificadoCierreAnioDocument";
 import { formalCourseName, nextFormalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
-import { getStudentSubjectAverages } from "@/services/report-data";
 import { getHomeroomTeacherName } from "@/services/students";
-import { getStudentAttendanceRate } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
-import { getYearEndResults } from "@/services/academic-closure";
+import { foundationFor, getRecommendations, getStudentPromotion } from "@/services/promotion";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -24,27 +22,61 @@ export async function POST(request: Request) {
   }
   const supabase = await createClient();
 
-  const { student_id, academic_year_id } = await request.json();
+  const { student_id, academic_year_id, draft } = await request.json();
   if (!student_id || !academic_year_id) return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
 
   const { data: year } = await supabase.from("academic_years").select("year").eq("id", academic_year_id).maybeSingle();
   if (!year) return NextResponse.json({ error: "Año no encontrado" }, { status: 404 });
 
-  const report = await getStudentSubjectAverages(student_id, academic_year_id, undefined, { excludeTalleres: true });
-  if (!report) return NextResponse.json({ error: "El estudiante no tiene matrícula en ese año" }, { status: 404 });
+  const row = await getStudentPromotion(student_id, academic_year_id, year.year);
+  if (!row) return NextResponse.json({ error: "El estudiante no tiene matrícula en ese año" }, { status: 404 });
+  const { report } = row;
   if (!isEnsenanzaBasica(report.courseLevel)) {
     return NextResponse.json({ error: "El Certificado de Cierre de Año Escolar aplica solo a cursos de Enseñanza Básica (1° a 8° Básico)" }, { status: 400 });
   }
 
+  const recommendation = (await getRecommendations(academic_year_id, [student_id])).get(student_id) ?? null;
+  const pageData = {
+    studentName: report.studentName,
+    studentRun: report.studentRun,
+    courseFormalName: formalCourseName(report.courseLevel, report.courseLetter),
+    nextCourseFormalName: nextFormalCourseName(report.courseLevel),
+    year: year.year,
+    rows: report.rows,
+    generalAverage: report.generalAverage,
+    attendanceRate: row.attendance.rate,
+    recommendation,
+  };
+
+  // Borrador: no consume folio, no se registra como certificado y no lleva firmas.
+  if (draft) {
+    const [homeroomTeacher, profile] = await Promise.all([getHomeroomTeacherName(report.courseId), getInstitutionalProfile()]);
+    const preview = await renderToBuffer(
+      CertificadoCierreAnioDocument({
+        ...pageData,
+        situation: null,
+        draft: true,
+        folio: "BORRADOR",
+        verificationCode: "Documento no definitivo",
+        homeroomTeacherName: homeroomTeacher,
+        issuedAt: new Date().toISOString(),
+        profile,
+      })
+    );
+    return new NextResponse(new Uint8Array(preview), {
+      headers: { "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="borrador-informe-cierre.pdf"' },
+    });
+  }
+
   // La situación final la registra UTP o Dirección: no se deduce de las notas. Se revisa antes de emitir folio.
-  const situation = (await getYearEndResults(academic_year_id, [student_id])).get(student_id);
-  if (!situation) {
+  const situation = row.result;
+  if (row.block || !situation) {
     return NextResponse.json(
-      { error: "Falta registrar la situación final de este estudiante (Informes → Informe de Cierre de Año → su curso)." },
+      { error: `${row.block ?? "Falta registrar la situación final"}. Puede revisarse en Informes → Promoción escolar.` },
       { status: 400 }
     );
   }
-  const promoted = situation === "promovido";
+  const foundation = foundationFor(row);
 
   const { data: folio, error: folioError } = await supabase.rpc("next_certificate_folio", {
     p_cert_type: "cierre_anio",
@@ -65,7 +97,8 @@ export async function POST(request: Request) {
       student_id,
       academic_year_id,
       issued_by: session.userId,
-      payload: { generalAverage: report.generalAverage, situation },
+      // Se guarda lo que decía el documento: un cambio posterior no altera su historia.
+      payload: { generalAverage: report.generalAverage, situation, attendanceRate: row.attendance.rate, foundation, recommendation },
     })
     .select("*")
     .single();
@@ -91,9 +124,8 @@ export async function POST(request: Request) {
     });
   }
 
-  const [homeroomTeacher, attendanceRate, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
+  const [homeroomTeacher, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
     getHomeroomTeacherName(report.courseId),
-    getStudentAttendanceRate(student_id, report.courseId, `${year.year}-01-01`, `${year.year}-12-31`),
     getDirectorSignatureDataUri(),
     getInstitutionalStampDataUri(),
     getInstitutionalProfile(),
@@ -101,16 +133,10 @@ export async function POST(request: Request) {
 
   const buffer = await renderToBuffer(
     CertificadoCierreAnioDocument({
+      ...pageData,
       folio,
-      studentName: report.studentName,
-      studentRun: report.studentRun,
-      courseFormalName: formalCourseName(report.courseLevel, report.courseLetter),
-      nextCourseFormalName: nextFormalCourseName(report.courseLevel),
-      year: year.year,
-      rows: report.rows,
-      generalAverage: report.generalAverage,
-      attendanceRate,
-      promoted,
+      situation,
+      foundation,
       homeroomTeacherName: homeroomTeacher,
       issuedAt: certificate.issued_at,
       verificationCode: certificate.verification_code,

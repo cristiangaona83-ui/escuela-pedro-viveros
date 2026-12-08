@@ -850,6 +850,88 @@ export type EnrollmentFileRow = {
   created_at: string;
 };
 
+export type EvaluationRegulationRow = {
+  id: string;
+  version_label: string;
+  file_path: string | null;
+  refs: Record<string, string>;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type EvaluationRegulationYearRow = {
+  year: number;
+  regulation_id: string;
+  assigned_by: string | null;
+  assigned_at: string;
+};
+
+export type PromotionCaseRow = {
+  id: string;
+  student_id: string;
+  academic_year_id: string;
+  status: "en_analisis" | "pendiente_resolucion" | "resuelto";
+  reasons: ("asistencia" | "rendimiento" | "riesgo")[];
+  collaborators: string[];
+  causes: string[];
+  fields: Record<string, string>;
+  decision: "promovido" | "repitente" | null;
+  foundations: string | null;
+  snapshot: Record<string, unknown> | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  confirmed_by: string | null;
+  confirmed_at: string | null;
+};
+
+export type PromotionCaseVersionRow = {
+  id: string;
+  case_id: string;
+  action: string;
+  snapshot: Record<string, unknown>;
+  changed_by: string | null;
+  changed_at: string;
+};
+
+export type PromotionContributionRow = {
+  id: string;
+  case_id: string;
+  area: "asistencia" | "pedagogico" | "pie" | "convivencia";
+  content: string;
+  author_id: string;
+  created_at: string;
+};
+
+export type PromotionAccompanimentRow = {
+  case_id: string;
+  plan: Record<string, string>;
+  guardian_authorization: "pendiente" | "autorizado" | "no_autorizado";
+  authorization_date: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type PromotionFileRow = {
+  id: string;
+  case_id: string;
+  kind: "respaldo" | "informe";
+  label: string;
+  storage_path: string;
+  folio: string | null;
+  content_hash: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type YearEndRecommendationRow = {
+  student_id: string;
+  academic_year_id: string;
+  recommendation: string;
+  updated_by: string | null;
+  updated_at: string;
+};
+
 export type EnrollmentPieStatusRow = {
   enrollment_id: string;
   status: "pertenece" | "no_pertenece" | "pendiente";
@@ -1587,6 +1669,38 @@ export interface Database {
         Args: { p: Record<string, unknown> };
         Returns: { student_id: string; enrollment_id: string; enrollment_number: string | null; created_student: boolean };
       };
+      open_promotion_case: { Args: { p_student_id: string; p_year_id: string; p_reasons: string[] }; Returns: string };
+      save_promotion_case: { Args: { p_case_id: string; p: Record<string, unknown> }; Returns: undefined };
+      save_promotion_accompaniment: {
+        Args: { p_case_id: string; p_plan: Record<string, string>; p_authorization: string; p_date: string | null };
+        Returns: undefined;
+      };
+      confirm_promotion_case: { Args: { p_case_id: string; p_snapshot: Record<string, unknown> }; Returns: undefined };
+      reopen_promotion_case: { Args: { p_case_id: string; p_note: string }; Returns: undefined };
+      promotion_cases_for_me: {
+        Args: { p_year_id: string };
+        Returns: {
+          case_id: string;
+          student_id: string;
+          first_names: string;
+          last_names: string;
+          course_level: string;
+          course_letter: string | null;
+          status: "en_analisis" | "pendiente_resolucion" | "resuelto";
+          reasons: ("asistencia" | "rendimiento" | "riesgo")[];
+        }[];
+      };
+      promotion_pending_students: { Args: { p_year_id: string }; Returns: string[] };
+      promotion_closure_status: {
+        Args: { p_year_id: string };
+        Returns: {
+          student_id: string;
+          status: "en_analisis" | "pendiente_resolucion" | "resuelto";
+          decision: "promovido" | "repitente" | null;
+          reasons: ("asistencia" | "rendimiento" | "riesgo")[];
+          regulation_refs: Record<string, string> | null;
+        }[];
+      };
       set_enrollment_pie_status: {
         Args: { p_enrollment_id: string; p_status: "pertenece" | "no_pertenece" | "pendiente" };
         Returns: undefined;
@@ -1770,6 +1884,14 @@ export interface Database {
       enrollment_files: CrudTable<EnrollmentFileRow>;
       enrollment_signatures: CrudTable<EnrollmentSignatureRow>;
       enrollment_pie_status: CrudTable<EnrollmentPieStatusRow>;
+      evaluation_regulations: CrudTable<EvaluationRegulationRow>;
+      evaluation_regulation_years: CrudTable<EvaluationRegulationYearRow>;
+      promotion_cases: CrudTable<PromotionCaseRow>;
+      promotion_case_versions: CrudTable<PromotionCaseVersionRow>;
+      promotion_contributions: CrudTable<PromotionContributionRow>;
+      promotion_accompaniments: CrudTable<PromotionAccompanimentRow>;
+      promotion_files: CrudTable<PromotionFileRow>;
+      year_end_recommendations: CrudTable<YearEndRecommendationRow>;
       academic_periods: CrudTable<AcademicPeriodRow>;
       evaluations: CrudTable<EvaluationRow>;
       grades: CrudTable<GradeRow>;

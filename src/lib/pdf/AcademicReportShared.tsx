@@ -5,6 +5,7 @@ import { DEFAULT_GRADING_CONFIG, roundGrade } from "@/config/grading";
 import { CONCEPT_LEGEND, gradeConcept } from "@/config/report-concepts";
 import { formatRun } from "@/lib/utils";
 import type { PartialGrade, SubjectAverageRow } from "./OfficialCertificateShared";
+import { formatAttendance as attendanceText } from "@/lib/promotion";
 
 /**
  * Piezas comunes de los tres informes académicos (Semestral, Anual y Cierre de
@@ -49,10 +50,6 @@ function showValue(value: number | null | undefined, concept?: boolean): string 
 function partialsText(grades: PartialGrade[] | undefined, concept?: boolean): string {
   if (!grades || grades.length === 0) return "—";
   return grades.map((g) => showValue(g.score, concept)).join(NOTE_SEPARATOR);
-}
-
-function attendanceText(rate: number | null): string {
-  return rate === null ? "Sin información" : `${rate.toFixed(0)} %`;
 }
 
 /** Datos del estudiante y del período, en dos columnas. */
@@ -266,13 +263,16 @@ export function FinalGradesTable({
   rows,
   generalAverage,
   attendanceRate,
+  compact,
 }: {
   rows: SubjectAverageRow[];
   generalAverage: number | null;
   attendanceRate: number | null;
+  /** Filas más bajas para que el cierre con fundamento siga cabiendo en una página. */
+  compact?: boolean;
 }) {
   const W = { subject: 50, grade: 20, words: 30 };
-  const pad = { paddingVertical: 4, fontSize: 9 };
+  const pad = { paddingVertical: compact ? 1.8 : 4, fontSize: compact ? 8.5 : 9 };
   const words = (r: SubjectAverageRow) => {
     if (r.average === null) return "—";
     return r.concept ? gradeConcept(r.average).label : gradeToWords(r.average);

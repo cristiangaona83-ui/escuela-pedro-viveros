@@ -3,12 +3,10 @@ import { renderToBuffer, Document } from "@react-pdf/renderer";
 import { createClient } from "@/lib/supabase/server";
 import { CertificadoCierreAnioPage } from "@/lib/pdf/CertificadoCierreAnioDocument";
 import { formalCourseName, nextFormalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
-import { getCourseSubjectAverages } from "@/services/report-data";
 import { getHomeroomTeacherName } from "@/services/students";
-import { getCourseAttendanceRates } from "@/services/student-attendance";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { getInstitutionalProfile } from "@/services/school-config";
-import { getYearEndResults } from "@/services/academic-closure";
+import { foundationFor, getCoursePromotion, getRecommendations } from "@/services/promotion";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 
@@ -37,19 +35,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "El Informe de Cierre de Año aplica solo a cursos de Enseñanza Básica (1° a 8° Básico)" }, { status: 400 });
   }
 
-  const reports = await getCourseSubjectAverages(course_id, academic_year_id, undefined, { excludeTalleres: true });
-  const results = await getYearEndResults(academic_year_id, reports.map((r) => r.studentId));
-  const available = reports.filter((r) => r.generalAverage !== null && results.has(r.studentId));
+  const rows = await getCoursePromotion(course_id, academic_year_id, year.year);
+  // Quienes están pendientes de resolución quedan fuera; el resto se emite sin esperar.
+  const available = rows.filter((r) => r.facts.average !== null && !r.block);
   if (available.length === 0) {
     return NextResponse.json(
-      { error: "Ningún estudiante de este curso tiene notas y situación final registrada todavía." },
+      { error: "Ningún estudiante de este curso tiene notas y situación final lista para emitir todavía." },
       { status: 400 }
     );
   }
+  const recommendations = await getRecommendations(academic_year_id, available.map((r) => r.studentId));
 
-  const [homeroomTeacher, attendanceRates, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
+  const [homeroomTeacher, directorSignatureDataUri, stampDataUri, profile] = await Promise.all([
     getHomeroomTeacherName(course_id),
-    getCourseAttendanceRates(course_id, `${year.year}-01-01`, `${year.year}-12-31`),
     getDirectorSignatureDataUri(),
     getInstitutionalStampDataUri(),
     getInstitutionalProfile(),
@@ -61,30 +59,29 @@ export async function POST(request: Request) {
 
   const buffer = await renderToBuffer(
     <Document title={`Informes de Cierre de Año - ${course.level} ${course.letter}`}>
-      {available.map((report) => {
-        const promoted = results.get(report.studentId) === "promovido";
-        return (
-          <CertificadoCierreAnioPage
-            key={report.studentId}
-            folio="—"
-            studentName={report.studentName}
-            studentRun={report.studentRun}
-            courseFormalName={courseFormalName}
-            nextCourseFormalName={nextCourseFormalName}
-            year={year.year}
-            rows={report.rows}
-            generalAverage={report.generalAverage}
-            attendanceRate={attendanceRates.get(report.studentId) ?? null}
-            promoted={promoted}
-            homeroomTeacherName={homeroomTeacher}
-            issuedAt={issuedAt}
-            verificationCode="Impresión masiva — no constituye emisión oficial individual"
-            directorSignatureDataUri={directorSignatureDataUri}
-            stampDataUri={stampDataUri}
-            profile={profile}
-          />
-        );
-      })}
+      {available.map((row) => (
+        <CertificadoCierreAnioPage
+          key={row.studentId}
+          folio="—"
+          studentName={row.report.studentName}
+          studentRun={row.report.studentRun}
+          courseFormalName={courseFormalName}
+          nextCourseFormalName={nextCourseFormalName}
+          year={year.year}
+          rows={row.report.rows}
+          generalAverage={row.report.generalAverage}
+          attendanceRate={row.attendance.rate}
+          situation={row.result}
+          foundation={foundationFor(row)}
+          recommendation={recommendations.get(row.studentId) ?? null}
+          homeroomTeacherName={homeroomTeacher}
+          issuedAt={issuedAt}
+          verificationCode="Impresión masiva — no constituye emisión oficial individual"
+          directorSignatureDataUri={directorSignatureDataUri}
+          stampDataUri={stampDataUri}
+          profile={profile}
+        />
+      ))}
     </Document>
   );
 
@@ -93,7 +90,7 @@ export async function POST(request: Request) {
     p_module: "informes",
     p_entity: "courses",
     p_entity_id: course_id,
-    p_details: { cert_type: "cierre_anio", academic_year_id, student_count: available.length, pending_count: reports.length - available.length },
+    p_details: { cert_type: "cierre_anio", academic_year_id, student_count: available.length, pending_count: rows.length - available.length },
   });
 
   return new NextResponse(new Uint8Array(buffer), {

@@ -14,6 +14,7 @@ interface RequestContext {
     projectedLevel: string | null;
     graduates: boolean;
     enrolledCourse: string | null;
+    pendingResolution?: boolean;
   } | null;
   /** Cuántas solicitudes de la misma campaña tienen ese RUN. */
   sameRunRequests: number;
@@ -27,6 +28,7 @@ export function requestAlerts({ levelRequested, admissionType, student, sameRunR
   const alerts: string[] = [];
   if (student?.enrolledCourse) alerts.push(`Ya tiene matrícula en ${student.enrolledCourse}`);
   if (sameRunRequests > 1) alerts.push(`${sameRunRequests} solicitudes con el mismo RUN`);
+  if (student?.pendingResolution) alerts.push("Promoción pendiente de resolución: el curso de destino es provisional (no impide matricular)");
   if (student?.previousCourse && student.graduates) {
     alerts.push(`Cursa ${student.previousCourse}: egresa este año`);
   } else if (student?.projectedLevel && levelRequested && student.projectedLevel !== levelRequested) {

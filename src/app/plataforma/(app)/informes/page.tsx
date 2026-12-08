@@ -244,6 +244,13 @@ export default async function InformesPage({
             <div className="mt-4">
               <CourseCardGrid tipo="cierre-anio" courses={courses} extraParams={`year=${selectedYearId}`} />
             </div>
+            {canAdminParvularia && (
+              <div className="mt-4">
+                <LinkButton href={`/plataforma/informes/promocion?year=${selectedYearId}`} variant="secondary" size="sm">
+                  <ListChecks className="h-4 w-4" /> Análisis de Promoción Escolar – Decreto 67
+                </LinkButton>
+              </div>
+            )}
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               No reemplaza el Certificado Anual de Estudios oficial emitido por el MINEDUC.

@@ -26,6 +26,7 @@ export function StudentReportActions({
   period,
   available,
   unavailableReason = "Sin notas suficientes",
+  draft = false,
 }: {
   tipo: string;
   studentId: string;
@@ -34,6 +35,8 @@ export function StudentReportActions({
   period?: string;
   available: boolean;
   unavailableReason?: string;
+  /** Permite ver un borrador no definitivo del Informe de Cierre. */
+  draft?: boolean;
 }) {
   const [loading, setLoading] = useState<"ver" | "imprimir" | null>(null);
 
@@ -50,6 +53,21 @@ export function StudentReportActions({
     return (
       <div className="flex items-center gap-3 text-xs text-slate-400">
         <span>{unavailableReason}</span>
+        {draft && (
+          <button
+            type="button"
+            disabled={loading !== null}
+            onClick={async () => {
+              setLoading("ver");
+              const result = await requestPdf(INDIVIDUAL_URL[tipo], { student_id: studentId, academic_year_id: year, draft: true });
+              setLoading(null);
+              if (!result.ok) window.alert(result.error ?? "No se pudo generar el borrador.");
+            }}
+            className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline disabled:opacity-50"
+          >
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />} Borrador
+          </button>
+        )}
         <Link href={`/plataforma/calificaciones/${courseId}?year=${year}${period ? `&period=${period}` : ""}`} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
           <Pencil className="h-3.5 w-3.5" /> Editar
         </Link>

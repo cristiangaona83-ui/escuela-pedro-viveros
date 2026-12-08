@@ -13,11 +13,14 @@ export function FinalResultSelect({
   studentName,
   academicYearId,
   status,
+  allowRepeat = false,
 }: {
   studentId: string;
   studentName: string;
   academicYearId: string;
   status: YearEndStatus | null;
+  /** Desde 2026 la repitencia solo se resuelve desde el análisis individual. */
+  allowRepeat?: boolean;
 }) {
   const router = useRouter();
   const [value, setValue] = useState<YearEndStatus | "">(status ?? "");
@@ -63,12 +66,12 @@ export function FinalResultSelect({
     >
       <option value="">Sin registrar</option>
       <option value="promovido">Promovido/a</option>
-      <option value="repitente">Repitente</option>
+      {allowRepeat && <option value="repitente">Reprobado/a</option>}
     </select>
   );
 }
 
-/** Marca como promovidos a quienes aún no tienen situación; los repitentes se ajustan después, uno a uno. */
+/** Marca como promovidos a quienes cumplen los requisitos y aún no tienen situación. El resto requiere análisis. */
 export function MarkPromotedButton({ academicYearId, studentIds }: { academicYearId: string; studentIds: string[] }) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
@@ -76,7 +79,7 @@ export function MarkPromotedButton({ academicYearId, studentIds }: { academicYea
   async function handleClick() {
     if (
       !window.confirm(
-        `¿Registrar como PROMOVIDOS/AS a los ${studentIds.length} estudiantes sin situación final?\n\nRevisa antes las alertas de asignaturas y asistencia. Puedes cambiar cada caso después.`
+        `¿Registrar como PROMOVIDOS/AS a los ${studentIds.length} estudiantes que cumplen los requisitos y no tienen situación final?\n\nNo incluye casos que requieren análisis ni con antecedentes incompletos.`
       )
     ) {
       return;
@@ -105,7 +108,7 @@ export function MarkPromotedButton({ academicYearId, studentIds }: { academicYea
 
   return (
     <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void handleClick()}>
-      <CheckCheck className="h-4 w-4" /> {saving ? "Guardando…" : `Marcar ${studentIds.length} pendientes como promovidos`}
+      <CheckCheck className="h-4 w-4" /> {saving ? "Guardando…" : `Marcar ${studentIds.length} que cumplen como promovidos`}
     </Button>
   );
 }

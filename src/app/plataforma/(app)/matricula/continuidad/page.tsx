@@ -116,6 +116,7 @@ export default async function ContinuidadPage({ searchParams }: { searchParams: 
                         <td className="py-2 pr-3 text-slate-600">
                           {s.graduates ? "Egresa" : s.projectedLevel}
                           {!s.graduates && s.basis !== "promovido" && <span className="ml-1 text-xs text-slate-400">({s.basis})</span>}
+                          {s.pendingResolution && <span className="mt-0.5 block text-xs font-medium text-amber-700">Promoción pendiente de resolución</span>}
                         </td>
                         <td className="py-2">
                           {s.enrolledCourse ? (
