@@ -19,6 +19,7 @@ import {
   type FollowUpInput,
   type FollowUpState,
   type Foundation,
+  type PromotionTexts,
   type PromotionReason,
   type RegulationRefs,
 } from "@/lib/promotion";
@@ -216,12 +217,12 @@ export async function getRegulationForYear(year: number): Promise<Regulation | n
  * Texto para la familia: solo con resolución confirmada y con el Reglamento que
  * regía al confirmarla (un cambio posterior no altera documentos anteriores).
  */
-export function foundationFor(row: PromotionRow): Foundation | null {
+export function foundationFor(row: PromotionRow, texts: PromotionTexts): Foundation | null {
   const c = row.closure;
   if (!c || c.status !== "resuelto" || !c.decision || row.block) return null;
   // Si hoy cumple la asistencia, la observación del 85% no corresponde.
   const reasons = row.evaluation.attendance === "cumple" ? c.reasons.filter((r) => r !== "asistencia") : c.reasons;
-  return promotionFoundation(c.decision, reasons, { ...DEFAULT_REFS, ...c.refs }, row.courseLevel === "8° Básico");
+  return promotionFoundation(c.decision, reasons, { ...DEFAULT_REFS, ...c.refs }, row.courseLevel === "8° Básico", texts);
 }
 
 export async function getRecommendations(academicYearId: string, studentIds: string[]): Promise<Map<string, string>> {

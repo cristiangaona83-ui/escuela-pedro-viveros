@@ -10,9 +10,9 @@ export const PROMOTION_FROM_YEAR = 2026;
 export const ATTENDANCE_MINIMUM = 85;
 
 export const PROMOTION_MANAGER_ROLES: RoleCode[] = ["director", "utp", "superadmin"];
-/** Registran la resolución Dirección y UTP (superadmin como respaldo técnico). */
+/** Dirección y UTP registran y deshacen resoluciones y editan los textos (superadmin como respaldo técnico). */
 export const PROMOTION_CONFIRM_ROLES: RoleCode[] = ["director", "utp", "superadmin"];
-/** Solo Dirección reabre una resolución confirmada y administra el Reglamento. */
+/** Solo Dirección administra el Reglamento. */
 export const PROMOTION_DIRECTOR_ROLES: RoleCode[] = ["director", "superadmin"];
 export const PROMOTION_ACCESS_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "docente", "pie", "convivencia"];
 
@@ -174,7 +174,38 @@ export interface Foundation {
   text: string;
 }
 
-export function promotionFoundation(decision: FinalSituation, reasons: PromotionReason[], refs: RegulationRefs, finishesBasic = false): Foundation {
+/** Textos del Informe de Cierre que Dirección puede cambiar en la plataforma. */
+export const TEXT_BLOCKS = {
+  asistencia: "Promoción con asistencia inferior al 85%",
+  analisis: "Promoción tras análisis (rendimiento o riesgo)",
+  repitencia: "Repitencia",
+} as const;
+export type TextBlock = keyof typeof TEXT_BLOCKS;
+export type PromotionTexts = Partial<Record<TextBlock, Foundation>> & { confirmation?: string };
+/** Topes para que el Informe de Cierre siga cabiendo en una página. */
+export const TEXT_LIMITS = { title: 60, text: 420, modality: 80, basis: 160, confirmation: 250 } as const;
+
+export function defaultBlocks(refs: RegulationRefs): Record<TextBlock, Foundation> {
+  return {
+    asistencia: promotionFoundation("promovido", ["asistencia"], refs),
+    analisis: promotionFoundation("promovido", ["riesgo"], refs),
+    repitencia: promotionFoundation("repitente", [], refs),
+  };
+}
+
+export function promotionFoundation(
+  decision: FinalSituation,
+  reasons: PromotionReason[],
+  refs: RegulationRefs,
+  finishesBasic = false,
+  texts: PromotionTexts = {}
+): Foundation {
+  const block: TextBlock = decision === "repitente" ? "repitencia" : reasons.includes("asistencia") ? "asistencia" : "analisis";
+  const custom = texts[block];
+  if (custom?.text?.trim()) {
+    // En 8° no existe "curso siguiente" en el establecimiento.
+    return finishesBasic && block === "asistencia" ? { ...custom, text: custom.text.replace("al curso siguiente", "concluyendo la Enseñanza Básica") } : custom;
+  }
   const regulation = "del Reglamento de Evaluación y Promoción Escolar del establecimiento";
   if (decision === "repitente") {
     return {

@@ -94,7 +94,7 @@ export function CaseEditor({
   }
 
   async function reopen() {
-    const note = window.prompt("Motivo de la reapertura (queda en el historial):");
+    const note = window.prompt("Se quitará la situación final y se anulará el Informe de Cierre emitido con ella.\n\nEscribe el motivo (queda en el historial):");
     if (!note?.trim()) return;
     setBusy(true);
     const { error } = await createClient().rpc("reopen_promotion_case", { p_case_id: caseId, p_note: note });
@@ -207,7 +207,7 @@ export function CaseEditor({
             )}
             {locked && canReopen && (
               <Button type="button" variant="secondary" size="sm" onClick={() => void reopen()}>
-                <RotateCcw className="h-4 w-4" /> Reabrir resolución
+                <RotateCcw className="h-4 w-4" /> Deshacer resolución
               </Button>
             )}
           </div>

@@ -10,6 +10,7 @@ import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { foundationFor, getCaseDetail, getStudentPromotion, type CaseDetail } from "@/services/promotion";
 import { listSupportRecords } from "@/services/pedagogical-support";
+import { getPromotionTexts } from "@/services/school-config";
 import { SUPPORT_CATEGORIES } from "@/lib/support";
 import { getStudentAttendanceRate } from "@/services/student-attendance";
 import {
@@ -18,7 +19,6 @@ import {
   FOLLOW_UP,
   PROMOTION_ACCESS_ROLES,
   PROMOTION_CONFIRM_ROLES,
-  PROMOTION_DIRECTOR_ROLES,
   RESOLUTION_LABEL,
   PROMOTION_MANAGER_ROLES,
   REASON_LABEL,
@@ -175,11 +175,12 @@ export default async function AnalisisEstudiantePage({
   const found = row.case;
   const [detail, followUps] = await Promise.all([found ? getCaseDetail(found.id) : null, listSupportRecords({ studentId, year: year.year })]);
   const resolved = found?.status === "resuelto" && found.decision ? found : null;
-  const observation = resolved ? foundationFor(row) : null;
+  const texts = await getPromotionTexts();
+  const observation = resolved ? foundationFor(row, texts) : null;
   const confirmation = detail?.versions.find((v) => v.action === "confirmacion");
   const externalFiles = detail?.files.filter((f) => f.kind === "externo") ?? [];
   const canRegister = canWrite(session.roles, PROMOTION_CONFIRM_ROLES);
-  const canReopen = canWrite(session.roles, PROMOTION_DIRECTOR_ROLES);
+  const canReopen = canRegister;
   const needsDecision = Boolean(found) || row.evaluation.reasons.length > 0 || row.result === "repitente";
 
   const form = (
@@ -193,6 +194,7 @@ export default async function AnalisisEstudiantePage({
       initial={{ fields: found?.fields ?? {}, foundations: found?.foundations ?? "", accompaniment: row.accompaniment?.plan.acciones ?? "" }}
       hasExternalFile={externalFiles.length > 0}
       initialExternal={found?.report_mode === "externo"}
+      confirmationText={texts.confirmation}
     />
   );
 
@@ -294,12 +296,22 @@ export default async function AnalisisEstudiantePage({
                 <p>{observation.text}</p>
               </div>
             )}
-            {canReopen && <ReopenButton caseId={resolved.id} />}
+            {canReopen && (
+              <div className="flex flex-wrap items-center gap-3">
+                <ReopenButton caseId={resolved.id} />
+                <Link href="/plataforma/informes/promocion#textos" className="text-xs font-medium text-brand-700 hover:underline">
+                  Cambiar los textos del informe
+                </Link>
+              </div>
+            )}
           </div>
         ) : !canRegister ? (
           <p className="text-sm text-slate-600">La resolución la registran Dirección o UTP.</p>
         ) : needsDecision ? (
-          form
+          <div className="space-y-4">
+            {found && row.result && canReopen && <ReopenButton caseId={found.id} />}
+            {form}
+          </div>
         ) : (
           <details className="text-sm text-slate-600">
             <summary className="cursor-pointer">

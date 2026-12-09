@@ -5,7 +5,7 @@ import { CertificadoCierreAnioPage } from "@/lib/pdf/CertificadoCierreAnioDocume
 import { formalCourseName, nextFormalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { getHomeroomTeacherName } from "@/services/students";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
-import { getInstitutionalProfile } from "@/services/school-config";
+import { getInstitutionalProfile, getPromotionTexts } from "@/services/school-config";
 import { foundationFor, getCoursePromotion, getRecommendations } from "@/services/promotion";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
@@ -57,6 +57,7 @@ export async function POST(request: Request) {
   const nextCourseFormalName = nextFormalCourseName(course.level);
   const issuedAt = new Date().toISOString();
 
+  const texts = await getPromotionTexts();
   const buffer = await renderToBuffer(
     <Document title={`Informes de Cierre de Año - ${course.level} ${course.letter}`}>
       {available.map((row) => (
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
           generalAverage={row.report.generalAverage}
           attendanceRate={row.attendance.rate}
           situation={row.result}
-          foundation={foundationFor(row)}
+          foundation={foundationFor(row, texts)}
           recommendation={recommendations.get(row.studentId) ?? null}
           homeroomTeacherName={homeroomTeacher}
           issuedAt={issuedAt}

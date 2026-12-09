@@ -31,6 +31,7 @@ export function SimpleResolution({
   initial,
   hasExternalFile,
   initialExternal,
+  confirmationText,
 }: {
   studentId: string;
   yearId: string;
@@ -40,6 +41,7 @@ export function SimpleResolution({
   initial: { fields: Record<string, string>; foundations: string; accompaniment: string };
   hasExternalFile: boolean;
   initialExternal: boolean;
+  confirmationText?: string;
 }) {
   const router = useRouter();
   const [resolution, setResolution] = useState<Resolution | null>(null);
@@ -119,7 +121,7 @@ export function SimpleResolution({
         <div className="rounded-lg border border-slate-200 px-3 py-2">
           <label className="flex items-start gap-2 font-medium">
             <input type="checkbox" className="mt-0.5" checked={fields.confirmacion === "si"} onChange={(e) => field("confirmacion", e.target.checked ? "si" : "")} />
-            {CONFIRMATION_TEXT}
+            {confirmationText || CONFIRMATION_TEXT}
           </label>
           <p className="mt-1 pl-6 text-xs text-slate-500">El informe del caso puede quedar consignado en la hoja de vida del estudiante.</p>
         </div>
@@ -214,7 +216,9 @@ export function ReopenButton({ caseId }: { caseId: string }) {
       size="sm"
       disabled={busy}
       onClick={async () => {
-        const note = window.prompt("Motivo de la reapertura (queda en el historial):");
+        const note = window.prompt(
+          "Se quitará la situación final y se anulará el Informe de Cierre emitido con ella.\n\nEscribe el motivo (queda en el historial):"
+        );
         if (!note?.trim()) return;
         setBusy(true);
         const { error } = await createClient().rpc("reopen_promotion_case", { p_case_id: caseId, p_note: note });
@@ -223,7 +227,7 @@ export function ReopenButton({ caseId }: { caseId: string }) {
         else router.refresh();
       }}
     >
-      <RotateCcw className="h-4 w-4" /> Reabrir resolución
+      <RotateCcw className="h-4 w-4" /> Deshacer resolución
     </Button>
   );
 }

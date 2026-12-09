@@ -5,7 +5,7 @@ import { CertificadoCierreAnioDocument } from "@/lib/pdf/CertificadoCierreAnioDo
 import { formalCourseName, nextFormalCourseName, isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { getHomeroomTeacherName } from "@/services/students";
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
-import { getInstitutionalProfile } from "@/services/school-config";
+import { getInstitutionalProfile, getPromotionTexts } from "@/services/school-config";
 import { foundationFor, getRecommendations, getStudentPromotion } from "@/services/promotion";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  const foundation = foundationFor(row);
+  const foundation = foundationFor(row, await getPromotionTexts());
 
   const { data: folio, error: folioError } = await supabase.rpc("next_certificate_folio", {
     p_cert_type: "cierre_anio",

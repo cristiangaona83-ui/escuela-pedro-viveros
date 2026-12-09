@@ -15,7 +15,9 @@ import { getCoursePromotion, getRegulations, listBasicCourses, type PromotionRow
 import {
   FOLLOW_UP,
   PROMOTION_ACCESS_ROLES,
+  PROMOTION_CONFIRM_ROLES,
   PROMOTION_DIRECTOR_ROLES,
+  DEFAULT_REFS,
   PROMOTION_FROM_YEAR,
   PROMOTION_MANAGER_ROLES,
   REASON_LABEL,
@@ -25,6 +27,8 @@ import {
 } from "@/lib/promotion";
 import { ReportPdfButton } from "@/features/promotion/CaseActions";
 import { RegulationManager } from "@/features/promotion/RegulationManager";
+import { PromotionTextsForm } from "@/features/promotion/PromotionTextsForm";
+import { getPromotionTexts } from "@/services/school-config";
 import { getFollowUpCounts } from "@/services/pedagogical-support";
 
 /** Desde este año el panel se usa durante todo el año como seguimiento preventivo. */
@@ -117,7 +121,8 @@ export default async function PromocionPage({
     );
   }
 
-  const [courses, regulations] = await Promise.all([listBasicCourses(selected.id), getRegulations()]);
+  const [courses, regulations, texts] = await Promise.all([listBasicCourses(selected.id), getRegulations(), getPromotionTexts()]);
+  const canEditTexts = canWrite(session.roles, PROMOTION_CONFIRM_ROLES);
   const [grouped, followUpCount] = await Promise.all([
     Promise.all(courses.map((c) => getCoursePromotion(c.id, selected.id, selected.year))),
     getFollowUpCounts(selected.year),
@@ -293,6 +298,19 @@ export default async function PromocionPage({
           )}
         </CardBody>
       </Card>
+
+      {canEditTexts && (
+        <Card className="mt-6 scroll-mt-20" id="textos">
+          <CardBody>
+            <h2 className="text-base font-semibold text-slate-900">Textos del Informe de Cierre</h2>
+            <p className="mb-3 mt-1 text-sm text-slate-500">Lo que se imprime bajo la situación final. Los informes ya emitidos no cambian.</p>
+            <PromotionTextsForm
+              stored={texts}
+              refs={regulations.versions.find((v) => v.id === regulations.years.get(selected.year))?.refs ?? DEFAULT_REFS}
+            />
+          </CardBody>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <CardBody>

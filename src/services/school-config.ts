@@ -6,6 +6,7 @@ import { DEFAULT_RESPONSIBLES, type EnrollmentResponsible } from "@/config/enrol
 import { DEFAULT_ADMISSION, type AdmissionContent } from "@/config/admission";
 import { HISTORY, MISSION, VISION, PEI_INTRO } from "@/config/institutional-content";
 import { normalizeAlign, normalizeParagraphs, type Align, type AlignedText } from "@/lib/content-align";
+import type { PromotionTexts } from "@/lib/promotion";
 
 /**
  * Valores por defecto = los ya hardcodeados en `SITE` -- si `school_config`
@@ -138,6 +139,11 @@ async function getConfigValue<T>(key: string, fallback: T): Promise<T> {
   } catch {
     return fallback;
   }
+}
+
+/** Textos del Informe de Cierre cambiados por Dirección (vacío = textos originales). */
+export async function getPromotionTexts(): Promise<PromotionTexts> {
+  return getConfigValue<PromotionTexts>("promotion_texts", {});
 }
 
 /** Banner, informativo y calendario de matrícula (editable en Sitio web → Matrícula). */
