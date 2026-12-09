@@ -20,6 +20,8 @@ import { getSemesterNotes } from "@/services/academic-closure";
 import { getCoursePromotion, getRecommendations, type PromotionRow } from "@/services/promotion";
 import { FOLLOW_UP, PROMOTION_FROM_YEAR, SITUATION_LABEL, formatAttendance } from "@/lib/promotion";
 import { RecommendationButton } from "@/features/reports/RecommendationButton";
+import { PromoteByDecreeButton } from "@/features/promotion/PromoteByDecreeButton";
+import { getPromotionTexts } from "@/services/school-config";
 
 const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
 /** Registran la situación final y las observaciones (igual que la RLS de 0062). */
@@ -83,9 +85,10 @@ export default async function InformesCursoPage({
     isSemester ? supabase.from("academic_periods").select("start_date, end_date").eq("id", period!).maybeSingle() : null,
   ]);
   const calendarYear = academicYear?.data?.year;
-  const [promotionRows, recommendations] = await Promise.all([
+  const [promotionRows, recommendations, texts] = await Promise.all([
     isClosing && calendarYear ? getCoursePromotion(cursoId, year, calendarYear) : null,
     isClosing && canEdit ? getRecommendations(year, studentIds) : null,
+    isClosing && canEdit ? getPromotionTexts() : null,
   ]);
   const promotion = new Map((promotionRows ?? []).map((r) => [r.studentId, r]));
   const regulated = Boolean(calendarYear && calendarYear >= PROMOTION_FROM_YEAR);
@@ -99,6 +102,9 @@ export default async function InformesCursoPage({
     .map((r) => r.studentId);
   /** Con expediente, sin requisitos o con repitencia, la situación se resuelve en el análisis individual. */
   const needsAnalysis = (p: PromotionRow) => regulated && Boolean(p.closure || p.evaluation.reasons.length > 0 || p.result === "repitente");
+  /** Solo falla la asistencia: se puede promover desde esta misma lista. */
+  const canPromoteHere = (p: PromotionRow) =>
+    regulated && p.evaluation.attendance === "bajo" && p.evaluation.academic === "cumple" && p.closure?.status !== "resuelto";
   const missingDates = isSemester && !(periodDates?.data?.start_date && periodDates.data.end_date);
   const subjectsPending = (gradeDetail?.subjects ?? [])
     .filter((s) => s.status !== "completo")
@@ -148,8 +154,8 @@ export default async function InformesCursoPage({
       {isClosing && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800">
           <span>
-            El informe se emite con la <strong>situación final registrada</strong>. Quienes no cumplen requisitos o tienen menos de 85% de asistencia
-            requieren análisis y resolución fundada (Decreto 67).{" "}
+            El informe se emite con la <strong>situación final registrada</strong>. Con menos de 85% de asistencia y notas aprobadas, use{" "}
+            <strong>Promover (Decreto 67)</strong>: la observación se agrega sola al informe.{" "}
             {canEdit && (
               <Link href={`/plataforma/informes/promocion?year=${year}&curso=${cursoId}`} className="font-semibold underline">
                 Ver análisis de promoción
@@ -222,9 +228,20 @@ export default async function InformesCursoPage({
                               {p && needsAnalysis(p) && p.result ? ` (${SITUATION_LABEL[p.result]})` : ""}
                             </span>
                           )}
+                          {p && canEdit && canPromoteHere(p) && (
+                            <div className="mt-1">
+                              <PromoteByDecreeButton
+                                studentId={r.studentId}
+                                studentName={r.studentName}
+                                yearId={year}
+                                confirmationText={texts?.confirmation}
+                                incomplete={p.incomplete}
+                              />
+                            </div>
+                          )}
                           {p && canEdit && regulated && (
                             <Link href={`/plataforma/informes/promocion/${r.studentId}?year=${year}`} className="mt-0.5 block text-xs font-medium text-brand-700 hover:underline">
-                              {needsAnalysis(p) ? "Analizar situación" : "Analizar riesgo o repitencia"}
+                              {p.closure?.status === "resuelto" ? "Ver o deshacer" : needsAnalysis(p) ? "Otra decisión" : "Analizar riesgo o repitencia"}
                             </Link>
                           )}
                         </td>
