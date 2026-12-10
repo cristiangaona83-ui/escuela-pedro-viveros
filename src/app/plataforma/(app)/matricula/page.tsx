@@ -9,7 +9,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
-import { getActiveAcademicYear, levelSortIndex } from "@/services/courses";
+import { getActiveAcademicYear, levelSortIndex, listCourseOptions } from "@/services/courses";
 import { formatDate, formatRun } from "@/lib/utils";
 import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
@@ -34,7 +34,7 @@ export default async function MatriculaPage() {
   const supabase = await createClient();
   const year = await getActiveAcademicYear();
 
-  const [{ data: recent }, { count: activeCount }, { count: pendingCount }] = await Promise.all([
+  const [{ data: recent }, { count: activeCount }, { count: pendingCount }, yearCourses] = await Promise.all([
     year
       ? supabase
           .from("enrollments")
@@ -46,6 +46,7 @@ export default async function MatriculaPage() {
       ? supabase.from("enrollments").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).eq("status", "activa")
       : Promise.resolve({ count: 0 }),
     supabase.from("prematricula_requests").select("id", { count: "exact", head: true }).eq("status", "pendiente"),
+    year ? listCourseOptions(year.id) : Promise.resolve([]),
   ]);
 
   type Row = {
@@ -62,6 +63,11 @@ export default async function MatriculaPage() {
 
   // Carpetas por curso (en el orden de los niveles); dentro de cada una, los estudiantes por apellido.
   const byCourse = new Map<string, { level: string; letter: string; label: string; rows: Row[] }>();
+  // Todos los cursos del año tienen su carpeta, aunque todavía no tengan estudiantes matriculados.
+  for (const c of yearCourses) {
+    const label = `${c.level} ${c.letter}`.trim();
+    byCourse.set(label, { level: c.level, letter: c.letter, label, rows: [] });
+  }
   for (const r of rows) {
     const level = r.courses?.level ?? "";
     const letter = r.courses?.letter ?? "";
@@ -156,8 +162,11 @@ export default async function MatriculaPage() {
                 <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" aria-hidden />
                 <Folder className="h-5 w-5 text-brand-700" aria-hidden />
                 <span className="font-semibold text-slate-900">{g.label}</span>
-                <Badge tone="brand">{g.rows.length} {g.rows.length === 1 ? "estudiante" : "estudiantes"}</Badge>
+                <Badge tone={g.rows.length === 0 ? "neutral" : "brand"}>{g.rows.length === 0 ? "Sin matriculados" : `${g.rows.length} ${g.rows.length === 1 ? "estudiante" : "estudiantes"}`}</Badge>
               </summary>
+              {g.rows.length === 0 ? (
+                <p className="border-t border-slate-100 px-4 py-3 text-sm text-slate-500">Aún no hay estudiantes matriculados en este curso.</p>
+              ) : (
               <div className="overflow-x-auto border-t border-slate-100 px-4 pb-3">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead>
@@ -206,6 +215,7 @@ export default async function MatriculaPage() {
                   </tbody>
                 </table>
               </div>
+              )}
             </details>
           ))}
         </div>
