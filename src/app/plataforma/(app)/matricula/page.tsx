@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardSignature, UserPlus, Inbox, FileText, FolderCheck, Users, ArrowRight } from "lucide-react";
+import { ClipboardSignature, UserPlus, Inbox, FileText, FolderCheck, Users, ArrowRight, Folder, ChevronRight } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -9,7 +9,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
-import { getActiveAcademicYear } from "@/services/courses";
+import { getActiveAcademicYear, levelSortIndex } from "@/services/courses";
 import { formatDate, formatRun } from "@/lib/utils";
 import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
@@ -40,8 +40,7 @@ export default async function MatriculaPage() {
           .from("enrollments")
           .select("id, student_id, status, enrolled_at, enrollment_number, admission_condition, students(first_names, last_names, run), courses(level, letter)")
           .eq("academic_year_id", year.id)
-          .order("created_at", { ascending: false })
-          .limit(50)
+          .limit(2000)
       : Promise.resolve({ data: [] }),
     year
       ? supabase.from("enrollments").select("id", { count: "exact", head: true }).eq("academic_year_id", year.id).eq("status", "activa")
@@ -60,6 +59,23 @@ export default async function MatriculaPage() {
     courses: { level: string; letter: string } | null;
   };
   const rows = (recent ?? []) as unknown as Row[];
+
+  // Carpetas por curso (en el orden de los niveles); dentro de cada una, los estudiantes por apellido.
+  const byCourse = new Map<string, { level: string; letter: string; label: string; rows: Row[] }>();
+  for (const r of rows) {
+    const level = r.courses?.level ?? "";
+    const letter = r.courses?.letter ?? "";
+    const label = r.courses ? `${level} ${letter}`.trim() : "Sin curso";
+    const group = byCourse.get(label) ?? { level, letter, label, rows: [] };
+    group.rows.push(r);
+    byCourse.set(label, group);
+  }
+  const folders = [...byCourse.values()]
+    .sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter, "es"))
+    .map((g) => ({
+      ...g,
+      rows: g.rows.sort((a, b) => (a.students?.last_names ?? "").localeCompare(b.students?.last_names ?? "", "es") || (a.students?.first_names ?? "").localeCompare(b.students?.first_names ?? "", "es")),
+    }));
 
   return (
     <div>
@@ -124,64 +140,76 @@ export default async function MatriculaPage() {
         </a>
       </div>
 
-      <h2 className="mt-8 text-lg font-semibold text-slate-900">Matrículas recientes</h2>
-      <Card className="mt-3">
-        <CardBody>
-          {rows.length === 0 ? (
+      <h2 className="mt-8 text-lg font-semibold text-slate-900">Matriculados por curso</h2>
+      <p className="mt-1 text-sm text-slate-500">Cada curso es una carpeta: ábrela para ver a sus estudiantes.</p>
+      {folders.length === 0 ? (
+        <Card className="mt-3">
+          <CardBody>
             <EmptyState icon={Users} title="Aún no hay matrículas en este año" description="Registra la primera con «Nueva matrícula», desde una pre-matrícula o desde la lista de continuidad." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
-                    <th className="py-2 pr-3">Estudiante</th>
-                    <th className="py-2 pr-3">Curso</th>
-                    <th className="py-2 pr-3">Tipo</th>
-                    <th className="py-2 pr-3">Folio</th>
-                    <th className="py-2 pr-3">Fecha</th>
-                    <th className="py-2 pr-3">Documentación</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-2 pr-3">
-                        <Link href={`/plataforma/estudiantes/${r.student_id}`} className="font-medium text-slate-800 hover:text-brand-700">
-                          {r.students ? `${r.students.last_names}, ${r.students.first_names}` : "—"}
-                        </Link>
-                        <span className="ml-2 text-xs text-slate-400">{formatRun(r.students?.run)}</span>
-                      </td>
-                      <td className="py-2 pr-3 text-slate-600">{r.courses ? `${r.courses.level} ${r.courses.letter}` : "—"}</td>
-                      <td className="py-2 pr-3 text-slate-600">{r.admission_condition ?? "—"}</td>
-                      <td className="py-2 pr-3 text-xs text-slate-500">{r.enrollment_number ?? "—"}</td>
-                      <td className="py-2 pr-3 text-slate-600">{formatDate(r.enrolled_at)}</td>
-                      <td className="py-2 pr-3">
-                        <span className="flex flex-wrap gap-3 text-xs font-medium text-brand-700">
-                          <Link href={`/plataforma/matricula/documentacion/${r.id}`} className="hover:underline">
-                            Documentación
-                          </Link>
-                          <a
-                            href={
-                              commitmentsTemplate(year?.year)
-                                ? `/plataforma/api/matricula/documentos?enrollment=${r.id}&doc=completo`
-                                : `/plataforma/api/matricula/ficha?student_id=${r.student_id}&year=${year?.id}`
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hover:underline"
-                          >
-                            Imprimir
-                          </a>
-                        </span>
-                      </td>
+          </CardBody>
+        </Card>
+      ) : (
+        <div className="mt-3 space-y-3">
+          {folders.map((g) => (
+            <details key={g.label} className="group rounded-xl border border-slate-200 bg-white">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" aria-hidden />
+                <Folder className="h-5 w-5 text-brand-700" aria-hidden />
+                <span className="font-semibold text-slate-900">{g.label}</span>
+                <Badge tone="brand">{g.rows.length} {g.rows.length === 1 ? "estudiante" : "estudiantes"}</Badge>
+              </summary>
+              <div className="overflow-x-auto border-t border-slate-100 px-4 pb-3">
+                <table className="w-full min-w-[760px] text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
+                      <th className="py-2 pr-3">Estudiante</th>
+                      <th className="py-2 pr-3">Tipo</th>
+                      <th className="py-2 pr-3">Folio</th>
+                      <th className="py-2 pr-3">Fecha</th>
+                      <th className="py-2 pr-3">Documentación</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+                  </thead>
+                  <tbody>
+                    {g.rows.map((r) => (
+                      <tr key={r.id} className="border-b border-slate-100 last:border-0">
+                        <td className="py-2 pr-3">
+                          <Link href={`/plataforma/estudiantes/${r.student_id}`} className="font-medium text-slate-800 hover:text-brand-700">
+                            {r.students ? `${r.students.last_names}, ${r.students.first_names}` : "—"}
+                          </Link>
+                          <span className="ml-2 text-xs text-slate-400">{formatRun(r.students?.run)}</span>
+                          {r.status !== "activa" && <Badge tone="neutral" className="ml-2">{r.status === "retirada" ? "Retirado" : r.status === "trasladada" ? "Trasladado" : r.status}</Badge>}
+                        </td>
+                        <td className="py-2 pr-3 text-slate-600">{r.admission_condition ?? "—"}</td>
+                        <td className="py-2 pr-3 text-xs text-slate-500">{r.enrollment_number ?? "—"}</td>
+                        <td className="py-2 pr-3 text-slate-600">{formatDate(r.enrolled_at)}</td>
+                        <td className="py-2 pr-3">
+                          <span className="flex flex-wrap gap-3 text-xs font-medium text-brand-700">
+                            <Link href={`/plataforma/matricula/documentacion/${r.id}`} className="hover:underline">
+                              Documentación
+                            </Link>
+                            <a
+                              href={
+                                commitmentsTemplate(year?.year)
+                                  ? `/plataforma/api/matricula/documentos?enrollment=${r.id}&doc=completo`
+                                  : `/plataforma/api/matricula/ficha?student_id=${r.student_id}&year=${year?.id}`
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hover:underline"
+                            >
+                              Imprimir
+                            </a>
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
