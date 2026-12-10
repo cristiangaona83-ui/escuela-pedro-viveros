@@ -18,6 +18,8 @@ import { getEnrollmentResponsibles } from "@/services/school-config";
 import { pieApplies } from "@/lib/pie";
 import { cleanRun } from "@/lib/run";
 import { getEnrollmentPieStatus, getPieBackground } from "@/services/pie-status";
+import { mealsApply } from "@/lib/meals";
+import { getEnrollmentMeals } from "@/services/school-meals";
 
 export const metadata: Metadata = { title: "Nueva matrícula" };
 
@@ -129,6 +131,21 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
       ? await supabase.from("enrollments").select("id").eq("student_id", studentId).eq("academic_year_id", yearId).maybeSingle()
       : { data: null };
     initial = { ...initial, pie_status: (enrolled && (await getEnrollmentPieStatus(enrolled.id))) || "pendiente" };
+  }
+
+  // Alimentación JUNAEB: lo declarado en la pre-matrícula ya viene en la ficha; si el estudiante ya tiene matrícula
+  // del año con información registrada, esa es la que se muestra. Sin información queda sin responder (nunca "No").
+  if (yearId && mealsApply(yearLabel)) {
+    let studentId = continuityName ? student! : null;
+    if (!studentId && initial.run) {
+      const { data: found } = await supabase.from("students").select("id").eq("run", cleanRun(initial.run)).maybeSingle();
+      studentId = found?.id ?? null;
+    }
+    const { data: enrolled } = studentId
+      ? await supabase.from("enrollments").select("id").eq("student_id", studentId).eq("academic_year_id", yearId).maybeSingle()
+      : { data: null };
+    const saved = enrolled ? await getEnrollmentMeals(enrolled.id) : null;
+    if (saved && (saved.breakfast || saved.lunch || saved.special_need)) initial = { ...initial, meals: saved };
   }
 
   const courseRows = yearId ? await listCourseOptions(yearId) : [];

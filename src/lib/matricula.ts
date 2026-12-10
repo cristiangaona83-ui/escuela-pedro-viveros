@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cleanRun, isOtherDocument, isValidRun } from "@/lib/run";
 import type { PieStatus } from "@/lib/pie";
+import { MEALS_DETAIL_MAX, emptyMeals, type MealsData } from "@/lib/meals";
 
 /**
  * Ficha de matrícula / pre-matrícula (mismo formato que la ficha impresa de
@@ -101,6 +102,8 @@ export interface MatriculaFormData {
   /** Situación PIE del año; se guarda aparte (enrollment_pie_status) y la pre-matrícula pública no la pregunta. */
   pie_status: "" | PieStatus;
   transport_mode: "" | "familia_a_pie" | "transporte_escolar" | "publico" | "otro";
+  /** Alimentación Escolar – JUNAEB (desde 2027); se guarda aparte (enrollment_school_meals). */
+  meals: MealsData;
   documents: Record<string, boolean>;
   // 3. Constancias
   rules_informed: boolean;
@@ -146,6 +149,7 @@ export function emptyMatriculaForm(): MatriculaFormData {
     support_coordination: "",
     pie_status: "",
     transport_mode: "",
+    meals: emptyMeals(),
     documents: {},
     rules_informed: false,
     evaluation_rules_informed: false,
@@ -167,6 +171,7 @@ export function mergeMatriculaForm(partial: Partial<MatriculaFormData> | null | 
     guardian: { ...base.guardian, ...(partial.guardian ?? {}) },
     substitute: { ...base.substitute, ...(partial.substitute ?? {}) },
     emergency: { ...base.emergency, ...(partial.emergency ?? {}) },
+    meals: { ...base.meals, ...(partial.meals ?? {}) },
     pickup: partial.pickup && partial.pickup.length > 0 ? partial.pickup : base.pickup,
     documents: { ...(partial.documents ?? {}) },
   };
@@ -300,6 +305,14 @@ export const prematriculaSchema = z.object({
     emergency_alerts: long,
     support_coordination: z.enum(["", "si", "no", "verificar"]),
     transport_mode: z.enum(["", "familia_a_pie", "transporte_escolar", "publico", "otro"]),
+    meals: z
+      .object({
+        breakfast: z.enum(["", "si", "no"]),
+        lunch: z.enum(["", "si", "no"]),
+        special_need: z.enum(["", "ninguna", "selectividad", "alergia", "intolerancia", "otra"]),
+        special_need_detail: z.string().trim().max(MEALS_DETAIL_MAX),
+      })
+      .optional(),
     rules_informed: z.boolean(),
     evaluation_rules_informed: z.boolean(),
     privacy_informed: z.literal(true),

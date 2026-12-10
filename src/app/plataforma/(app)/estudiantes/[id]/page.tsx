@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileWarning, HeartHandshake, Activity, History as HistoryIcon, Award, GraduationCap, UserRound, CalendarCheck, FileText, UserCog, Printer } from "lucide-react";
+import { FileWarning, HeartHandshake, Activity, History as HistoryIcon, Award, GraduationCap, UserRound, CalendarCheck, FileText, UserCog, Printer, Utensils } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -50,6 +50,9 @@ import { PieStatusSelect } from "@/features/pie/PieStatusSelect";
 import { NOT_CONDITIONING, OTHER_SUPPORT_QUESTION, PIE_STATUS_ROLES, SUPPORT_SECTION_TITLE, pieBackgroundText, pieQuestion } from "@/lib/pie";
 import { SUPPORT_OPTIONS } from "@/lib/matricula";
 import { listPieSituations } from "@/services/pie-status";
+import { MEALS_DISCLAIMER, MEALS_ROLES, MEALS_SECTION_TITLE } from "@/lib/meals";
+import { listMealsSituations } from "@/services/school-meals";
+import { SchoolMealsEditor } from "@/features/matricula/SchoolMealsEditor";
 
 export const metadata: Metadata = { title: "Ficha de Matrícula" };
 
@@ -137,6 +140,8 @@ export default async function EstudianteDetailPage({
   // Apoyos y PIE por año de matrícula: sin diagnósticos, visible también para quienes matriculan.
   const canSeePieStatus = canWrite(roles, PIE_STATUS_ROLES);
   const pieSituations = canSeePieStatus && (tab === "resumen" || tab === "pie") ? await listPieSituations(student.id) : [];
+  // Alimentación escolar (JUNAEB) por año de matrícula desde 2027: información sensible, solo para quienes matriculan.
+  const mealsSituations = canWrite(roles, MEALS_ROLES) && tab === "resumen" ? await listMealsSituations(student.id) : [];
   const pieSituationList = pieSituations.length > 0 && (
     <div className="mt-2">
       <ul className="space-y-4">
@@ -408,6 +413,25 @@ export default async function EstudianteDetailPage({
                 )}
               </CardBody>
             </Card>
+
+            {mealsSituations.length > 0 && (
+              <Card>
+                <CardBody>
+                  <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+                    <Utensils className="h-4 w-4 text-slate-400" /> {MEALS_SECTION_TITLE}
+                  </h2>
+                  <ul className="mt-2 space-y-4">
+                    {mealsSituations.map((m) => (
+                      <li key={m.enrollmentId} className="space-y-1.5">
+                        <p className="text-sm font-medium text-slate-800">Año escolar {m.year}</p>
+                        <SchoolMealsEditor key={JSON.stringify(m.meals)} enrollmentId={m.enrollmentId} initial={m.meals} />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs italic text-slate-500">{MEALS_DISCLAIMER}</p>
+                </CardBody>
+              </Card>
+            )}
 
             <Card>
               <CardBody>

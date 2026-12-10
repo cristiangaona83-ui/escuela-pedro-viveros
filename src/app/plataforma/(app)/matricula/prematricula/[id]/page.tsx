@@ -23,6 +23,7 @@ import { formatDate, formatRun } from "@/lib/utils";
 import { PrematriculaReviewPanel } from "@/features/matricula/PrematriculaReviewPanel";
 import type { PrematriculaRequestRow } from "@/types/database";
 import { RequestContinuity } from "@/features/matricula/RequestContinuity";
+import { MEALS_DISCLAIMER, MEALS_NEED_OPTIONS, MEALS_SECTION_TITLE, MEALS_YES_NO, mealsAnswered, mealsApply, mealsLabel } from "@/lib/meals";
 
 export const metadata: Metadata = { title: "Revisar pre-matrícula" };
 
@@ -171,6 +172,23 @@ export default async function PrematriculaDetailPage({ params }: { params: Promi
               <Item label="Forma habitual de traslado" value={transport} />
             </dl>
           </div>
+
+          {mealsApply(request.prematricula_campaigns?.academic_years?.year) && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-brand-800">{MEALS_SECTION_TITLE}</h3>
+              {mealsAnswered(f.meals) ? (
+                <dl className="grid gap-3 sm:grid-cols-3">
+                  <Item label="¿Desayuna en la escuela?" value={mealsLabel(MEALS_YES_NO, f.meals.breakfast)} />
+                  <Item label="¿Almuerza en la escuela?" value={mealsLabel(MEALS_YES_NO, f.meals.lunch)} />
+                  <Item label="Necesidad alimentaria especial" value={mealsLabel(MEALS_NEED_OPTIONS, f.meals.special_need)} />
+                  <Item label="Especificación" value={f.meals.special_need_detail} />
+                </dl>
+              ) : (
+                <p className="text-sm text-slate-500">La familia no respondió esta sección.</p>
+              )}
+              <p className="text-xs text-slate-500">{MEALS_DISCLAIMER} Se carga en la ficha al matricular, donde Inspectoría puede revisarla y corregirla.</p>
+            </div>
+          )}
 
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-brand-800">Declaraciones</h3>

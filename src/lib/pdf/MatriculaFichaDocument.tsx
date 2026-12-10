@@ -4,6 +4,7 @@ import { getLogoDataUri } from "@/lib/pdf/DocumentHeader";
 import { SITE } from "@/config/site";
 import { ENROLLMENT_CHECKLIST, IMAGE_AUTH_OPTIONS, SUPPORT_OPTIONS, TRANSPORT_OPTIONS, ADMISSION_TYPES } from "@/lib/matricula";
 import { displayId } from "@/lib/run";
+import { MEALS_DISCLAIMER, MEALS_NEED_OPTIONS, MEALS_SECTION_TITLE, MEALS_YES_NO, mealsNeedsDetail } from "@/lib/meals";
 import { NOT_CONDITIONING, OTHER_SUPPORT_EXAMPLES, OTHER_SUPPORT_QUESTION, PIE_OPTIONS, SUPPORT_SECTION_TITLE, pieApplies, pieBackgroundText, pieQuestion } from "@/lib/pie";
 import type { MatriculaFichaData } from "@/services/matricula-ficha";
 
@@ -171,6 +172,19 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
   // Desde 2027, apoyos y PIE forman un apartado propio; las fichas anteriores no cambian.
   const supportSection = pieApplies(data.yearLabel);
 
+  const control = (
+    <>
+      <Bar>CONTROL DE ANTECEDENTES</Bar>
+      <Label>Documentos recibidos / verificados</Label>
+      <Checks>
+        {ENROLLMENT_CHECKLIST.map((d) => (
+          <Check key={d.code} label={d.label} checked={Boolean(f.documents[d.code])} />
+        ))}
+      </Checks>
+      <Text style={{ fontSize: 7, color: LABEL, marginTop: 2 }}>*Según corresponda al caso. La documentación solicitada debe ajustarse a los requisitos legales vigentes.</Text>
+    </>
+  );
+
   return (
     <Document title={`Ficha de matrícula${f.run ? ` - ${f.first_names} ${f.paternal_last_name}` : ""}`}>
       <Page size="A4" style={PAGE}>
@@ -296,20 +310,47 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           </>
         )}
 
-        <Bar>CONTROL DE ANTECEDENTES</Bar>
-        <Label>Documentos recibidos / verificados</Label>
-        <Checks>
-          {ENROLLMENT_CHECKLIST.map((d) => (
-            <Check key={d.code} label={d.label} checked={Boolean(f.documents[d.code])} />
-          ))}
-        </Checks>
-        <Text style={{ fontSize: 7, color: LABEL, marginTop: 2 }}>*Según corresponda al caso. La documentación solicitada debe ajustarse a los requisitos legales vigentes.</Text>
+        {data.showMeals && (
+          <>
+            <Bar>{MEALS_SECTION_TITLE.toUpperCase()}</Bar>
+            <View style={{ flexDirection: "row" }}>
+              <View style={{ flex: 1 }}>
+                <Question>¿Desayuna en la escuela?</Question>
+                <Checks>
+                  {MEALS_YES_NO.map((o) => (
+                    <Check key={o.value} label={o.label} checked={f.meals.breakfast === o.value} />
+                  ))}
+                </Checks>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Question>¿Almuerza en la escuela?</Question>
+                <Checks>
+                  {MEALS_YES_NO.map((o) => (
+                    <Check key={o.value} label={o.label} checked={f.meals.lunch === o.value} />
+                  ))}
+                </Checks>
+              </View>
+            </View>
+            <Question>¿Presenta alguna necesidad alimentaria especial?</Question>
+            <Checks>
+              {MEALS_NEED_OPTIONS.map((o) => (
+                <Check key={o.value} label={o.label} checked={f.meals.special_need === o.value} />
+              ))}
+            </Checks>
+            <Field label="Especificar necesidad alimentaria" value={mealsNeedsDetail(f.meals.special_need) || roomy ? f.meals.special_need_detail : ""} solo />
+            <Text style={HINT}>{MEALS_DISCLAIMER}</Text>
+          </>
+        )}
+
+        {!data.showMeals && control}
         <Footer page={2} blank={roomy} />
       </Page>
 
       <Page size="A4" style={PAGE}>
         <Header data={data} compact />
         <SectionTitle title="3. Constancias y cierre administrativo" note={data.hasCommitmentsDoc ? undefined : "Las autorizaciones opcionales son independientes de la matrícula."} />
+        {/* Con el apartado de alimentación la página 2 no tiene espacio: el control de antecedentes pasa aquí. */}
+        {data.showMeals && control}
         <Bar>CONSTANCIAS DE INFORMACIÓN</Bar>
         <Label>Marque cuando corresponda:</Label>
         <Checks>

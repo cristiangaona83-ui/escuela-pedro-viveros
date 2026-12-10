@@ -18,14 +18,14 @@ export default async function EnrollmentDocumentationPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ nuevo?: string; aviso?: string; pie?: string }>;
+  searchParams: Promise<{ nuevo?: string; aviso?: string; pie?: string; alimentacion?: string }>;
 }) {
   const session = await getSessionContext();
   if (!session || !canWrite(session.roles, [...DOCUMENT_ROLES])) {
     return <EmptyState icon={Users} title="Sin acceso" description="No tienes permiso para ver la documentación de matrícula." />;
   }
 
-  const [{ id }, { nuevo, aviso, pie }] = await Promise.all([params, searchParams]);
+  const [{ id }, { nuevo, aviso, pie, alimentacion }] = await Promise.all([params, searchParams]);
   const summary = await getEnrollmentSummary(id);
   if (!summary) notFound();
   const documentation = await getEnrollmentDocumentation(summary);
@@ -78,6 +78,13 @@ export default async function EnrollmentDocumentationPage({
         </p>
       )}
 
+      {alimentacion === "error" && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          La matrícula quedó registrada, pero la alimentación escolar no se guardó.{" "}
+          <Link href={`/plataforma/estudiantes/${summary.studentId}`} className="font-medium underline">Regístrala en la ficha del estudiante</Link> antes de imprimir.
+        </p>
+      )}
+
       <div className="mt-6">
         <DocumentationPanel
           key={JSON.stringify(documentation.commitments)}
@@ -90,7 +97,7 @@ export default async function EnrollmentDocumentationPage({
           files={documentation.files}
           signatures={documentation.signatures}
           history={documentation.history}
-          autoPreview={Boolean(nuevo) && !aviso && !pie}
+          autoPreview={Boolean(nuevo) && !aviso && !pie && !alimentacion}
         />
       </div>
     </div>

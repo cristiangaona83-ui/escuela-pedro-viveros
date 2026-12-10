@@ -15,6 +15,8 @@ import {
   type ContactData,
   type MatriculaFormData,
 } from "@/lib/matricula";
+import { MEALS_DISCLAIMER, MEALS_SECTION_TITLE, mealsApply } from "@/lib/meals";
+import { MealsFields } from "./MealsFields";
 import { NOT_CONDITIONING, OTHER_SUPPORT_EXAMPLES, OTHER_SUPPORT_QUESTION, PIE_OPTIONS, SUPPORT_SECTION_TITLE, pieBackgroundText, pieQuestion } from "@/lib/pie";
 
 const STEPS = [
@@ -417,6 +419,14 @@ export function MatriculaForm({
                   Para funcionarios: no registre diagnósticos, antecedentes clínicos ni información psicológica en la ficha de matrícula.
                 </p>
               </div>
+            </>
+          )}
+
+          {mealsApply(yearLabel) && (
+            <>
+              <SectionBar>{MEALS_SECTION_TITLE}</SectionBar>
+              <MealsFields value={data.meals} onChange={(m) => set("meals", m)} />
+              <p className="text-xs text-slate-500">{MEALS_DISCLAIMER}</p>
             </>
           )}
 

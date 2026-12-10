@@ -942,6 +942,16 @@ export type EnrollmentPieStatusRow = {
   updated_at: string;
 };
 
+export type EnrollmentSchoolMealsRow = {
+  enrollment_id: string;
+  breakfast: "si" | "no" | null;
+  lunch: "si" | "no" | null;
+  special_need: "ninguna" | "selectividad" | "alergia" | "intolerancia" | "otra" | null;
+  special_need_detail: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
 export type EnrollmentSignatureRow = {
   enrollment_id: string;
   doc_type: "ficha" | "compromisos";
@@ -1712,6 +1722,10 @@ export interface Database {
         Args: { p_enrollment_id: string; p_status: "pertenece" | "no_pertenece" | "pendiente" };
         Returns: undefined;
       };
+      set_enrollment_school_meals: {
+        Args: { p_enrollment_id: string; p: Record<string, string> };
+        Returns: undefined;
+      };
       pie_background: {
         Args: { p_student_id: string; p_year: number };
         Returns: string | null;
@@ -1891,6 +1905,7 @@ export interface Database {
       enrollment_files: CrudTable<EnrollmentFileRow>;
       enrollment_signatures: CrudTable<EnrollmentSignatureRow>;
       enrollment_pie_status: CrudTable<EnrollmentPieStatusRow>;
+      enrollment_school_meals: CrudTable<EnrollmentSchoolMealsRow>;
       evaluation_regulations: CrudTable<EvaluationRegulationRow>;
       evaluation_regulation_years: CrudTable<EvaluationRegulationYearRow>;
       promotion_cases: CrudTable<PromotionCaseRow>;

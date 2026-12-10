@@ -10,6 +10,8 @@ import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { PIE_STATUS_ROLES, pieApplies } from "@/lib/pie";
 import { getEnrollmentPieStatus, getPieBackground } from "@/services/pie-status";
+import { MEALS_ROLES, emptyMeals, mealsApply } from "@/lib/meals";
+import { getEnrollmentMeals } from "@/services/school-meals";
 
 export interface MatriculaFichaData {
   form: MatriculaFormData;
@@ -28,6 +30,8 @@ export interface MatriculaFichaData {
   signerName?: string;
   /** Sección PIE (desde 2027 y solo para quien puede verla); la situación va en `form.pie_status`. */
   pie?: { background: string | null };
+  /** Sección Alimentación Escolar – JUNAEB (desde 2027 y solo para quien puede verla); los datos van en `form.meals`. */
+  showMeals?: boolean;
 }
 
 function dateTimeText(iso: string | null | undefined): string {
@@ -37,7 +41,7 @@ function dateTimeText(iso: string | null | undefined): string {
 
 /** La ficha en blanco para imprimir (no lleva ningún dato). */
 export function blankFichaData(yearLabel = ""): MatriculaFichaData {
-  return { form: { ...emptyMatriculaForm(), enrolled_at: "", nationality: "" }, yearLabel, courseLabel: "", folio: "", hasCommitmentsDoc: Boolean(commitmentsTemplate(yearLabel)), pie: pieApplies(yearLabel) ? { background: null } : undefined };
+  return { form: { ...emptyMatriculaForm(), enrolled_at: "", nationality: "" }, yearLabel, courseLabel: "", folio: "", hasCommitmentsDoc: Boolean(commitmentsTemplate(yearLabel)), pie: pieApplies(yearLabel) ? { background: null } : undefined, showMeals: mealsApply(yearLabel) };
 }
 
 /** "Pérez Soto" -> paterno/materno; con más de dos palabras no se adivina: todo queda en el paterno. */
@@ -96,8 +100,13 @@ export async function getMatriculaFichaData(studentId: string, academicYearId: s
   const session = pieApplies(year) ? await getSessionContext() : null;
   const pieStatus = session && canWrite(session.roles, PIE_STATUS_ROLES) ? await getEnrollmentPieStatus(enrollment.id) : null;
 
+  // Alimentación escolar: información sensible; sin permiso (o si no se pudo leer) la sección se omite.
+  const mealsSession = mealsApply(year) ? (session ?? (await getSessionContext())) : null;
+  const meals = mealsSession && canWrite(mealsSession.roles, MEALS_ROLES) ? await getEnrollmentMeals(enrollment.id) : null;
+
   const form: MatriculaFormData = mergeMatriculaForm({
     pie_status: pieStatus ?? "",
+    meals: meals ?? emptyMeals(),
     enrolled_at: enrollment.enrolled_at,
     admission_type: (["Nueva", "Continuidad", "Traslado"].includes(enrollment.admission_condition ?? "") ? enrollment.admission_condition : "") as MatriculaFormData["admission_type"],
     origin_school: enrollment.origin_school ?? "",
@@ -133,6 +142,7 @@ export async function getMatriculaFichaData(studentId: string, academicYearId: s
 
   return {
     form,
+    showMeals: meals !== null,
     pie: pieStatus ? { background: await getPieBackground(studentId, year) } : undefined,
     yearLabel: String(enrollment.academic_years?.year ?? ""),
     courseLabel: enrollment.courses ? `${enrollment.courses.level} ${enrollment.courses.letter}`.trim() : "",

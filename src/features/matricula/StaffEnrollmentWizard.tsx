@@ -12,12 +12,14 @@ import { MatriculaForm } from "./MatriculaForm";
 import { CommitmentsFields } from "./CommitmentsFields";
 import { emptyCommitments } from "@/lib/commitments";
 import { santiagoToday } from "@/config/enrollment";
+import { mealsAnswered, mealsApply } from "@/lib/meals";
 
 interface Done {
   studentId: string;
   folio: string | null;
   created: boolean;
   studentName: string;
+  mealsFailed: boolean;
 }
 
 /** Registro de matrícula en Inspectoría: la ficha en 3 pasos y, al guardar, todo queda registrado en una sola operación. */
@@ -73,6 +75,13 @@ export function StaffEnrollmentWizard({
       if (pieError) console.error("[matricula] error al guardar la situación PIE", pieError);
       pieFailed = Boolean(pieError);
     }
+    // Alimentación JUNAEB: solo se escribe lo que se respondió; sin respuesta queda "sin información".
+    let mealsFailed = false;
+    if (mealsApply(yearLabel) && mealsAnswered(data.meals)) {
+      const { error: mealsError } = await supabase.rpc("set_enrollment_school_meals", { p_enrollment_id: result.enrollment_id, p: { ...data.meals } });
+      if (mealsError) console.error("[matricula] error al guardar la alimentación escolar", mealsError);
+      mealsFailed = Boolean(mealsError);
+    }
     if (templatePath) {
       // La matrícula ya está confirmada: un problema al guardar las decisiones no la invalida.
       const { error: commitmentsError } = await supabase.rpc("save_enrollment_commitments", {
@@ -82,7 +91,7 @@ export function StaffEnrollmentWizard({
       });
       if (commitmentsError) console.error("[matricula] error al guardar compromisos", commitmentsError);
       setRedirecting(true); // evita un segundo envío mientras carga la documentación
-      router.push(`/plataforma/matricula/documentacion/${result.enrollment_id}?nuevo=1${commitmentsError ? "&aviso=decisiones" : ""}${pieFailed ? "&pie=error" : ""}`);
+      router.push(`/plataforma/matricula/documentacion/${result.enrollment_id}?nuevo=1${commitmentsError ? "&aviso=decisiones" : ""}${pieFailed ? "&pie=error" : ""}${mealsFailed ? "&alimentacion=error" : ""}`);
       return null;
     }
     setDone({
@@ -90,6 +99,7 @@ export function StaffEnrollmentWizard({
       folio: result.enrollment_number,
       created: result.created_student,
       studentName: `${data.first_names} ${data.paternal_last_name}`.trim(),
+      mealsFailed,
     });
     return null;
   }
@@ -110,6 +120,11 @@ export function StaffEnrollmentWizard({
             <strong>{done.studentName}</strong> quedó matriculado/a en el año {yearLabel}
             {done.folio ? <> con el folio <strong>{done.folio}</strong></> : null}. {done.created ? "Se creó su ficha de estudiante." : "Se actualizó su ficha de estudiante existente."}
           </p>
+          {done.mealsFailed && (
+            <p className="rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+              La alimentación escolar no se guardó: regístrala en la ficha del estudiante.
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             <Link href={`/plataforma/estudiantes/${done.studentId}`} className={buttonClassName("primary", "sm")}>
               <UserRound className="h-4 w-4" /> Ver ficha del estudiante
