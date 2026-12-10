@@ -92,7 +92,7 @@ function Footer({ page, blank }: { page: number; blank: boolean }) {
 function Bar({ children }: { children: string }) {
   return (
     <View style={{ backgroundColor: BAR, borderRadius: 2, paddingVertical: 3.5, paddingHorizontal: 7, marginTop: 8, marginBottom: 4 }}>
-      <Text style={{ fontSize: 8, fontFamily: "Helvetica-Bold", color: GREEN, letterSpacing: 0.3 }}>{children}</Text>
+      <Text style={{ fontSize: 8.8, fontFamily: "Helvetica-Bold", color: GREEN, letterSpacing: 0.3 }}>{children}</Text>
     </View>
   );
 }
@@ -102,9 +102,9 @@ function Field({ label, value, flex = 1, tall, solo, roomy }: { label: string; v
   // `solo`: campo suelto (fuera de una fila) -- sin flex, para que no se estire hacia abajo.
   return (
     <View style={{ flex: solo ? undefined : flex, marginBottom: 4 }}>
-      <Text style={{ fontSize: 6.8, fontFamily: "Helvetica-Bold", color: LABEL }}>{label}</Text>
-      <View style={{ borderBottomWidth: 0.75, borderBottomColor: LINE, minHeight: tall ? (roomy ? 54 : 34) : roomy ? 28 : 16, justifyContent: "flex-end", paddingBottom: 1.5 }}>
-        <Text style={{ fontSize: 9, color: "#1c2624" }}>{value && value.trim() ? value : " "}</Text>
+      <Text style={{ fontSize: 7.6, fontFamily: "Helvetica-Bold", color: LABEL }}>{label}</Text>
+      <View style={{ borderBottomWidth: 0.75, borderBottomColor: LINE, minHeight: tall ? (roomy ? 46 : 34) : roomy ? 24 : 16, justifyContent: "flex-end", paddingBottom: 1.5 }}>
+        <Text style={{ fontSize: 10, color: "#1c2624" }}>{value && value.trim() ? value : " "}</Text>
       </View>
     </View>
   );
@@ -124,7 +124,7 @@ function Check({ label, checked }: { label: string; checked: boolean }) {
       <View style={{ width: 9, height: 9, borderWidth: 0.9, borderColor: GREEN, alignItems: "center", justifyContent: "center", marginRight: 4 }}>
         {checked && <View style={{ width: 5, height: 5, backgroundColor: GREEN }} />}
       </View>
-      <Text style={{ fontSize: 8.5, color: "#1c2624" }}>{label}</Text>
+      <Text style={{ fontSize: 9.3, color: "#1c2624" }}>{label}</Text>
     </View>
   );
 }
@@ -134,12 +134,12 @@ function Checks({ children }: { children: React.ReactNode }) {
 }
 
 function Label({ children }: { children: string }) {
-  return <Text style={{ fontSize: 6.8, fontFamily: "Helvetica-Bold", color: LABEL, marginTop: 3 }}>{children}</Text>;
+  return <Text style={{ fontSize: 7.6, fontFamily: "Helvetica-Bold", color: LABEL, marginTop: 3 }}>{children}</Text>;
 }
 
 /** Pregunta del apartado de apoyos: más marcada que la etiqueta de un campo. */
 function Question({ children }: { children: string }) {
-  return <Text style={{ fontSize: 8.5, fontFamily: "Helvetica-Bold", color: "#1c2624", marginTop: 3, marginBottom: 2 }}>{children}</Text>;
+  return <Text style={{ fontSize: 9.3, fontFamily: "Helvetica-Bold", color: "#1c2624", marginTop: 3, marginBottom: 2 }}>{children}</Text>;
 }
 
 /** Casillas en columnas iguales, para que las de ambas preguntas queden alineadas. */
@@ -155,7 +155,7 @@ function Columns({ options, value }: { options: readonly { value: string; label:
   );
 }
 
-const HINT = { fontSize: 7, color: LABEL, lineHeight: 1.3, textAlign: "justify" } as const;
+const HINT = { fontSize: 7.8, color: LABEL, lineHeight: 1.3, textAlign: "justify" } as const;
 
 /**
  * Ficha de matrícula de Inspectoría General -- mismo formato de la ficha impresa
@@ -181,7 +181,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
           <Check key={d.code} label={d.label} checked={Boolean(f.documents[d.code])} />
         ))}
       </Checks>
-      <Text style={{ fontSize: 7, color: LABEL, marginTop: 2 }}>*Según corresponda al caso. La documentación solicitada debe ajustarse a los requisitos legales vigentes.</Text>
+      <Text style={{ fontSize: 7.8, color: LABEL, marginTop: 2 }}>*Según corresponda al caso. La documentación solicitada debe ajustarse a los requisitos legales vigentes.</Text>
     </>
   );
 
@@ -306,7 +306,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
             <Question>{OTHER_SUPPORT_QUESTION}</Question>
             <Columns options={SUPPORT_OPTIONS.map((o) => ({ value: o.value, label: `${o.label}.` }))} value={f.support_coordination} />
             <Text style={HINT}>{OTHER_SUPPORT_EXAMPLES}</Text>
-            <Text style={{ fontSize: 7.5, fontFamily: "Helvetica-Oblique", color: "#1c2624", marginTop: 4 }}>{NOT_CONDITIONING}</Text>
+            <Text style={{ fontSize: 8.3, fontFamily: "Helvetica-Oblique", color: "#1c2624", marginTop: 4 }}>{NOT_CONDITIONING}</Text>
           </>
         )}
 
@@ -361,7 +361,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
 
         <Bar>{data.hasCommitmentsDoc ? "AUTORIZACIONES Y PREFERENCIAS" : "AUTORIZACIONES OPCIONALES"}</Bar>
         {data.hasCommitmentsDoc ? (
-          <Text style={{ fontSize: 8.5, color: "#1c2624", marginBottom: 4, textAlign: "justify", lineHeight: 1.35 }}>
+          <Text style={{ fontSize: 9.3, color: "#1c2624", marginBottom: 4, textAlign: "justify", lineHeight: 1.35 }}>
             Las autorizaciones de imágenes y salidas educativas, la preferencia sobre clases de Religión y la entrega del Reglamento Interno se registran en el documento
             «Compromisos y autorizaciones» del año {data.yearLabel}.
           </Text>
@@ -382,7 +382,7 @@ export function MatriculaFichaDocument({ data }: { data: MatriculaFichaData }) {
         <Checks>
           <Check label="Información entregada" checked={f.outings_informed} />
         </Checks>
-        <Text style={{ fontSize: 7, color: LABEL }}>Esta constancia no reemplaza la autorización específica que pueda requerirse para cada salida educativa.</Text>
+        <Text style={{ fontSize: 7.8, color: LABEL }}>Esta constancia no reemplaza la autorización específica que pueda requerirse para cada salida educativa.</Text>
 
         <Bar>OBSERVACIONES ADMINISTRATIVAS</Bar>
         <Field label="Pendientes, documentos por revisar o datos que requieren verificación (no incluir antecedentes sensibles)" value={f.notes} tall solo roomy={roomy} />

@@ -35,7 +35,7 @@ export interface MealsData {
   special_need_detail: string;
 }
 
-export const MEALS_DETAIL_MAX = 500;
+export const MEALS_DETAIL_MAX = 300;
 
 export function emptyMeals(): MealsData {
   return { breakfast: "", lunch: "", special_need: "", special_need_detail: "" };
