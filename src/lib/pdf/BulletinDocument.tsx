@@ -20,8 +20,10 @@ const bulletinStyles = StyleSheet.create({
   listContent: { flex: 1 },
   hr: { borderTopWidth: 1, borderTopColor: "#b8d1c4", marginVertical: 12 },
   imageWrap: { alignItems: "center", marginVertical: 8 },
-  table: { marginBottom: 10, borderWidth: 1, borderColor: "#b8d1c4" },
-  tableRow: { flexDirection: "row" },
+  // El borde va en las filas (no en el contenedor) para que una tabla larga no deje un recuadro vacío al pie de la hoja.
+  table: { marginBottom: 10 },
+  tableRow: { flexDirection: "row", borderLeftWidth: 1, borderColor: "#b8d1c4" },
+  tableFirstRow: { borderTopWidth: 1 },
   tableCell: { flex: 1, borderColor: "#b8d1c4", borderRightWidth: 1, borderBottomWidth: 1, padding: 5 },
   tableHeaderCell: { backgroundColor: "#f0f5f3" },
   tableCellText: { fontSize: 9.5, lineHeight: 1.4, color: "#1c2624" },
@@ -150,19 +152,15 @@ function renderTable(node: JSONContent, keyPrefix: string) {
   );
   const occupancy: boolean[][] = rows.map(() => Array(columnCount).fill(false));
 
-  // Filas iniciales cuyas celdas son todas tableHeader -- ese es el
-  // encabezado de columnas de la tabla.
-  let headerRowCount = 0;
-  while (headerRowCount < rows.length) {
-    const rowCells = rows[headerRowCount].content ?? [];
-    if (rowCells.length === 0 || !rowCells.every((c) => c.type === "tableHeader")) break;
-    headerRowCount++;
-  }
-
   const rowElements = rows.map((row, rIdx) => {
     let colCursor = 0;
+    const spacers: React.ReactNode[] = [];
     const cells = (row.content ?? []).map((cell, cIdx) => {
-      while (colCursor < columnCount && occupancy[rIdx][colCursor]) colCursor++;
+      const before: React.ReactNode[] = [];
+      while (colCursor < columnCount && occupancy[rIdx][colCursor]) {
+        before.push(<View key={`${keyPrefix}-r${rIdx}-s${colCursor}`} style={bulletinStyles.tableCell} />);
+        colCursor++;
+      }
       const colspan = typeof cell.attrs?.colspan === "number" ? cell.attrs.colspan : 1;
       const rowspan = typeof cell.attrs?.rowspan === "number" ? cell.attrs.rowspan : 1;
       for (let r = rIdx; r < Math.min(rIdx + rowspan, rows.length); r++) {
@@ -184,32 +182,142 @@ function renderTable(node: JSONContent, keyPrefix: string) {
         </View>
       );
       colCursor += colspan;
-      return el;
+      return [...before, el];
     });
-    // `fixed` en una fila hace que react-pdf la incluya en ambos lados
-    // cuando el propio contenedor de la tabla se divide entre páginas (ver
-    // splitNodes en @react-pdf/layout): no es "fijo en toda la página" como
-    // un pie de página, es un efecto secundario del corte de ESTE
-    // contenedor -- así que el encabezado reaparece únicamente si la tabla
-    // realmente continúa en la página siguiente, nunca a mitad de una misma
-    // página ni en páginas posteriores ajenas a la tabla. Sin bloques de
-    // tamaño arbitrario ni cálculo manual de alturas.
-    const isHeaderRow = rIdx < headerRowCount;
+    while (colCursor < columnCount && occupancy[rIdx][colCursor]) {
+      spacers.push(<View key={`${keyPrefix}-r${rIdx}-s${colCursor}`} style={bulletinStyles.tableCell} />);
+      colCursor++;
+    }
+    // Una fila no se parte entre páginas, salvo que sola sea más alta que la hoja (si no, su contenido se cortaría).
     return (
-      <View key={`${keyPrefix}-row-${rIdx}`} style={bulletinStyles.tableRow} wrap={false} fixed={isHeaderRow}>
+      <View key={`${keyPrefix}-row-${rIdx}`} style={rIdx === 0 ? [bulletinStyles.tableRow, bulletinStyles.tableFirstRow] : bulletinStyles.tableRow} wrap={estimateHeight({ type: "table", content: [row] }) > ROW_SPLIT_MIN}>
         {cells}
+        {spacers}
       </View>
     );
   });
 
+  // Los tramos que caben en una hoja nunca se parten: pasan completos a la siguiente.
   return (
-    <View key={keyPrefix} style={bulletinStyles.table} wrap>
+    <View key={keyPrefix} style={bulletinStyles.table} wrap={estimateHeight(node) > ROW_SPLIT_MIN}>
       {rowElements}
     </View>
   );
 }
 
 type CellKind = "header" | "body" | undefined;
+
+/** Alto máximo (pt, estimado) de un tramo de tabla o de un apartado que se mantiene entero en la misma página. */
+const KEEP_TABLE_MAX = 450;
+const ROW_SPLIT_MIN = 600;
+const KEEP_SECTION_MAX = 300;
+/** Ancho útil aproximado de la hoja (pt). */
+const CONTENT_WIDTH = 510;
+
+function textOf(node: JSONContent): string {
+  if (node.type === "text") return node.text ?? "";
+  if (node.type === "hardBreak") return "\n";
+  return (node.content ?? []).map(textOf).join("");
+}
+
+function lineCount(text: string, width: number, charWidth: number): number {
+  const perLine = Math.max(1, Math.floor(width / charWidth));
+  return text.split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)), 0);
+}
+
+/** Alto aproximado (pt, por exceso) de un bloque: solo sirve para decidir qué no conviene partir entre páginas. */
+function estimateHeight(node: JSONContent, width = CONTENT_WIDTH, inCell = false): number {
+  const children = node.content ?? [];
+  switch (node.type) {
+    case "paragraph":
+      if (!node.content) return 0;
+      return inCell ? lineCount(textOf(node), width, 5) * 14 : lineCount(textOf(node), width, 5.5) * 17 + 8;
+    case "heading":
+      return lineCount(textOf(node), width, 7.5) * 19 + 22;
+    case "horizontalRule":
+      return 25;
+    case "image":
+      return 470;
+    case "table": {
+      const columns = Math.max(1, ...children.map((row) => (row.content ?? []).length));
+      const cellWidth = width / columns - 10;
+      return (
+        10 +
+        children.reduce(
+          (sum, row) => sum + 11 + Math.max(14, ...(row.content ?? []).map((cell) => estimateHeight(cell, cellWidth, true))),
+          0
+        )
+      );
+    }
+    default:
+      return children.reduce((sum, child) => sum + estimateHeight(child, width, inCell), 0) + (node.type === "listItem" ? 3 : 0);
+  }
+}
+
+/**
+ * Una tabla más alta que una hoja se divide en tramos que sí caben, cada uno con
+ * la fila de encabezado repetida: así no quedan filas cortadas ni recuadros
+ * vacíos al pie de la página.
+ */
+function splitTable(node: JSONContent): JSONContent[] {
+  if (node.type !== "table" || estimateHeight(node) <= KEEP_TABLE_MAX) return [node];
+  const rows = node.content ?? [];
+  const firstBody = rows.findIndex((row) => !(row.content ?? []).every((c) => c.type === "tableHeader"));
+  const header = rows.slice(0, Math.max(0, firstBody));
+  const parts: JSONContent[] = [];
+  let chunk: JSONContent[] = [];
+  for (const row of rows.slice(header.length)) {
+    if (chunk.length > 0 && estimateHeight({ ...node, content: [...header, ...chunk, row] }) > KEEP_TABLE_MAX) {
+      parts.push({ ...node, content: [...header, ...chunk] });
+      chunk = [];
+    }
+    chunk.push(row);
+  }
+  parts.push({ ...node, content: [...header, ...chunk] });
+  return parts;
+}
+
+function totalHeight(nodes: JSONContent[]): number {
+  return nodes.reduce((sum, node) => sum + estimateHeight(node), 0);
+}
+
+/**
+ * Cuerpo del informativo por apartados (cada título con lo que le sigue): un
+ * apartado corto pasa completo a la página siguiente en vez de partirse, y en
+ * uno largo el título nunca queda solo, separado de su primer párrafo o tabla.
+ */
+function renderSections(blocks: JSONContent[], keyPrefix: string) {
+  const isBreak = (n: JSONContent) => n.type === "heading" || n.type === "horizontalRule";
+  const isFiller = (n: JSONContent) => n.type === "heading" || (n.type === "paragraph" && !n.content);
+  const sections: JSONContent[][] = [];
+  for (const block of blocks.flatMap(splitTable)) {
+    const current = sections[sections.length - 1];
+    if (!current || (isBreak(block) && !current.every(isFiller))) sections.push([block]);
+    else current.push(block);
+  }
+
+  return sections.map((section, i) => {
+    const key = `${keyPrefix}-${i}`;
+    const firstBody = section.findIndex((n) => !isFiller(n));
+    const hasHeading = section.some((n) => n.type === "heading");
+    if (!hasHeading) return <View key={key}>{renderBlocks(section, key)}</View>;
+    if (totalHeight(section) <= KEEP_SECTION_MAX) {
+      return (
+        <View key={key} wrap={false}>
+          {renderBlocks(section, key)}
+        </View>
+      );
+    }
+    const lead = section.slice(0, firstBody < 0 ? section.length : firstBody + 1);
+    if (totalHeight(lead) > ROW_SPLIT_MIN) return <View key={key}>{renderBlocks(section, key)}</View>;
+    return (
+      <View key={key}>
+        <View wrap={false}>{renderBlocks(lead, `${key}-lead`)}</View>
+        {renderBlocks(section.slice(lead.length), `${key}-rest`)}
+      </View>
+    );
+  });
+}
 
 function renderBlocks(nodes: JSONContent[] | undefined, keyPrefix = "b", depth = 0, cellKind: CellKind = undefined) {
   if (!nodes) return null;
@@ -311,6 +419,10 @@ export function BulletinDocument({
   const activeSignature = signature && isPdfImageDataUri(signature.signatureDataUri) ? signature : null;
   const anchorIndex = activeSignature ? findDirectorNameBlockIndex(blocks, activeSignature.directorName) : -1;
   const anchorAlign = anchorIndex >= 0 ? safeAlignment(blocks[anchorIndex].attrs?.textAlign) : "center";
+  // Donde empieza el cierre: el nombre del Director o, si no aparece, el último párrafo.
+  const closingStart = activeSignature && anchorIndex >= 0 ? anchorIndex : Math.max(0, blocks.length - 1);
+  // La despedida (el párrafo anterior al nombre) acompaña a la firma.
+  const leadStart = activeSignature && anchorIndex > 0 && blocks[anchorIndex - 1].type === "paragraph" ? anchorIndex - 1 : closingStart;
 
   return (
     <Document title={`Informativo Semanal N.º ${number} - ${title}`}>
@@ -320,28 +432,30 @@ export function BulletinDocument({
         <Text style={bulletinStyles.weekLine}>{weekLabel}</Text>
 
         <View>
-          {activeSignature && anchorIndex >= 0 ? (
-            <>
-              {renderBlocks(blocks.slice(0, anchorIndex))}
-              <SignatureImages signature={activeSignature} align={anchorAlign} />
-              {renderBlocks(blocks.slice(anchorIndex), "after")}
-            </>
-          ) : (
-            <>
-              {renderBlocks(blocks)}
-              {activeSignature && (
-                <View style={{ alignItems: "center", marginTop: 20 }} wrap={false}>
-                  <SignatureImages signature={activeSignature} align="center" />
-                  <Text style={{ fontSize: 10.5, fontFamily: "Helvetica-Bold", color: "#1c2624" }}>{activeSignature.directorName}</Text>
-                  <Text style={{ fontSize: 9.5, color: "#5c6b66" }}>{activeSignature.directorTitle}</Text>
-                </View>
-              )}
-            </>
-          )}
-        </View>
-
-        <View style={bulletinStyles.footer}>
-          <Text style={bulletinStyles.footerSlogan}>{SITE.slogan}</Text>
+          {renderSections(blocks.slice(0, leadStart), "b")}
+          <View wrap={totalHeight(blocks.slice(leadStart)) > KEEP_SECTION_MAX}>
+            {renderBlocks(blocks.slice(leadStart, closingStart), "lead")}
+            {activeSignature && anchorIndex >= 0 ? (
+              <>
+                <SignatureImages signature={activeSignature} align={anchorAlign} />
+                {renderBlocks(blocks.slice(closingStart), "closing")}
+              </>
+            ) : (
+              <>
+                {renderBlocks(blocks.slice(closingStart), "closing")}
+                {activeSignature && (
+                  <View style={{ alignItems: "center", marginTop: 20 }} wrap={false}>
+                    <SignatureImages signature={activeSignature} align="center" />
+                    <Text style={{ fontSize: 10.5, fontFamily: "Helvetica-Bold", color: "#1c2624" }}>{activeSignature.directorName}</Text>
+                    <Text style={{ fontSize: 9.5, color: "#5c6b66" }}>{activeSignature.directorTitle}</Text>
+                  </View>
+                )}
+              </>
+            )}
+            <View style={bulletinStyles.footer}>
+              <Text style={bulletinStyles.footerSlogan}>{SITE.slogan}</Text>
+            </View>
+          </View>
         </View>
 
         <Text
