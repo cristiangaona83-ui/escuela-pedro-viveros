@@ -25,7 +25,8 @@ export type CertificateType =
   | "alumno_regular"
   | "informe_semestral"
   | "informe_anual"
-  | "cierre_anio";
+  | "cierre_anio"
+  | "certificado_matricula";
 
 export type ProfileRow = {
   id: string;

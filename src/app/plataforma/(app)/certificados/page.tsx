@@ -14,6 +14,7 @@ const CERT_LABELS: Record<string, string> = {
   informe_semestral: "Informe Semestral",
   informe_anual: "Informe Anual",
   cierre_anio: "Cierre de Año",
+  certificado_matricula: "Certificado de Matrícula",
 };
 
 export default async function CertificadosPage() {

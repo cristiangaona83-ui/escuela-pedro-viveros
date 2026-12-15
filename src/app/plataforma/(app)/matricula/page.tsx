@@ -13,6 +13,7 @@ import { getActiveAcademicYear, levelSortIndex, listCourseOptions } from "@/serv
 import { formatDate, formatRun } from "@/lib/utils";
 import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
 import { DeleteEnrollmentButton } from "@/features/matricula/DeleteEnrollmentButton";
+import { EnrollmentCertificateButton } from "@/features/matricula/EnrollmentCertificateButton";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
 
 export const metadata: Metadata = { title: "Matrícula" };
@@ -209,6 +210,7 @@ export default async function MatriculaPage() {
                             >
                               Imprimir
                             </a>
+                            {r.status === "activa" && <EnrollmentCertificateButton enrollmentId={r.id} />}
                             <DeleteEnrollmentButton
                               enrollmentId={r.id}
                               studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
