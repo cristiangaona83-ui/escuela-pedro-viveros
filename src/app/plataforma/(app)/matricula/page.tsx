@@ -12,6 +12,7 @@ import { canWrite } from "@/features/auth/can";
 import { getActiveAcademicYear, levelSortIndex, listCourseOptions } from "@/services/courses";
 import { formatDate, formatRun } from "@/lib/utils";
 import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
+import { DeleteEnrollmentButton } from "@/features/matricula/DeleteEnrollmentButton";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
 
 export const metadata: Metadata = { title: "Matrícula" };
@@ -175,7 +176,7 @@ export default async function MatriculaPage() {
                       <th className="py-2 pr-3">Tipo</th>
                       <th className="py-2 pr-3">Folio</th>
                       <th className="py-2 pr-3">Fecha</th>
-                      <th className="py-2 pr-3">Documentación</th>
+                      <th className="py-2 pr-3">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -208,6 +209,11 @@ export default async function MatriculaPage() {
                             >
                               Imprimir
                             </a>
+                            <DeleteEnrollmentButton
+                              enrollmentId={r.id}
+                              studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
+                              courseLabel={g.label}
+                            />
                           </span>
                         </td>
                       </tr>

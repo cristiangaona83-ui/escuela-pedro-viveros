@@ -1627,6 +1627,10 @@ export interface Database {
         Args: { p_student_id: string; p_academic_year_id: string; p_reason?: string };
         Returns: boolean;
       };
+      delete_enrollment_by_error: {
+        Args: { p_enrollment_id: string; p_reason?: string };
+        Returns: { student_deleted: boolean };
+      };
       set_grade_administrative: {
         Args: { p_evaluation_id: string; p_student_id: string; p_score: number; p_reason: string; p_reason_note?: string };
         Returns: void;
