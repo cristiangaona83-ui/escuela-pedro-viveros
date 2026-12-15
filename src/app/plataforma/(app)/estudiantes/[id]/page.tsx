@@ -89,6 +89,7 @@ const CERT_TYPE_LABEL: Record<string, string> = {
   informe_semestral: "Informe semestral",
   informe_anual: "Informe anual",
   cierre_anio: "Cierre de año",
+  certificado_matricula: "Certificado de matrícula",
 };
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
