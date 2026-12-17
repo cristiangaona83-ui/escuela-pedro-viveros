@@ -18,15 +18,14 @@ import { PREMATRICULA_STATUS_LABEL, PREMATRICULA_STATUS_TONE as STATUS_TONE } fr
 import type { PrematriculaStatus } from "@/types/database";
 import { getContinuity } from "@/services/continuity";
 import { requestAlerts, runKey } from "@/lib/continuity";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Pre-matrícula" };
-
-const ALLOWED_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
 
 
 export default async function PrematriculaPage({ searchParams }: { searchParams: Promise<{ estado?: string; curso?: string; q?: string }> }) {
   const session = await getSessionContext();
-  if (!session || !canWrite(session.roles, [...ALLOWED_ROLES])) {
+  if (!session || !canWrite(session.roles, ENROLLMENT_ROLES)) {
     return (
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Pre-matrícula</h1>

@@ -9,11 +9,9 @@ import { canWrite } from "@/features/auth/can";
 import { slugify } from "@/lib/utils";
 import { responsibleFor } from "@/config/enrollment-documents";
 import { getEnrollmentResponsibles } from "@/services/school-config";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const runtime = "nodejs";
-
-// Mismo alcance que la ficha integral del estudiante: incluye domicilio, apoderados y retiro.
-const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin", "inspectoria_general", "convivencia"] as const;
 
 /**
  * Ficha de matrícula en PDF (formato de Inspectoría General, 3 páginas).
@@ -23,7 +21,7 @@ const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin", "inspe
 export async function GET(request: Request) {
   const session = await getSessionContext();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (!canWrite(session.roles, [...ALLOWED_ROLES])) {
+  if (!canWrite(session.roles, ENROLLMENT_ROLES)) {
     return NextResponse.json({ error: "No tienes permiso para emitir esta ficha" }, { status: 403 });
   }
 

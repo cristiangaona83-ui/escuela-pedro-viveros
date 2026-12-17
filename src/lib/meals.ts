@@ -1,4 +1,5 @@
 import type { RoleCode } from "@/types/database";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 /**
  * Alimentación Escolar – JUNAEB de una matrícula (un estudiante y un año escolar).
@@ -55,7 +56,7 @@ export function mealsApply(year: number | string | null | undefined): boolean {
 }
 
 /** Quienes consultan y registran (mismos roles que en la base de datos). */
-export const MEALS_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"];
+export const MEALS_ROLES: RoleCode[] = ENROLLMENT_ROLES;
 
 export function mealsLabel(options: readonly { value: string; label: string }[], value: string): string {
   return options.find((o) => o.value === value)?.label ?? "Sin respuesta";

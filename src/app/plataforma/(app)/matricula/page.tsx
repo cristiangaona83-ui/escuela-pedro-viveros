@@ -15,14 +15,13 @@ import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
 import { DeleteEnrollmentButton } from "@/features/matricula/DeleteEnrollmentButton";
 import { EnrollmentCertificateButton } from "@/features/matricula/EnrollmentCertificateButton";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Matrícula" };
 
-const ALLOWED_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
-
 export default async function MatriculaPage() {
   const session = await getSessionContext();
-  if (!session || !canWrite(session.roles, [...ALLOWED_ROLES])) {
+  if (!session || !canWrite(session.roles, ENROLLMENT_ROLES)) {
     return (
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Matrícula</h1>

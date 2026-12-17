@@ -12,14 +12,13 @@ import { getContinuity, previousStudents } from "@/services/continuity";
 import { runKey } from "@/lib/continuity";
 import { createClient } from "@/lib/supabase/server";
 import { formatRun } from "@/lib/utils";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Continuidad" };
 
-const ALLOWED_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
-
 export default async function ContinuidadPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await getSessionContext();
-  if (!session || !canWrite(session.roles, [...ALLOWED_ROLES])) {
+  if (!session || !canWrite(session.roles, ENROLLMENT_ROLES)) {
     return (
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Continuidad</h1>

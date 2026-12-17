@@ -1,4 +1,5 @@
 import type { RoleCode } from "@/types/database";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 /**
  * Situación PIE de una matrícula (un estudiante y un año escolar). Solo dice si
@@ -27,7 +28,7 @@ export function pieQuestion(year: number | string): string {
 }
 
 /** Quienes registran y consultan la situación (mismos roles que en la base de datos). */
-export const PIE_STATUS_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "administrativo", "pie"];
+export const PIE_STATUS_ROLES: RoleCode[] = ENROLLMENT_ROLES;
 /** Quienes ven la nómina de coordinación. */
 export const PIE_COORDINATION_ROLES: RoleCode[] = ["pie", "director", "utp", "superadmin"];
 

@@ -24,10 +24,9 @@ import { PrematriculaReviewPanel } from "@/features/matricula/PrematriculaReview
 import type { PrematriculaRequestRow } from "@/types/database";
 import { RequestContinuity } from "@/features/matricula/RequestContinuity";
 import { MEALS_DISCLAIMER, MEALS_NEED_OPTIONS, MEALS_SECTION_TITLE, MEALS_YES_NO, mealsAnswered, mealsApply, mealsLabel } from "@/lib/meals";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Revisar pre-matrícula" };
-
-const ALLOWED_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
 
 function Item({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -57,7 +56,7 @@ function Contact({ title, c }: { title: string; c: ContactData }) {
 
 export default async function PrematriculaDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSessionContext();
-  if (!session || !canWrite(session.roles, [...ALLOWED_ROLES])) {
+  if (!session || !canWrite(session.roles, ENROLLMENT_ROLES)) {
     return (
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Pre-matrícula</h1>

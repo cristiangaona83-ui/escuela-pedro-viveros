@@ -12,9 +12,10 @@ import { toCommitments, type AttachmentType, type Commitments, type SignedDocume
 import { cleanRun, displayId } from "@/lib/run";
 import { levelSortIndex } from "@/services/courses";
 import type { EnrollmentFileRow, EnrollmentSignatureRow } from "@/types/database";
+import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 /** Quienes gestionan la documentación de matrícula (mismos roles que en la base de datos). */
-export const DOCUMENT_ROLES = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"] as const;
+export const DOCUMENT_ROLES = ENROLLMENT_ROLES;
 
 export const PRIVATE_FOLDER = "matricula";
 const BUCKET = "archivos-internos";
