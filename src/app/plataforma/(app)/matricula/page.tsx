@@ -15,7 +15,7 @@ import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
 import { DeleteEnrollmentButton } from "@/features/matricula/DeleteEnrollmentButton";
 import { EnrollmentCertificateButton } from "@/features/matricula/EnrollmentCertificateButton";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
-import { ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
+import { ENROLLMENT_ADMIN_ROLES, ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Matrícula" };
 
@@ -31,6 +31,9 @@ export default async function MatriculaPage() {
       </div>
     );
   }
+
+  // Convivencia y PIE matriculan, pero no eliminan matrículas ni emiten certificados.
+  const canAdmin = canWrite(session.roles, ENROLLMENT_ADMIN_ROLES);
 
   const supabase = await createClient();
   const year = await getActiveAcademicYear();
@@ -209,12 +212,14 @@ export default async function MatriculaPage() {
                             >
                               Imprimir
                             </a>
-                            {r.status === "activa" && <EnrollmentCertificateButton enrollmentId={r.id} />}
-                            <DeleteEnrollmentButton
-                              enrollmentId={r.id}
-                              studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
-                              courseLabel={g.label}
-                            />
+                            {canAdmin && r.status === "activa" && <EnrollmentCertificateButton enrollmentId={r.id} />}
+                            {canAdmin && (
+                              <DeleteEnrollmentButton
+                                enrollmentId={r.id}
+                                studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
+                                courseLabel={g.label}
+                              />
+                            )}
                           </span>
                         </td>
                       </tr>
