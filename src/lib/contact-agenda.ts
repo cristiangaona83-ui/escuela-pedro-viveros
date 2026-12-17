@@ -14,6 +14,8 @@ export interface AgendaStudent {
   name: string;
   /** RUN del estudiante, ya con formato. */
   run: string;
+  /** Domicilio del estudiante: calle y número, sector y comuna. */
+  address: string;
   guardian: AgendaContact | null;
   substitute: AgendaContact | null;
 }

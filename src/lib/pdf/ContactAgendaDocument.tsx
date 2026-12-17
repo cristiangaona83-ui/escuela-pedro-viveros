@@ -20,7 +20,7 @@ const s = StyleSheet.create({
   headText: { fontSize: 8, fontFamily: "Helvetica-Bold", color: GREEN, letterSpacing: 0.6 },
   row: { flexDirection: "row", borderBottomWidth: 0.6, borderBottomColor: "#cfe0d7", paddingVertical: 6 },
   num: { width: 28, paddingLeft: 8 },
-  student: { flex: 1.15, paddingRight: 8 },
+  student: { flex: 1.45, paddingRight: 8 },
   contact: { flex: 1.3, paddingRight: 8, paddingLeft: 8, borderLeftWidth: 0.6, borderLeftColor: "#cfe0d7" },
   footer: { position: "absolute", bottom: 18, left: 30, right: 30, flexDirection: "row", justifyContent: "space-between", fontSize: 7, color: MUTED },
 });
@@ -136,6 +136,7 @@ export function ContactAgendaDocument({ courses, year, issued, cover = true }: {
               <View style={s.student}>
                 <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold" }}>{student.name}</Text>
                 <Text style={{ fontSize: 8.5, color: MUTED, marginTop: 2 }}>RUT {student.run || "sin registrar"}</Text>
+                <Text style={{ fontSize: 8.5, marginTop: 2 }}>{student.address || "Dirección sin registrar"}</Text>
               </View>
               <Contact contact={student.guardian} />
               <Contact contact={student.substitute} />

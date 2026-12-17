@@ -15,7 +15,7 @@ import { EnrollmentReadiness } from "@/features/matricula/EnrollmentReadiness";
 import { DeleteEnrollmentButton } from "@/features/matricula/DeleteEnrollmentButton";
 import { EnrollmentCertificateButton } from "@/features/matricula/EnrollmentCertificateButton";
 import { commitmentsTemplate } from "@/config/enrollment-documents";
-import { ENROLLMENT_ADMIN_ROLES, ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
+import { ENROLLMENT_CERTIFICATE_ROLES, ENROLLMENT_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Matrícula" };
 
@@ -32,8 +32,8 @@ export default async function MatriculaPage() {
     );
   }
 
-  // Convivencia y PIE matriculan, pero no eliminan matrículas ni emiten certificados.
-  const canAdmin = canWrite(session.roles, ENROLLMENT_ADMIN_ROLES);
+  // Convivencia y PIE matriculan, pero no emiten certificados.
+  const canCertify = canWrite(session.roles, ENROLLMENT_CERTIFICATE_ROLES);
 
   const supabase = await createClient();
   const year = await getActiveAcademicYear();
@@ -212,14 +212,12 @@ export default async function MatriculaPage() {
                             >
                               Imprimir
                             </a>
-                            {canAdmin && r.status === "activa" && <EnrollmentCertificateButton enrollmentId={r.id} />}
-                            {canAdmin && (
-                              <DeleteEnrollmentButton
-                                enrollmentId={r.id}
-                                studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
-                                courseLabel={g.label}
-                              />
-                            )}
+                            {canCertify && r.status === "activa" && <EnrollmentCertificateButton enrollmentId={r.id} />}
+                            <DeleteEnrollmentButton
+                              enrollmentId={r.id}
+                              studentName={r.students ? `${r.students.first_names} ${r.students.last_names}` : "este estudiante"}
+                              courseLabel={g.label}
+                            />
                           </span>
                         </td>
                       </tr>

@@ -8,7 +8,7 @@ import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib
 import { SITE } from "@/config/site";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
-import { ENROLLMENT_ADMIN_ROLES } from "@/lib/enrollment-roles";
+import { ENROLLMENT_CERTIFICATE_ROLES } from "@/lib/enrollment-roles";
 
 export const runtime = "nodejs";
 
@@ -18,7 +18,7 @@ const CERT_TYPE = "certificado_matricula";
 export async function POST(request: Request) {
   const session = await getSessionContext();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (!canWrite(session.roles, ENROLLMENT_ADMIN_ROLES)) {
+  if (!canWrite(session.roles, ENROLLMENT_CERTIFICATE_ROLES)) {
     return NextResponse.json({ error: "No tienes permiso para emitir este certificado" }, { status: 403 });
   }
   const supabase = await createClient();

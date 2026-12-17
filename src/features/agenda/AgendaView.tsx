@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Download, Phone, Printer, Search } from "lucide-react";
+import { ChevronRight, Download, MapPin, Phone, Printer, Search } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Field";
 import { buttonClassName } from "@/components/ui/Button";
@@ -86,6 +86,10 @@ export function AgendaView({ courses, yearId }: { courses: AgendaCourse[]; yearI
                         {s.name}
                       </Link>
                       <p className="mt-0.5 text-xs text-slate-500">RUT {s.run || "sin registrar"}</p>
+                      <p className="mt-0.5 flex gap-1 text-xs text-slate-600">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                        {s.address || "Dirección sin registrar"}
+                      </p>
                     </div>
                     <ContactCell title="Titular" contact={s.guardian} />
                     <ContactCell title="Suplente" contact={s.substitute} />

@@ -8,6 +8,13 @@ function chunks<T>(items: T[], size = 150): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 }
 
+/** Mismo armado que la ficha de matrícula (calle y número), más sector y comuna. */
+function addressOf(s: { address_street: string | null; address_number: string | null; address_sector: string | null; address_commune: string | null } | null): string {
+  if (!s) return "";
+  const street = [s.address_street, s.address_number].filter(Boolean).join(" ");
+  return [street, s.address_sector, s.address_commune].filter(Boolean).join(", ");
+}
+
 /**
  * Cursos del año con sus estudiantes matriculados y los apoderados titular y
  * suplente. Lee el RUN del estudiante, nunca el de los apoderados. `null` si la
@@ -19,7 +26,7 @@ export async function getContactAgenda(academicYearId: string): Promise<AgendaCo
     listCourseOptions(academicYearId),
     supabase
       .from("enrollments")
-      .select("student_id, course_id, students(first_names, last_names, run), courses(level, letter)")
+      .select("student_id, course_id, students(first_names, last_names, run, address_street, address_number, address_sector, address_commune), courses(level, letter)")
       .eq("academic_year_id", academicYearId)
       .eq("status", "activa")
       .limit(2000),
@@ -31,7 +38,15 @@ export async function getContactAgenda(academicYearId: string): Promise<AgendaCo
   const enrollments = (enrollmentRows ?? []) as unknown as {
     student_id: string;
     course_id: string;
-    students: { first_names: string; last_names: string; run: string | null } | null;
+    students: {
+      first_names: string;
+      last_names: string;
+      run: string | null;
+      address_street: string | null;
+      address_number: string | null;
+      address_sector: string | null;
+      address_commune: string | null;
+    } | null;
     courses: { level: string; letter: string } | null;
   }[];
 
@@ -85,6 +100,7 @@ export async function getContactAgenda(academicYearId: string): Promise<AgendaCo
       studentId: e.student_id,
       name: e.students ? `${e.students.last_names}, ${e.students.first_names}` : "—",
       run: e.students?.run ? formatRun(e.students.run) : "",
+      address: addressOf(e.students),
       guardian: contactOf(e.student_id, "is_primary"),
       substitute: contactOf(e.student_id, "is_substitute"),
     });
