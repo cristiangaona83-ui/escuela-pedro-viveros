@@ -6,6 +6,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/utils";
 import { listCertificates, listAlumnoRegularCourseFolders } from "@/services/certificates";
 import { AlumnoRegularCourseBrowser } from "@/features/certificates/AlumnoRegularCourseBrowser";
+import { getSessionContext } from "@/features/auth/session";
+import { canWrite } from "@/features/auth/can";
+import { ENROLLMENT_CERTIFICATE_ROLES } from "@/lib/enrollment-roles";
 
 export const metadata: Metadata = { title: "Certificados" };
 
@@ -18,15 +21,17 @@ const CERT_LABELS: Record<string, string> = {
 };
 
 export default async function CertificadosPage() {
-  const [certificates, { academicYearId, folders }] = await Promise.all([
+  const [certificates, { academicYearId, academicYear, folders }, session] = await Promise.all([
     listCertificates(),
     listAlumnoRegularCourseFolders(),
+    getSessionContext(),
   ]);
+  const canIssueEnrollmentCertificate = Boolean(session && canWrite(session.roles, ENROLLMENT_CERTIFICATE_ROLES));
 
   return (
     <div>
       <h1 className="text-2xl font-semibold text-slate-900">Certificados</h1>
-      <p className="mt-1 text-sm text-slate-500">Emisión de Certificado de Alumno Regular con folio único y verificación pública.</p>
+      <p className="mt-1 text-sm text-slate-500">Emisión de certificados de Alumno Regular y de Matrícula con folio único y verificación pública.</p>
 
       <Card className="mt-6">
         <CardBody>
@@ -37,6 +42,25 @@ export default async function CertificadosPage() {
           </div>
         </CardBody>
       </Card>
+
+      {canIssueEnrollmentCertificate && (
+        <Card className="mt-6">
+          <CardBody>
+            <h2 className="font-semibold text-slate-900">Certificado de Matrícula {academicYear ?? ""}</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Acredita la matrícula vigente del año, con curso y número de matrícula. Cambia el año con el selector de la barra superior.
+            </p>
+            <div className="mt-4">
+              <AlumnoRegularCourseBrowser
+                folders={folders}
+                academicYearId={academicYearId}
+                endpoint="/plataforma/api/certificados/matricula"
+                buttonLabel="Certificado de Matrícula"
+              />
+            </div>
+          </CardBody>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <CardBody>

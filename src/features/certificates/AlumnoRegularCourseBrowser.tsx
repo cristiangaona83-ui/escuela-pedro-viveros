@@ -23,14 +23,24 @@ function matches(student: Student, query: string): boolean {
   return normalize(`${student.last_names} ${student.first_names}`).includes(q);
 }
 
-function GenerateButton({ student, academicYearId }: { student: Student; academicYearId: string }) {
+function GenerateButton({
+  student,
+  academicYearId,
+  endpoint,
+  buttonLabel,
+}: {
+  student: Student;
+  academicYearId: string;
+  endpoint: string;
+  buttonLabel: string;
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleClick() {
     setLoading(true);
     setError(null);
-    const result = await requestPdf("/plataforma/api/certificados/alumno-regular", {
+    const result = await requestPdf(endpoint, {
       student_id: student.id,
       academic_year_id: academicYearId,
     });
@@ -46,7 +56,7 @@ function GenerateButton({ student, academicYearId }: { student: Student; academi
         disabled={loading}
         className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-800 disabled:opacity-50"
       >
-        <FileDown className="h-3.5 w-3.5" /> {loading ? "Generando…" : "Generar Certificado"}
+        <FileDown className="h-3.5 w-3.5" /> {loading ? "Generando…" : buttonLabel}
       </button>
       {error && (
         <p className="flex items-center gap-1 text-[11px] text-red-600">
@@ -58,8 +68,8 @@ function GenerateButton({ student, academicYearId }: { student: Student; academi
 }
 
 /**
- * Selección de estudiante por curso (carpetas) para el Certificado de
- * Alumno Regular. Todos los cursos y sus nóminas ya vienen resueltos desde
+ * Selección de estudiante por curso (carpetas) para emitir un certificado
+ * (Alumno Regular por defecto; también Certificado de Matrícula). Todos los cursos y sus nóminas ya vienen resueltos desde
  * el servidor (listAlumnoRegularCourseFolders) — la navegación entre
  * "todos los cursos" / curso abierto y el filtro de búsqueda son solo
  * estado local, sin llamadas adicionales.
@@ -67,9 +77,14 @@ function GenerateButton({ student, academicYearId }: { student: Student; academi
 export function AlumnoRegularCourseBrowser({
   folders,
   academicYearId,
+  endpoint = "/plataforma/api/certificados/alumno-regular",
+  buttonLabel = "Generar Certificado",
 }: {
   folders: AlumnoRegularCourseFolder[];
   academicYearId: string | null;
+  /** Ruta que genera el PDF; recibe { student_id, academic_year_id }. */
+  endpoint?: string;
+  buttonLabel?: string;
 }) {
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -143,7 +158,7 @@ export function AlumnoRegularCourseBrowser({
                     </p>
                     <p className="text-xs text-slate-500">{s.run}</p>
                   </div>
-                  <GenerateButton student={s} academicYearId={academicYearId} />
+                  <GenerateButton student={s} academicYearId={academicYearId} endpoint={endpoint} buttonLabel={buttonLabel} />
                 </li>
               ))}
             </ul>
@@ -170,7 +185,7 @@ export function AlumnoRegularCourseBrowser({
                       {courseLabel} · {student.run}
                     </p>
                   </div>
-                  <GenerateButton student={student} academicYearId={academicYearId} />
+                  <GenerateButton student={student} academicYearId={academicYearId} endpoint={endpoint} buttonLabel={buttonLabel} />
                 </li>
               ))}
             </ul>
