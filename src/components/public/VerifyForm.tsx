@@ -14,6 +14,8 @@ const CERT_LABELS: Record<string, string> = {
   informe_anual: "Informe Anual de Calificaciones",
   cierre_anio: "Informe de Cierre de Año",
   certificado_matricula: "Certificado de Matrícula",
+  constancia_retiro: "Constancia de Retiro",
+  certificado_traslado: "Certificado de Traslado",
 };
 
 /**

@@ -26,7 +26,9 @@ export type CertificateType =
   | "informe_semestral"
   | "informe_anual"
   | "cierre_anio"
-  | "certificado_matricula";
+  | "certificado_matricula"
+  | "constancia_retiro"
+  | "certificado_traslado";
 
 export type ProfileRow = {
   id: string;
@@ -404,7 +406,29 @@ export type CertificateRow = {
   status: "vigente" | "anulado";
   verification_code: string;
   payload: Record<string, unknown>;
+  /** Retiro al que pertenece (Constancia de retiro / Certificado de traslado, 0078). */
+  withdrawal_id: string | null;
+  /** PDF archivado en archivos-internos (documentos de retiro, 0078). */
+  storage_path: string | null;
 }
+
+/** Registro de retiro (0078): fuente de la Constancia de retiro y del Certificado de traslado. */
+export type StudentWithdrawalRow = {
+  id: string;
+  student_id: string;
+  enrollment_id: string | null;
+  academic_year_id: string;
+  course_id: string | null;
+  effective_date: string;
+  destination_school: string | null;
+  reason: string | null;
+  student_name: string;
+  student_run: string;
+  course_label: string;
+  school_year: number;
+  created_by: string | null;
+  created_at: string;
+};
 
 export type StaffMemberRow = {
   id: string;
@@ -1626,8 +1650,16 @@ export interface Database {
         Returns: void;
       };
       withdraw_student: {
-        Args: { p_student_id: string; p_academic_year_id: string; p_reason?: string };
-        Returns: boolean;
+        Args: { p_student_id: string; p_academic_year_id: string; p_reason?: string; p_effective_date?: string; p_destination_school?: string };
+        Returns: { withdrawal_id: string; issue_error: string | null; certificates: unknown[] };
+      };
+      issue_withdrawal_documents: {
+        Args: { p_withdrawal_id: string };
+        Returns: { withdrawal_id: string; certificates: unknown[] };
+      };
+      set_withdrawal_certificate_pdf: {
+        Args: { p_certificate_id: string; p_storage_path: string };
+        Returns: string | null;
       };
       register_staff_member: {
         Args: { p_user_id: string; p_full_name: string; p_run?: string; p_phone?: string; p_role_id: string };
@@ -1936,6 +1968,7 @@ export interface Database {
       pie_records: CrudTable<PieRecordRow>;
       classroom_observations: CrudTable<ClassroomObservationRow>;
       certificates: CrudTable<CertificateRow>;
+      student_withdrawals: CrudTable<StudentWithdrawalRow>;
       staff_members: CrudTable<StaffMemberRow>;
       staff_section_memberships: CrudTable<StaffSectionMembershipRow>;
       course_teams: CrudTable<CourseTeamRow>;

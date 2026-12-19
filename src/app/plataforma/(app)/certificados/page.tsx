@@ -9,6 +9,10 @@ import { AlumnoRegularCourseBrowser } from "@/features/certificates/AlumnoRegula
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { ENROLLMENT_CERTIFICATE_ROLES } from "@/lib/enrollment-roles";
+import { WITHDRAWAL_DOCUMENT_ROLES, isWithdrawalCertType } from "@/lib/withdrawal-roles";
+import { WithdrawalDocumentsPanel } from "@/features/certificates/WithdrawalDocumentsPanel";
+import { listWithdrawals } from "@/services/withdrawal-documents";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Certificados" };
 
@@ -18,7 +22,12 @@ const CERT_LABELS: Record<string, string> = {
   informe_anual: "Informe Anual",
   cierre_anio: "Cierre de Año",
   certificado_matricula: "Certificado de Matrícula",
+  constancia_retiro: "Constancia de retiro",
+  certificado_traslado: "Certificado de traslado",
 };
+
+// Quienes emiten el Certificado de Alumno Regular (ver api/certificados/alumno-regular).
+const ALUMNO_REGULAR_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
 
 export default async function CertificadosPage() {
   const [certificates, { academicYearId, academicYear, folders }, session] = await Promise.all([
@@ -26,22 +35,28 @@ export default async function CertificadosPage() {
     listAlumnoRegularCourseFolders(),
     getSessionContext(),
   ]);
-  const canIssueEnrollmentCertificate = Boolean(session && canWrite(session.roles, ENROLLMENT_CERTIFICATE_ROLES));
+  const roles = session?.roles ?? [];
+  const canIssueEnrollmentCertificate = canWrite(roles, ENROLLMENT_CERTIFICATE_ROLES);
+  const canIssueAlumnoRegular = canWrite(roles, [...ALUMNO_REGULAR_ROLES]);
+  const canSeeWithdrawalDocuments = canWrite(roles, WITHDRAWAL_DOCUMENT_ROLES);
+  const withdrawals = canSeeWithdrawalDocuments ? await listWithdrawals(await createClient()) : [];
 
   return (
     <div>
       <h1 className="text-2xl font-semibold text-slate-900">Certificados</h1>
-      <p className="mt-1 text-sm text-slate-500">Emisión de certificados de Alumno Regular y de Matrícula con folio único y verificación pública.</p>
+      <p className="mt-1 text-sm text-slate-500">Certificados de Alumno Regular y de Matrícula, y documentos de retiro, con folio único y verificación pública.</p>
 
-      <Card className="mt-6">
-        <CardBody>
-          <h2 className="font-semibold text-slate-900">Certificado de Alumno Regular</h2>
-          <p className="mt-1 text-sm text-slate-500">Selecciona el curso del estudiante para generar el certificado.</p>
-          <div className="mt-4">
-            <AlumnoRegularCourseBrowser folders={folders} academicYearId={academicYearId} />
-          </div>
-        </CardBody>
-      </Card>
+      {canIssueAlumnoRegular && (
+        <Card className="mt-6">
+          <CardBody>
+            <h2 className="font-semibold text-slate-900">Certificado de Alumno Regular</h2>
+            <p className="mt-1 text-sm text-slate-500">Selecciona el curso del estudiante para generar el certificado.</p>
+            <div className="mt-4">
+              <AlumnoRegularCourseBrowser folders={folders} academicYearId={academicYearId} />
+            </div>
+          </CardBody>
+        </Card>
+      )}
 
       {canIssueEnrollmentCertificate && (
         <Card className="mt-6">
@@ -62,6 +77,20 @@ export default async function CertificadosPage() {
         </Card>
       )}
 
+      {canSeeWithdrawalDocuments && (
+        <Card className="mt-6">
+          <CardBody>
+            <h2 className="font-semibold text-slate-900">Retiros: Constancia de retiro y Certificado de traslado</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Se emiten solos al registrar un retiro. Aquí están todos, también los de estudiantes que ya no figuran como alumnos activos.
+            </p>
+            <div className="mt-4">
+              <WithdrawalDocumentsPanel withdrawals={withdrawals} />
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
       <Card className="mt-6">
         <CardBody>
           <h2 className="mb-4 font-semibold text-slate-900">Certificados emitidos</h2>
@@ -74,7 +103,8 @@ export default async function CertificadosPage() {
                       <th className="py-2 pr-4">Tipo</th>
                       <th className="py-2 pr-4">Estudiante</th>
                       <th className="py-2 pr-4">Emisión</th>
-                      <th className="py-2">Estado</th>
+                      <th className="py-2 pr-4">Estado</th>
+                      <th className="py-2">PDF</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -91,8 +121,17 @@ export default async function CertificadosPage() {
                             {cert.students ? `${cert.students.last_names}, ${cert.students.first_names}` : "—"}
                           </td>
                           <td className="py-2.5 pr-4 text-slate-500">{formatDate(cert.issued_at)}</td>
-                          <td className="py-2.5">
+                          <td className="py-2.5 pr-4">
                             <Badge tone={cert.status === "vigente" ? "success" : "danger"}>{cert.status}</Badge>
+                          </td>
+                          <td className="py-2.5 text-xs">
+                            {isWithdrawalCertType(cert.cert_type) ? (
+                              <a href={`/plataforma/api/certificados/retiro/${cert.id}/pdf?descargar=1`} className="font-medium text-brand-700 hover:underline">
+                                Descargar
+                              </a>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
                           </td>
                         </tr>
                       );

@@ -14,6 +14,7 @@ import { PickupRestrictionManager } from "@/features/students/PickupRestrictionM
 import { StudentAuthorizationsManager } from "@/features/students/StudentAuthorizationsManager";
 import { EnrollmentDocumentsManager } from "@/features/students/EnrollmentDocumentsManager";
 import { WithdrawStudentButton } from "@/features/students/WithdrawStudentButton";
+import { WITHDRAWAL_DOCUMENT_ROLES, isWithdrawalCertType } from "@/lib/withdrawal-roles";
 import { EnrollStudentButton } from "@/features/students/EnrollStudentButton";
 import { ReactivateStudentButton } from "@/features/students/ReactivateStudentButton";
 import { GuardianManagerFull } from "@/features/students/GuardianManagerFull";
@@ -90,6 +91,8 @@ const CERT_TYPE_LABEL: Record<string, string> = {
   informe_anual: "Informe anual",
   cierre_anio: "Cierre de año",
   certificado_matricula: "Certificado de matrícula",
+  constancia_retiro: "Constancia de retiro",
+  certificado_traslado: "Certificado de traslado",
 };
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -306,6 +309,8 @@ export default async function EstudianteDetailPage({
                   studentId={student.id}
                   academicYearId={activeEnrollment.academic_year_id}
                   studentName={`${student.first_names} ${student.last_names}`}
+                  year={activeEnrollment.courses?.academic_years?.year}
+                  canViewDocuments={canWrite(roles, WITHDRAWAL_DOCUMENT_ROLES)}
                 />
               )}
               {student.status !== "retirado" && <EnrollStudentButton studentId={student.id} years={years} courses={courses} label="Matricular / cambiar curso" />}
@@ -791,6 +796,14 @@ export default async function EstudianteDetailPage({
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge tone={c.status === "vigente" ? "success" : "neutral"}>{c.status}</Badge>
+                          {isWithdrawalCertType(c.cert_type) && (
+                            <a
+                              href={`/plataforma/api/certificados/retiro/${c.id}/pdf?descargar=1`}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
+                            >
+                              <FileText className="h-3.5 w-3.5" /> Descargar PDF
+                            </a>
+                          )}
                           <Link
                             href={`/verificar?code=${c.verification_code}`}
                             target="_blank"
