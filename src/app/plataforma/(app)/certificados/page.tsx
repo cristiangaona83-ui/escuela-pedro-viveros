@@ -10,9 +10,9 @@ import { AlumnoRegularCourseBrowser } from "@/features/certificates/AlumnoRegula
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
 import { ENROLLMENT_CERTIFICATE_ROLES } from "@/lib/enrollment-roles";
-import { WITHDRAWAL_DOCUMENT_ROLES, isWithdrawalCertType } from "@/lib/withdrawal-roles";
-import { WithdrawalDocumentsPanel } from "@/features/certificates/WithdrawalDocumentsPanel";
-import { listWithdrawals } from "@/services/withdrawal-documents";
+import { WITHDRAW_ROLES, WITHDRAWAL_DOCUMENT_ROLES, isWithdrawalCertType } from "@/lib/withdrawal-roles";
+import { RetiroCourseBrowser } from "@/features/certificates/RetiroCourseBrowser";
+import { listRetiroCourseFolders } from "@/services/withdrawal-documents";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Certificados" };
@@ -38,7 +38,7 @@ export default async function CertificadosPage() {
   const canIssueEnrollmentCertificate = canWrite(roles, ENROLLMENT_CERTIFICATE_ROLES);
   const canIssueAlumnoRegular = canWrite(roles, [...ALUMNO_REGULAR_ROLES]);
   const canSeeWithdrawalDocuments = canWrite(roles, WITHDRAWAL_DOCUMENT_ROLES);
-  const withdrawals = canSeeWithdrawalDocuments ? await listWithdrawals(await createClient()) : [];
+  const retiroFolders = canSeeWithdrawalDocuments && academicYearId ? await listRetiroCourseFolders(await createClient(), academicYearId) : [];
 
   return (
     <div>
@@ -81,10 +81,16 @@ export default async function CertificadosPage() {
           <CardBody>
             <h2 className="font-semibold text-slate-900">Retiros: Constancia de retiro y Certificado de traslado</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Se emiten solos al registrar un retiro. Aquí están todos, también los de estudiantes que ya no figuran como alumnos activos.
+              Selecciona el curso y presiona al estudiante. Si fue retirado, descarga e imprime sus documentos oficiales. Si sigue
+              matriculado, puedes ver una vista previa; los oficiales se emiten solos al registrar el retiro.
             </p>
             <div className="mt-4">
-              <WithdrawalDocumentsPanel withdrawals={withdrawals} />
+              <RetiroCourseBrowser
+                folders={retiroFolders}
+                academicYearId={academicYearId}
+                year={academicYear}
+                canWithdraw={canWrite(roles, WITHDRAW_ROLES)}
+              />
             </div>
           </CardBody>
         </Card>
