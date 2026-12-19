@@ -8,10 +8,11 @@ import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib
 import { SITE } from "@/config/site";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
+import { ALUMNO_REGULAR_ROLES } from "@/lib/certificate-roles";
 
 export const runtime = "nodejs";
 
-const ALLOWED_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
+const ALLOWED_ROLES = ALUMNO_REGULAR_ROLES;
 
 export async function POST(request: Request) {
   const session = await getSessionContext();
