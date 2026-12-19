@@ -33,6 +33,7 @@ export type ProfileRow = {
   full_name: string;
   email: string;
   phone: string | null;
+  run: string | null;
   avatar_url: string | null;
   active: boolean;
   created_at: string;
@@ -1627,6 +1628,10 @@ export interface Database {
       withdraw_student: {
         Args: { p_student_id: string; p_academic_year_id: string; p_reason?: string };
         Returns: boolean;
+      };
+      register_staff_member: {
+        Args: { p_user_id: string; p_full_name: string; p_run?: string; p_phone?: string; p_role_id: string };
+        Returns: void;
       };
       delete_enrollment_by_error: {
         Args: { p_enrollment_id: string; p_reason?: string };
