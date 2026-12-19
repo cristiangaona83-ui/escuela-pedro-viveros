@@ -38,6 +38,13 @@ export interface WithdrawalDocumentProps {
   directorSignatureDataUri?: string | null;
   stampDataUri?: string | null;
   profile: InstitutionalProfile;
+  /**
+   * Vista previa (estudiante sin retiro registrado, o para revisar el formato):
+   * marca de agua «VISTA PREVIA · SIN VALIDEZ», sin folio, sin QR ni código de
+   * verificación y sin la imagen de la firma y el timbre, para que no pueda
+   * usarse como documento oficial.
+   */
+  preview?: boolean;
 }
 
 export const WITHDRAWAL_DOCUMENT_TITLES: Record<WithdrawalDocumentType, string> = {
@@ -101,16 +108,24 @@ function InstitutionalLetter({
   stampDataUri,
   profile,
   studentName,
+  preview,
 }: WithdrawalDocumentProps & { title: string; children: ReactNode }) {
   const logoDataUri = getLogoDataUri();
   const resolvedSignatureName = signatureName || profile.director;
   // La firma escaneada es la del Director: si el firmante configurado es otra persona, no se le atribuye.
-  const showDirectorSignatureImage = Boolean(directorSignatureDataUri) && resolvedSignatureName === profile.director;
+  const showDirectorSignatureImage = !preview && Boolean(directorSignatureDataUri) && resolvedSignatureName === profile.director;
   const documentTitle = title.charAt(0) + title.slice(1).toLowerCase();
 
   return (
-    <Document title={`${documentTitle} - ${studentName}`}>
+    <Document title={`${preview ? "Vista previa - " : ""}${documentTitle} - ${studentName}`}>
       <Page size="A4" style={pdfStyles.page}>
+        {preview && (
+          <View fixed style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 54, fontFamily: "Helvetica-Bold", color: "#d64545", opacity: 0.18, transform: "rotate(-40deg)" }}>
+              VISTA PREVIA · SIN VALIDEZ
+            </Text>
+          </View>
+        )}
         <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 28 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             {logoDataUri ? (
@@ -130,7 +145,7 @@ function InstitutionalLetter({
               <Text style={{ fontSize: 8.5, color: "#5c6b66", marginTop: 1 }}>{profile.address.region}</Text>
             </View>
           </View>
-          <Text style={pdfStyles.folio}>Folio {folio}</Text>
+          <Text style={pdfStyles.folio}>{preview ? "VISTA PREVIA" : `Folio ${folio}`}</Text>
         </View>
 
         <Text style={pdfStyles.title}>{title}</Text>
@@ -146,10 +161,16 @@ function InstitutionalLetter({
         <View style={pdfStyles.footerRow}>
           <View style={pdfStyles.signatureBlock}>
             <View style={{ marginTop: 4 }}>
-              <DirectorSignatureImage
-                directorSignatureDataUri={showDirectorSignatureImage ? directorSignatureDataUri : null}
-                stampDataUri={showDirectorSignatureImage ? stampDataUri : null}
-              />
+              {preview ? (
+                <View style={{ height: 56, justifyContent: "center", alignItems: "center", borderWidth: 1, borderStyle: "dashed", borderColor: "#b8c2be", marginBottom: 4 }}>
+                  <Text style={{ fontSize: 8, color: "#8a938f" }}>Aquí van la firma y el timbre del Director</Text>
+                </View>
+              ) : (
+                <DirectorSignatureImage
+                  directorSignatureDataUri={showDirectorSignatureImage ? directorSignatureDataUri : null}
+                  stampDataUri={showDirectorSignatureImage ? stampDataUri : null}
+                />
+              )}
             </View>
             <Text style={pdfStyles.signatureName}>{resolvedSignatureName}</Text>
             <Text style={pdfStyles.signatureTitle}>{signatureTitle || profile.directorTitle}</Text>
@@ -157,16 +178,25 @@ function InstitutionalLetter({
           </View>
           <View style={{ alignItems: "center" }}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer, no es <img> HTML */}
-            {qrDataUrl && <Image src={qrDataUrl} style={pdfStyles.qr} />}
-            <Text style={{ fontSize: 7, color: "#8a938f", marginTop: 4 }}>Verificar autenticidad</Text>
+            {!preview && qrDataUrl && <Image src={qrDataUrl} style={pdfStyles.qr} />}
+            {!preview && <Text style={{ fontSize: 7, color: "#8a938f", marginTop: 4 }}>Verificar autenticidad</Text>}
           </View>
         </View>
 
-        <Text style={pdfStyles.disclaimer}>
-          Folio: {folio} · Documento emitido por la plataforma pedagógica del establecimiento. Verifique su autenticidad en{" "}
-          {SITE.domains.public}/verificar con el código:
-        </Text>
-        <Text style={pdfStyles.verificationCode}>{verificationCode}</Text>
+        {preview ? (
+          <Text style={pdfStyles.disclaimer}>
+            Vista previa sin validez oficial. El documento oficial se emite con folio, firma, timbre y código de verificación al
+            registrar el retiro del estudiante en la plataforma.
+          </Text>
+        ) : (
+          <>
+            <Text style={pdfStyles.disclaimer}>
+              Folio: {folio} · Documento emitido por la plataforma pedagógica del establecimiento. Verifique su autenticidad en{" "}
+              {SITE.domains.public}/verificar con el código:
+            </Text>
+            <Text style={pdfStyles.verificationCode}>{verificationCode}</Text>
+          </>
+        )}
       </Page>
     </Document>
   );

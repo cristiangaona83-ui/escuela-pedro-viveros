@@ -8,6 +8,7 @@ import { getCertificateSignature, getInstitutionalProfile } from "@/services/sch
 import { getDirectorSignatureDataUri, getInstitutionalStampDataUri } from "@/lib/pdf/institutional-signatures";
 import { SITE } from "@/config/site";
 import { canWrite } from "@/features/auth/can";
+import { levelSortIndex } from "@/lib/course-levels";
 import { WITHDRAWAL_DOCUMENT_ROLES, isWithdrawalCertType, type WithdrawalCertType } from "@/lib/withdrawal-roles";
 
 /**
@@ -170,13 +171,17 @@ export interface WithdrawalRow {
 }
 
 /** Retiros registrados con sus documentos (los más recientes primero). */
-export async function listWithdrawals(supabase: Client, opts: { studentId?: string; limit?: number } = {}): Promise<WithdrawalRow[]> {
+export async function listWithdrawals(
+  supabase: Client,
+  opts: { studentId?: string; academicYearId?: string; limit?: number } = {}
+): Promise<WithdrawalRow[]> {
   let query = supabase
     .from("student_withdrawals")
     .select("id, student_id, effective_date, destination_school, student_name, student_run, course_label, school_year, created_at")
     .order("created_at", { ascending: false })
-    .limit(opts.limit ?? 200);
+    .limit(opts.limit ?? 2000);
   if (opts.studentId) query = query.eq("student_id", opts.studentId);
+  if (opts.academicYearId) query = query.eq("academic_year_id", opts.academicYearId);
   const { data: withdrawals } = await query;
   const rows = (withdrawals ?? []) as Omit<WithdrawalRow, "documents">[];
   if (rows.length === 0) return [];
@@ -195,4 +200,101 @@ export async function listWithdrawals(supabase: Client, opts: { studentId?: stri
     ...r,
     documents: (byWithdrawal.get(r.id) ?? []).sort((a, b) => (a.cert_type === "constancia_retiro" ? -1 : b.cert_type === "constancia_retiro" ? 1 : 0)),
   }));
+}
+
+/**
+ * Vista previa de la Constancia de retiro o del Certificado de traslado de
+ * cualquier estudiante, para ver cómo sale. NO registra nada (sin folio ni
+ * código) y el PDF lleva marca de agua «VISTA PREVIA · SIN VALIDEZ», sin la
+ * firma ni el timbre: el documento oficial solo se emite al registrar el retiro.
+ */
+export async function renderWithdrawalPreviewPdf(data: {
+  type: WithdrawalCertType;
+  studentName: string;
+  studentRun: string;
+  courseLabel: string;
+  year: number;
+  effectiveDate: string;
+  destinationSchool?: string | null;
+}): Promise<Buffer> {
+  const [signature, profile] = await Promise.all([getCertificateSignature(), getInstitutionalProfile()]);
+  return renderToBuffer(
+    WithdrawalDocument({
+      ...data,
+      folio: "",
+      issuedAt: new Date().toISOString(),
+      signatureName: signature.name,
+      signatureTitle: signature.title,
+      qrDataUrl: "",
+      verificationCode: "",
+      profile,
+      preview: true,
+    })
+  );
+}
+
+export interface RetiroStudent {
+  id: string;
+  first_names: string;
+  last_names: string;
+  run: string;
+  /** Matrícula del año en este curso: "activa" (sigue matriculado) o "retirada"/"trasladada". */
+  enrollmentStatus: string;
+  /** Retiros del año con sus documentos oficiales (el más reciente primero). */
+  withdrawals: WithdrawalRow[];
+}
+
+export interface RetiroCourseFolder {
+  id: string;
+  courseLabel: string;
+  students: RetiroStudent[];
+}
+
+/**
+ * Cursos del año con TODOS sus estudiantes (matriculados y retirados) y los
+ * documentos de retiro de cada uno, para la sección de retiros de Certificados.
+ */
+export async function listRetiroCourseFolders(supabase: Client, academicYearId: string): Promise<RetiroCourseFolder[]> {
+  const [{ data: courses }, { data: enrollments }, withdrawals] = await Promise.all([
+    supabase.from("courses").select("id, level, letter").eq("academic_year_id", academicYearId).eq("active", true),
+    supabase
+      .from("enrollments")
+      .select("course_id, status, students(id, first_names, last_names, run)")
+      .eq("academic_year_id", academicYearId)
+      .in("status", ["activa", "retirada", "trasladada"]),
+    listWithdrawals(supabase, { academicYearId }),
+  ]);
+
+  const withdrawalsByStudent = new Map<string, WithdrawalRow[]>();
+  for (const w of withdrawals) {
+    const list = withdrawalsByStudent.get(w.student_id) ?? [];
+    list.push(w);
+    withdrawalsByStudent.set(w.student_id, list);
+  }
+
+  type EnrollmentRow = {
+    course_id: string | null;
+    status: string;
+    students: { id: string; first_names: string; last_names: string; run: string } | null;
+  };
+  const byCourse = new Map<string, RetiroStudent[]>();
+  for (const row of (enrollments ?? []) as unknown as EnrollmentRow[]) {
+    if (!row.students || !row.course_id) continue;
+    const list = byCourse.get(row.course_id) ?? [];
+    list.push({ ...row.students, enrollmentStatus: row.status, withdrawals: withdrawalsByStudent.get(row.students.id) ?? [] });
+    byCourse.set(row.course_id, list);
+  }
+
+  return (courses ?? [])
+    .map((c) => ({
+      id: c.id,
+      level: c.level,
+      letter: c.letter,
+      courseLabel: c.letter ? `${c.level} ${c.letter}` : c.level,
+      students: (byCourse.get(c.id) ?? []).sort(
+        (a, b) => a.last_names.localeCompare(b.last_names, "es") || a.first_names.localeCompare(b.first_names, "es")
+      ),
+    }))
+    .sort((a, b) => levelSortIndex(a.level) - levelSortIndex(b.level) || a.letter.localeCompare(b.letter, "es"))
+    .map(({ id, courseLabel, students }) => ({ id, courseLabel, students }));
 }
