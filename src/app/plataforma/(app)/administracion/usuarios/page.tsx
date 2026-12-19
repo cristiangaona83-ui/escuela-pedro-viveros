@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { listProfilesWithRoles, listRoles } from "@/services/users";
 import { getSessionContext } from "@/features/auth/session";
 import { AssignRoleForm } from "@/features/admin/AssignRoleForm";
+import { CreateStaffForm } from "@/features/admin/CreateStaffForm";
+import { formatRun } from "@/lib/utils";
 import { RevokeRoleButton } from "@/features/admin/RevokeRoleButton";
 import { ToggleActiveButton } from "@/features/admin/ToggleActiveButton";
 
@@ -18,8 +20,8 @@ export default async function UsuariosPage() {
     <div>
       <h1 className="text-2xl font-semibold text-slate-900">Usuarios y roles</h1>
       <p className="mt-1 text-sm text-slate-500">
-        Crea las cuentas desde el panel de Supabase (Authentication → Users). Aquí se asignan/revocan roles y se
-        activa o desactiva el acceso a la plataforma — sin eliminar la cuenta de Supabase Auth.
+        Crea las cuentas de los funcionarios con «Crear funcionario». Aquí también se asignan o quitan roles y se
+        desactiva el acceso de quien deja la escuela (se conservan sus registros).
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -35,7 +37,10 @@ export default async function UsuariosPage() {
                         <p className="text-sm font-medium text-slate-800">
                           {p.full_name} {!p.active && <Badge tone="danger" className="ml-1.5">Desactivado</Badge>}
                         </p>
-                        <p className="text-xs text-slate-500">{p.email}</p>
+                        <p className="text-xs text-slate-500">
+                          {p.email}
+                          {p.run && <span className="ml-2 text-slate-400">RUN {formatRun(p.run)}</span>}
+                        </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="flex flex-wrap gap-1.5">
@@ -67,14 +72,25 @@ export default async function UsuariosPage() {
           </CardBody>
         </Card>
 
-        <Card>
-          <CardBody>
-            <h2 className="font-semibold text-slate-900">Asignar rol</h2>
-            <div className="mt-4">
-              <AssignRoleForm profiles={profiles} roles={roles} />
-            </div>
-          </CardBody>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardBody>
+              <h2 className="font-semibold text-slate-900">Crear funcionario</h2>
+              <p className="mt-1 text-xs text-slate-500">Crea su cuenta para entrar a la plataforma, con su rol.</p>
+              <div className="mt-4">
+                <CreateStaffForm roles={roles} />
+              </div>
+            </CardBody>
+          </Card>
+          <Card>
+            <CardBody>
+              <h2 className="font-semibold text-slate-900">Asignar rol</h2>
+              <div className="mt-4">
+                <AssignRoleForm profiles={profiles} roles={roles} />
+              </div>
+            </CardBody>
+          </Card>
+        </div>
       </div>
     </div>
   );

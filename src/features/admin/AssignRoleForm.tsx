@@ -41,7 +41,7 @@ export function AssignRoleForm({ profiles, roles }: { profiles: ProfileRow[]; ro
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FormField label="Usuario" htmlFor="user_id" required hint="El usuario debe existir previamente en Supabase Auth.">
+      <FormField label="Usuario" htmlFor="user_id" required hint="Para dar otro rol a alguien que ya tiene cuenta.">
         <Select id="user_id" name="user_id" required defaultValue="">
           <option value="" disabled>Selecciona…</option>
           {profiles.map((p) => (
