@@ -1,20 +1,19 @@
 import type { RoleCode } from "@/types/database";
 
 /**
- * Retiro de estudiantes (supabase/migrations/0078_documentos_de_retiro.sql).
+ * Retiro de estudiantes (supabase/migrations/0078 y 0079).
  * La base de datos exige las mismas listas: si cambian aquí, también allá.
  */
 
 /** Quienes registran un retiro (withdraw_student) y reintentan la emisión de sus documentos. */
-export const WITHDRAW_ROLES: RoleCode[] = ["director", "utp", "administrativo", "superadmin", "inspectoria_general", "convivencia"];
+export const WITHDRAW_ROLES: RoleCode[] = ["director", "utp", "administrativo", "superadmin", "inspectoria_general", "convivencia", "pie"];
 
 /**
- * Quienes ven y descargan la Constancia de retiro y el Certificado de traslado:
- * los que ven certificados (director, UTP, administrativo, superadmin) más
- * Inspectoría General. También son quienes pueden leer la firma del Director,
- * así que solo ellos archivan el PDF (nunca queda archivado sin firma).
+ * Quienes ven y descargan la Constancia de retiro y el Certificado de traslado.
+ * Son los mismos que registran retiros, y todos pueden leer la firma del
+ * Director (0078 y 0079), así que el PDF siempre se archiva firmado.
  */
-export const WITHDRAWAL_DOCUMENT_ROLES: RoleCode[] = ["director", "utp", "administrativo", "superadmin", "inspectoria_general"];
+export const WITHDRAWAL_DOCUMENT_ROLES: RoleCode[] = WITHDRAW_ROLES;
 
 export const WITHDRAWAL_CERT_TYPES = ["constancia_retiro", "certificado_traslado"] as const;
 export type WithdrawalCertType = (typeof WITHDRAWAL_CERT_TYPES)[number];

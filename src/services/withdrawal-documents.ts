@@ -95,9 +95,9 @@ export async function renderWithdrawalPdf(cert: WithdrawalCertificate, origin: s
 
 /**
  * Genera y archiva el PDF si todavía no está archivado. Solo archiva quien
- * puede leer la firma del Director (WITHDRAWAL_DOCUMENT_ROLES): si retira
- * otro rol (p. ej. Convivencia), el PDF queda pendiente y lo archiva la
- * primera descarga de un usuario autorizado, para que nunca quede sin firma.
+ * puede leer la firma del Director (WITHDRAWAL_DOCUMENT_ROLES); si no, el PDF
+ * queda pendiente y lo archiva la primera descarga de un usuario autorizado,
+ * para que nunca quede sin firma.
  */
 export async function archiveWithdrawalPdf(
   supabase: Client,

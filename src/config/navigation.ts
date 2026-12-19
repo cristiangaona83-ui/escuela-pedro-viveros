@@ -74,7 +74,7 @@ export const PLATFORM_NAV: PlatformNavItem[] = [
 
   { label: "PIE", href: "/plataforma/pie", icon: "HeartHandshake", roles: ["director", "utp", "pie", "superadmin", "educadora_diferencial", "psicopedagoga", "fonoaudiologa", "psicologo"], group: "pie" },
 
-  { label: "Certificados", href: "/plataforma/certificados", icon: "Award", roles: ["director", "utp", "administrativo", "superadmin", "inspectoria_general"], group: "general" },
+  { label: "Certificados", href: "/plataforma/certificados", icon: "Award", roles: ["director", "utp", "administrativo", "superadmin", "inspectoria_general", "convivencia", "pie"], group: "general" },
   { label: "Documentos", href: "/plataforma/documentos", icon: "FolderOpen", group: "general" },
   { label: "Informativos Semanales", href: "/plataforma/informativos", icon: "Megaphone", group: "general" },
   { label: "Circulares Informativas", href: "/plataforma/circulares-informativas", icon: "ScrollText", group: "general" },
