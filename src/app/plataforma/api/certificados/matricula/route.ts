@@ -14,7 +14,10 @@ export const runtime = "nodejs";
 
 const CERT_TYPE = "certificado_matricula";
 
-/** Emite el Certificado de Matrícula de una matrícula vigente (body: { enrollment_id }). */
+/**
+ * Emite el Certificado de Matrícula de una matrícula vigente.
+ * body: { enrollment_id } (pestaña Matrícula) o { student_id, academic_year_id } (pestaña Certificados).
+ */
 export async function POST(request: Request) {
   const session = await getSessionContext();
   if (!session) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
@@ -23,14 +26,18 @@ export async function POST(request: Request) {
   }
   const supabase = await createClient();
 
-  const { enrollment_id } = await request.json();
-  if (!enrollment_id) return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
+  const { enrollment_id, student_id, academic_year_id } = await request.json();
+  if (!enrollment_id && !(student_id && academic_year_id)) {
+    return NextResponse.json({ error: "Datos incompletos" }, { status: 400 });
+  }
 
-  const { data: enrollmentData } = await supabase
+  let enrollmentQuery = supabase
     .from("enrollments")
-    .select("id, student_id, academic_year_id, status, enrolled_at, enrollment_number, students(first_names, last_names, run), courses(level, letter), academic_years(year)")
-    .eq("id", enrollment_id)
-    .maybeSingle();
+    .select("id, student_id, academic_year_id, status, enrolled_at, enrollment_number, students(first_names, last_names, run), courses(level, letter), academic_years(year)");
+  enrollmentQuery = enrollment_id
+    ? enrollmentQuery.eq("id", enrollment_id)
+    : enrollmentQuery.eq("student_id", student_id).eq("academic_year_id", academic_year_id);
+  const { data: enrollmentData } = await enrollmentQuery.maybeSingle();
 
   const enrollment = enrollmentData as unknown as {
     id: string;
