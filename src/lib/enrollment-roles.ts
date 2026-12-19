@@ -7,5 +7,5 @@ import type { RoleCode } from "@/types/database";
  */
 export const ENROLLMENT_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "administrativo", "convivencia", "pie"];
 
-/** Quienes emiten el Certificado de Matrícula (0074). */
-export const ENROLLMENT_CERTIFICATE_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "administrativo"];
+/** Quienes emiten el Certificado de Matrícula (0074; Convivencia y PIE desde 0079). */
+export const ENROLLMENT_CERTIFICATE_ROLES: RoleCode[] = ["director", "utp", "superadmin", "inspectoria_general", "administrativo", "convivencia", "pie"];
