@@ -404,3 +404,18 @@ create policy "archivos_internos_firmas_select_inspectoria" on storage.objects f
     and (storage.foldername(name))[1] = 'firmas'
     and public.has_role('inspectoria_general')
   );
+
+-- ---------------------------------------------------------------------------
+-- 6) Inspectoría General también emite el Certificado de Alumno Regular, con
+--    la firma y el timbre del Director (sección 5). Igual que en 0074 para el
+--    de matrícula: solo puede insertar y ver ese tipo; no anula ni modifica.
+-- ---------------------------------------------------------------------------
+drop policy if exists "certificates_insert_alumno_regular_inspectoria" on public.certificates;
+create policy "certificates_insert_alumno_regular_inspectoria" on public.certificates
+  for insert to authenticated
+  with check (public.has_role('inspectoria_general') and cert_type = 'alumno_regular');
+
+drop policy if exists "certificates_select_alumno_regular_inspectoria" on public.certificates;
+create policy "certificates_select_alumno_regular_inspectoria" on public.certificates
+  for select to authenticated
+  using (public.has_role('inspectoria_general') and cert_type = 'alumno_regular');

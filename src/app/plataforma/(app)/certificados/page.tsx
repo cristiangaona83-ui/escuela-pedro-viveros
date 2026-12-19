@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/utils";
 import { listCertificates, listAlumnoRegularCourseFolders } from "@/services/certificates";
+import { ALUMNO_REGULAR_ROLES } from "@/lib/certificate-roles";
 import { AlumnoRegularCourseBrowser } from "@/features/certificates/AlumnoRegularCourseBrowser";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
@@ -26,8 +27,6 @@ const CERT_LABELS: Record<string, string> = {
   certificado_traslado: "Certificado de traslado",
 };
 
-// Quienes emiten el Certificado de Alumno Regular (ver api/certificados/alumno-regular).
-const ALUMNO_REGULAR_ROLES = ["director", "utp", "administrativo", "superadmin"] as const;
 
 export default async function CertificadosPage() {
   const [certificates, { academicYearId, academicYear, folders }, session] = await Promise.all([
