@@ -70,7 +70,7 @@ export const PLATFORM_NAV: PlatformNavItem[] = [
   { label: "Asistencia", href: "/plataforma/asistencia", icon: "CalendarCheck", roles: ["director", "utp", "docente", "convivencia", "superadmin", "inspectoria_general"], group: "inspectoria" },
   { label: "Seguro Escolar", href: "/plataforma/seguro-escolar", icon: "ShieldAlert", roles: ["director", "superadmin", "inspectoria_general", "administrativo", "convivencia"], group: "inspectoria" },
 
-  { label: "Convivencia Educativa", href: "/plataforma/convivencia", icon: "ShieldCheck", roles: ["director", "superadmin", "convivencia", "inspectoria_general"], group: "convivencia" },
+  { label: "Convivencia Educativa", href: "/plataforma/convivencia", icon: "ShieldCheck", roles: ["director", "superadmin", "convivencia", "inspectoria_general", "utp", "psicologo"], group: "convivencia" },
 
   { label: "PIE", href: "/plataforma/pie", icon: "HeartHandshake", roles: ["director", "utp", "pie", "superadmin", "educadora_diferencial", "psicopedagoga", "fonoaudiologa", "psicologo"], group: "pie" },
 
