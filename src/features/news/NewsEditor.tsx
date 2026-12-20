@@ -25,6 +25,7 @@ import { NEWS_EXTENSIONS } from "@/lib/news-content";
 import { AlignmentControl } from "@/components/ui/AlignmentControl";
 import { normalizeAlign, type Align } from "@/lib/content-align";
 import { cleanPastedHtml } from "@/lib/word-paste";
+import { clipboardTextParser } from "@/lib/text-table-paste";
 
 function ToolbarButton({
   active,
@@ -74,6 +75,7 @@ export function NewsEditor({ content, onChange }: { content: JSONContent; onChan
     onUpdate: ({ editor }) => onChange(editor.getJSON()),
     editorProps: {
       transformPastedHTML: cleanPastedHtml,
+      clipboardTextParser,
       attributes: {
         class: "news-content min-h-[220px] rounded-b-lg border border-t-0 border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900 focus:outline-none [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6",
       },

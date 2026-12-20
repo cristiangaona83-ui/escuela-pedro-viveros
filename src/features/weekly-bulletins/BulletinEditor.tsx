@@ -43,6 +43,7 @@ import { useToast } from "@/components/ui/Toast";
 import { AlignmentControl } from "@/components/ui/AlignmentControl";
 import { normalizeAlign, type Align } from "@/lib/content-align";
 import { cleanPastedHtml } from "@/lib/word-paste";
+import { clipboardTextParser } from "@/lib/text-table-paste";
 
 const TEXT_COLORS = ["#1c2624", "#274a3a", "#b91c1c", "#1d4ed8", "#a16207", "#7c3aed"];
 const HIGHLIGHT_COLORS = ["#fef08a", "#bbf7d0", "#bfdbfe", "#fecaca", "#e9d5ff", "#e2e8f0"];
@@ -192,6 +193,7 @@ export function BulletinEditor({ content, onChange }: { content: JSONContent; on
           "bulletin-content min-h-[360px] rounded-b-lg border border-t-0 border-slate-200 bg-white px-6 py-5 text-sm text-slate-800 focus:outline-none sm:px-10 sm:py-8 max-w-[720px] mx-auto shadow-sm",
       },
       transformPastedHTML: cleanPastedHtml,
+      clipboardTextParser,
       handlePaste: (view, event) => {
         const files = imageFilesFrom(event.clipboardData?.files);
         if (files.length === 0) return false;
