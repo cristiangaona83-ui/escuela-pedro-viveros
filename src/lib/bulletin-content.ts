@@ -10,6 +10,7 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import Link from "@tiptap/extension-link";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
+import { toHexColor } from "@/lib/css-color";
 
 /** Tamaños de fuente permitidos en el editor — lista cerrada a propósito
  * (no un selector libre) para mantener consistencia institucional. */
@@ -88,7 +89,7 @@ const BulletinTableCell = TableCell.extend({
       ...this.parent?.(),
       backgroundColor: {
         default: null,
-        parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
+        parseHTML: (element: HTMLElement) => toHexColor(element.style.backgroundColor) ?? toHexColor(element.getAttribute("bgcolor")),
         renderHTML: (attributes: { backgroundColor?: string | null }) => {
           if (!attributes.backgroundColor) return {};
           return { style: `background-color: ${attributes.backgroundColor}` };
@@ -104,7 +105,7 @@ const BulletinTableHeader = TableHeader.extend({
       ...this.parent?.(),
       backgroundColor: {
         default: null,
-        parseHTML: (element: HTMLElement) => element.style.backgroundColor || null,
+        parseHTML: (element: HTMLElement) => toHexColor(element.style.backgroundColor) ?? toHexColor(element.getAttribute("bgcolor")),
         renderHTML: (attributes: { backgroundColor?: string | null }) => {
           if (!attributes.backgroundColor) return {};
           return { style: `background-color: ${attributes.backgroundColor}` };
