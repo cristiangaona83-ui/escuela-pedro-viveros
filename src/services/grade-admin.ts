@@ -29,20 +29,6 @@ function logRpcError(rpcName: string, error: { message: string; code?: string; d
   });
 }
 
-// TEMPORAL -- diagnóstico de la migración 0039 en producción. Esta página
-// solo es alcanzable por director/utp/superadmin (ver ALLOWED_ROLES en
-// evaluaciones/[evaluationId]/page.tsx), así que es seguro mostrarles el
-// detalle técnico en el toast mientras se confirma la causa. Revertir a un
-// mensaje genérico (quitar formatRpcError, volver a `error.message` a secas)
-// una vez que guardar notas funcione correctamente en producción.
-function formatRpcError(error: { message: string; code?: string; details?: string; hint?: string }, fallback: string): string {
-  const parts = [error.message || fallback];
-  if (error.code) parts.push(`código: ${error.code}`);
-  if (error.details) parts.push(`detalle: ${error.details}`);
-  if (error.hint) parts.push(`sugerencia: ${error.hint}`);
-  return parts.join(" — ");
-}
-
 /**
  * Wrappers de las RPC administrativas de notas (ver migración 0039) --
  * siempre exigen motivo, y el registro en `grade_change_history` queda a
@@ -65,7 +51,7 @@ export async function setGradeAdministrative(params: {
   });
   if (error) {
     logRpcError("set_grade_administrative", error);
-    return { ok: false, error: formatRpcError(error, "No se pudo guardar la nota.") };
+    return { ok: false, error: error.message || "No se pudo guardar la nota." };
   }
   return { ok: true };
 }
@@ -85,7 +71,7 @@ export async function deleteGradeAdministrative(params: {
   });
   if (error) {
     logRpcError("delete_grade_administrative", error);
-    return { ok: false, error: formatRpcError(error, "No se pudo eliminar la nota.") };
+    return { ok: false, error: error.message || "No se pudo eliminar la nota." };
   }
   return { ok: true };
 }
