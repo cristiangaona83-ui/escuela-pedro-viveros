@@ -19,7 +19,8 @@ export type RoleCode =
   | "educadora_diferencial"
   | "psicopedagoga"
   | "fonoaudiologa"
-  | "psicologo";
+  | "psicologo"
+  | "matricula";
 
 export type CertificateType =
   | "alumno_regular"

@@ -28,7 +28,7 @@ export function pieQuestion(year: number | string): string {
 }
 
 /** Quienes registran y consultan la situación (mismos roles que en la base de datos). */
-export const PIE_STATUS_ROLES: RoleCode[] = ENROLLMENT_ROLES;
+export const PIE_STATUS_ROLES: RoleCode[] = [...ENROLLMENT_ROLES, "pie"];
 /** Quienes ven la nómina de coordinación. */
 export const PIE_COORDINATION_ROLES: RoleCode[] = ["pie", "director", "utp", "superadmin"];
 

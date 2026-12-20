@@ -13,4 +13,5 @@ export const ROLE_LABELS: Record<RoleCode, string> = {
   psicopedagoga: "Psicopedagoga",
   fonoaudiologa: "Fonoaudióloga",
   psicologo: "Psicólogo",
+  matricula: "Matrícula y agenda",
 };
