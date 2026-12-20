@@ -62,9 +62,14 @@ export function GalleryForm({ item }: { item?: GalleryRow }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // React limpia `event.currentTarget` (lo deja en null) apenas termina la
+    // fase de despacho síncrona del evento -- como este handler sigue
+    // ejecutándose después de varios `await` (subidas, insert, auditoría),
+    // hay que capturar el elemento del formulario ahora, no leerlo más abajo.
+    const formEl = event.currentTarget;
     setLoading(true);
     setError(null);
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formEl);
     const imageFile = form.get("image") as File | null;
 
     const title = String(form.get("title") || "").trim();
@@ -176,7 +181,10 @@ export function GalleryForm({ item }: { item?: GalleryRow }) {
       if (isEdit) {
         router.push("/plataforma/galeria");
       } else {
-        event.currentTarget.reset();
+        // formEl se capturó al inicio del handler, antes de los `await` --
+        // seguro incluso aquí, pero se mantiene el optional chaining como
+        // segunda barrera por si en el futuro este bloque se reordena.
+        formEl?.reset();
         setPublished(true);
         setVideoState({ phase: "idle" });
         setYoutubeInput("");
