@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { createClient } from "@/lib/supabase/server";
 import { getCourseSubjectAverages } from "@/services/report-data";
 import { getCourseGradeDetail } from "@/services/grade-overview";
+import { isExcludedFromReports, isTaller } from "@/config/curriculum-subjects";
 import { isEnsenanzaBasica } from "@/lib/pdf/academic-certificate-wording";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
@@ -109,7 +110,10 @@ export default async function InformesCursoPage({
   // Solo se avisa lo que deja un informe sin promedio: una asignatura sin
   // evaluaciones o estudiantes sin ninguna nota en ella. Tener menos notas que
   // el resto del curso (llegó a mitad de año, faltó a una prueba) no es alerta.
+  // Mismas reglas que el informe (report-data.ts): Orientación y los Talleres
+  // no figuran en estos informes, así que tampoco se avisan.
   const subjectsPending = (gradeDetail?.subjects ?? [])
+    .filter((s) => !isExcludedFromReports(s.subjectName) && !isTaller(s.subjectName) && !s.linkedSubjectId)
     .filter((s) => s.status === "sin_evaluaciones" || s.studentsWithoutGrades > 0)
     .map((s) =>
       s.status === "sin_evaluaciones"

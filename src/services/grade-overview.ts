@@ -115,6 +115,8 @@ export async function getCourseGradeSummaries(academicYearId: string, periodId?:
 export interface SubjectGradeSummary {
   subjectId: string;
   subjectName: string;
+  /** Asignatura troncal a la que está vinculado un Taller (los informes dejan fuera los talleres). */
+  linkedSubjectId: string | null;
   evaluationCount: number;
   studentsComplete: number;
   studentsPending: number;
@@ -143,7 +145,7 @@ export async function getCourseGradeDetail(courseId: string, academicYearId: str
 
   const [{ data: enrollments }, { data: assignments }, evalResult] = await Promise.all([
     supabase.from("enrollments").select("student_id").eq("course_id", courseId).eq("academic_year_id", academicYearId).eq("status", "activa"),
-    supabase.from("teacher_assignments").select("subject_id, subjects(id, name)").eq("course_id", courseId).eq("active", true),
+    supabase.from("teacher_assignments").select("subject_id, subjects(id, name, linked_subject_id)").eq("course_id", courseId).eq("active", true),
     (async () => {
       let q = supabase.from("evaluations").select("id, subject_id, name, weight").eq("course_id", courseId);
       if (periodId) q = q.eq("period_id", periodId);
@@ -166,13 +168,13 @@ export async function getCourseGradeDetail(courseId: string, academicYearId: str
     gradedByEval.set(g.evaluation_id, set);
   }
 
-  type AssignmentJoin = { subject_id: string; subjects: { id: string; name: string } | null };
-  const subjectEntries = new Map<string, string>();
+  type AssignmentJoin = { subject_id: string; subjects: { id: string; name: string; linked_subject_id: string | null } | null };
+  const subjectEntries = new Map<string, { name: string; linkedSubjectId: string | null }>();
   for (const a of (assignments ?? []) as unknown as AssignmentJoin[]) {
-    if (a.subjects) subjectEntries.set(a.subject_id, a.subjects.name);
+    if (a.subjects) subjectEntries.set(a.subject_id, { name: a.subjects.name, linkedSubjectId: a.subjects.linked_subject_id ?? null });
   }
 
-  const subjects: SubjectGradeSummary[] = Array.from(subjectEntries, ([subjectId, subjectName]) => {
+  const subjects: SubjectGradeSummary[] = Array.from(subjectEntries, ([subjectId, { name: subjectName, linkedSubjectId }]) => {
     const subjectEvals = evaluations.filter((e) => e.subject_id === subjectId);
     let studentsComplete = 0;
     let studentsWithoutGrades = 0;
@@ -188,6 +190,7 @@ export async function getCourseGradeDetail(courseId: string, academicYearId: str
     return {
       subjectId,
       subjectName,
+      linkedSubjectId,
       evaluationCount: subjectEvals.length,
       studentsComplete,
       studentsPending: studentIds.length - studentsComplete,
