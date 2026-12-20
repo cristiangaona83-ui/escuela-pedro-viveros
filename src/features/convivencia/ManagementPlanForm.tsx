@@ -8,13 +8,19 @@ import { FormField, Input, Select, Textarea } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
 import { PLAN_STATUS_LABELS } from "@/features/convivencia/labels";
 import type { ConvivenciaPlanStatus } from "@/types/database";
+import type { PmeActionOption } from "@/services/pme";
 
 /** Plan de Gestión de Convivencia Educativa (punto 15). */
-export function ManagementPlanForm({ academicYearId }: { academicYearId: string }) {
+export function ManagementPlanForm({ academicYearId, pmeActions = [] }: { academicYearId: string; pmeActions?: PmeActionOption[] }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [selectedPmeActions, setSelectedPmeActions] = useState<string[]>([]);
+
+  function togglePmeAction(id: string) {
+    setSelectedPmeActions((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,22 +55,38 @@ export function ManagementPlanForm({ academicYearId }: { academicYearId: string 
       return;
     }
 
-    const { error: insertError } = await supabase.from("convivencia_management_plan").insert(payload);
-    if (insertError) {
+    const { data: created, error: insertError } = await supabase
+      .from("convivencia_management_plan")
+      .insert(payload)
+      .select("id")
+      .single();
+    if (insertError || !created) {
       setLoading(false);
       setError("No pudimos guardar la acción del plan.");
       return;
+    }
+
+    if (selectedPmeActions.length > 0) {
+      await supabase.from("convivencia_management_plan_pme_links").insert(
+        selectedPmeActions.map((pmeActionId) => ({
+          management_plan_id: created.id,
+          pme_action_id: pmeActionId,
+          created_by: user.id,
+        }))
+      );
     }
 
     await supabase.rpc("log_audit", {
       p_action: "crear_accion_plan_gestion",
       p_module: "convivencia",
       p_entity: "convivencia_management_plan",
-      p_details: { action: payload.action },
+      p_entity_id: created.id,
+      p_details: { action: payload.action, pme_actions: selectedPmeActions },
     });
 
     setLoading(false);
     setOpen(false);
+    setSelectedPmeActions([]);
     router.refresh();
   }
 
@@ -109,6 +131,24 @@ export function ManagementPlanForm({ academicYearId }: { academicYearId: string 
           <Input id="progress_percent" name="progress_percent" type="number" min={0} max={100} defaultValue={0} />
         </FormField>
       </div>
+      {pmeActions.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-slate-700">Vincular con PME <span className="font-normal text-slate-400">(opcional)</span></p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {pmeActions.map((a) => (
+              <label key={a.id} className="flex items-start gap-1.5 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={selectedPmeActions.includes(a.id)}
+                  onChange={() => togglePmeAction(a.id)}
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300"
+                />
+                {a.name}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
       {error && (
         <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
           <AlertCircle className="h-4 w-4 shrink-0" /> {error}

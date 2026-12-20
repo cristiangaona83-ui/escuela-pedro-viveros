@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, MessageSquare, ClipboardCheck, Send, ShieldCheck, CalendarClock } from "lucide-react";
+import { Clock, MessageSquare, ClipboardCheck, Send, ShieldCheck, CalendarClock, FileSignature, Brain } from "lucide-react";
+import { CaseAttachmentsPanel } from "@/features/convivencia/CaseAttachmentsPanel";
 import { Card, CardBody } from "@/components/ui/Card";
+import { LinkButton } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/utils";
@@ -24,9 +26,17 @@ import { listStudentGuardiansFull } from "@/services/guardians";
 import { listAcademicYears } from "@/services/courses";
 import { CaseActionsMenu } from "@/features/convivencia/CaseActionsMenu";
 import { CaseContentSummary } from "@/features/convivencia/CaseContentSummary";
+import { listCaseMinutes } from "@/services/caseMinutes";
+import { listReportsForCase } from "@/services/psychologistReports";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
-import { CASE_STATUS_LABELS, CASE_STATUS_TONE, PRIORITY_LABELS, PRIORITY_TONE, EVENT_TYPE_LABELS, MEASURE_STATUS_LABELS, MEASURE_STATUS_TONE, REFERRAL_TYPE_LABELS, REFERRAL_STATUS_LABELS, COMM_TYPE_LABELS, INTERVIEW_PARTICIPANT_LABELS } from "@/features/convivencia/labels";
+import {
+  CASE_STATUS_LABELS, CASE_STATUS_TONE, PRIORITY_LABELS, PRIORITY_TONE, EVENT_TYPE_LABELS,
+  MEASURE_STATUS_LABELS, MEASURE_STATUS_TONE, REFERRAL_TYPE_LABELS, REFERRAL_STATUS_LABELS,
+  COMM_TYPE_LABELS, INTERVIEW_PARTICIPANT_LABELS,
+  MINUTE_TYPE_LABELS, MINUTE_STATUS_LABELS, MINUTE_STATUS_TONE, MINUTE_MODULE_LABELS,
+  REPORT_STATUS_LABELS, REPORT_STATUS_TONE,
+} from "@/features/convivencia/labels";
 import { CaseTabs, type CaseTab } from "@/features/convivencia/CaseTabs";
 import { EventForm } from "@/features/convivencia/EventForm";
 import { InterviewForm, type GuardianOption } from "@/features/convivencia/InterviewForm";
@@ -37,7 +47,6 @@ import { FollowupForm } from "@/features/convivencia/FollowupForm";
 import { CaseProtocolForm } from "@/features/convivencia/CaseProtocolForm";
 import { CaseStatusForm } from "@/features/convivencia/CaseStatusForm";
 import { CaseAssignmentForm } from "@/features/convivencia/CaseAssignmentForm";
-import { CaseAttachmentsPanel } from "@/features/convivencia/CaseAttachmentsPanel";
 
 export const metadata: Metadata = { title: "Caso — Convivencia Educativa" };
 
@@ -68,13 +77,15 @@ export default async function CasoDetailPage({ params }: { params: Promise<{ id:
 
   const [events, interviews, protocols] = await Promise.all([listCaseEvents(id), listCaseInterviews(id), listProtocols()]);
 
-  const [measures, referrals, communications, caseProtocols, attachments, inspectoria, caseTypes, managers, academicYears] = await Promise.all([
+  const [measures, referrals, communications, caseProtocols, attachments, inspectoria, minutes, psychReports, caseTypes, managers, academicYears] = await Promise.all([
     canManage ? listCaseMeasures(id) : Promise.resolve([]),
     canManage ? listCaseReferrals(id) : Promise.resolve([]),
     listCaseCommunications(id),
     canManage ? listCaseProtocols(id) : Promise.resolve([]),
     canViewAttachments ? listCaseAttachments(id) : Promise.resolve([]),
     canManage ? listInspectoriaProfiles() : Promise.resolve([]),
+    canOperate ? listCaseMinutes(id) : Promise.resolve([]),
+    canManage ? listReportsForCase(id) : Promise.resolve([]),
     canManage ? listCaseTypes() : Promise.resolve([]),
     canManage ? listCaseManagerProfiles() : Promise.resolve([]),
     canManage ? listAcademicYears() : Promise.resolve([]),
@@ -209,9 +220,47 @@ export default async function CasoDetailPage({ params }: { params: Promise<{ id:
     },
   ];
 
-  // Cerca del inicio de la barra de pestañas a propósito (que puede
-  // desbordar horizontalmente en casos con muchas pestañas) para que sea
-  // fácil de encontrar.
+  if (canOperate) {
+    tabs.push({
+      key: "actas",
+      label: "Actas",
+      content: (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <LinkButton href={`/plataforma/convivencia/casos/${caseDetail.id}/actas/nueva`} size="sm">
+              + Nueva acta
+            </LinkButton>
+          </div>
+          {minutes.length > 0 ? (
+            <ul className="space-y-2">
+              {minutes.map((m) => (
+                <li key={m.id} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={`/plataforma/convivencia/casos/${caseDetail.id}/actas/${m.id}`} className="text-sm font-medium text-slate-800 hover:underline">
+                      {MINUTE_TYPE_LABELS[m.minute_type]} — {formatDate(m.occurred_on)}
+                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Badge tone="neutral">{MINUTE_MODULE_LABELS[m.module]}</Badge>
+                      <Badge tone={MINUTE_STATUS_TONE[m.status]}>{MINUTE_STATUS_LABELS[m.status]}</Badge>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">Responsable: {m.responsible_name}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={FileSignature} title="Sin actas registradas" description="Redacta un acta de entrevista o reunión para este caso." />
+          )}
+        </div>
+      ),
+    });
+  }
+
+  // Junto a "Actas" (arriba) a propósito -- son dos sistemas distintos
+  // (esa es un acta redactada en la plataforma vía case_minutes; esta es un
+  // archivo subido -- PDF/DOCX/JPG/PNG) que conviene mantener visualmente
+  // cerca uno del otro, y ambos cerca del inicio de la barra de pestañas
+  // (que puede desbordar horizontalmente en casos con muchas pestañas).
   if (canViewAttachments) {
     tabs.push({
       key: "documentos",
@@ -345,6 +394,42 @@ export default async function CasoDetailPage({ params }: { params: Promise<{ id:
         </div>
       ),
     });
+
+    tabs.push({
+      key: "informes",
+      label: "Informes",
+      content: (
+        <div className="space-y-4">
+          <p className="text-xs text-slate-400">
+            Informes profesionales del psicólogo vinculados a este caso. Solo lectura desde aquí — se redactan en{" "}
+            <Link href="/plataforma/convivencia/informes" className="text-brand-700 hover:underline">
+              Informes profesionales
+            </Link>
+            .
+          </p>
+          {psychReports.length > 0 ? (
+            <ul className="space-y-2">
+              {psychReports.map((r) => (
+                <li key={r.id} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-slate-800">
+                      {r.type_label} — {r.student_name}
+                    </span>
+                    <Badge tone={REPORT_STATUS_TONE[r.status]}>{REPORT_STATUS_LABELS[r.status]}</Badge>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {formatDate(r.report_date)} · {r.professional_name}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState icon={Brain} title="Sin informes vinculados" />
+          )}
+        </div>
+      ),
+    });
+
   }
 
   return (

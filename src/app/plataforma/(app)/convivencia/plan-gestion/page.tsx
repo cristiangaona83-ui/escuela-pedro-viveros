@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/utils";
 import { listManagementPlan } from "@/services/convivencia";
 import { getActiveAcademicYear } from "@/services/courses";
+import { listPmeActionsForLinking } from "@/services/pme";
 import { ManagementPlanForm } from "@/features/convivencia/ManagementPlanForm";
 import { PLAN_STATUS_LABELS, PLAN_STATUS_TONE } from "@/features/convivencia/labels";
 import { getSessionContext } from "@/features/auth/session";
@@ -17,7 +18,11 @@ const WRITE_ROLES = ["director", "superadmin", "convivencia"] as const;
 
 export default async function PlanGestionPage() {
   const year = await getActiveAcademicYear();
-  const [items, session] = await Promise.all([listManagementPlan(year?.id), getSessionContext()]);
+  const [items, session, pmeActions] = await Promise.all([
+    listManagementPlan(year?.id),
+    getSessionContext(),
+    listPmeActionsForLinking(),
+  ]);
   const allowedToWrite = canWrite(session?.roles ?? [], [...WRITE_ROLES]);
 
   const avgProgress = items.length > 0 ? Math.round(items.reduce((sum, i) => sum + i.progress_percent, 0) / items.length) : 0;
@@ -38,7 +43,7 @@ export default async function PlanGestionPage() {
 
       {allowedToWrite && year && (
         <div className="mt-4">
-          <ManagementPlanForm academicYearId={year.id} />
+          <ManagementPlanForm academicYearId={year.id} pmeActions={pmeActions} />
         </div>
       )}
 

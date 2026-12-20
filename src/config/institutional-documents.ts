@@ -29,4 +29,12 @@ export const STATIC_INSTITUTIONAL_DOCUMENTS = [
     description: "Reglamento de Evaluación, Calificación y Promoción.",
     file_url: "/documents/reglamento-evaluacion.pdf",
   },
+  {
+    id: "static-pme",
+    title: "Plan de Mejoramiento Educativo (PME)",
+    category: "PME",
+    year: 2026 as number | null,
+    description: "Reporte de Planificación Anual del PME vigente del establecimiento.",
+    file_url: "/documents/PME%20Reporte%20Planificaci%C3%B3n%20Anual.pdf",
+  },
 ];

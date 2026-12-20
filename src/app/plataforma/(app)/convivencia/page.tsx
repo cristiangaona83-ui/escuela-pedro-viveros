@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FolderOpen, ShieldAlert, Eye, CalendarClock, CheckCircle2, FileText, Sparkles } from "lucide-react";
+import { redirect } from "next/navigation";
+import { FolderOpen, ShieldAlert, Eye, CalendarClock, CheckCircle2, FileText, Sparkles, ClipboardList } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Field";
 import { LinkButton } from "@/components/ui/Button";
 import { getConvivenciaDashboard } from "@/services/convivencia";
 import { listAcademicYears, listCourseOptions } from "@/services/courses";
 import { listCaseTypes } from "@/services/convivencia";
+import { getPmeDashboardSummary } from "@/services/pme";
 import { CASE_STATUS_LABELS } from "@/features/convivencia/labels";
+import { getSessionContext } from "@/features/auth/session";
+
+const FULL_MODULE_ROLES = ["director", "superadmin", "convivencia", "inspectoria_general"];
 
 export const metadata: Metadata = { title: "Convivencia Educativa" };
 
@@ -36,8 +41,20 @@ export default async function ConvivenciaDashboardPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string; course?: string; status?: string; type?: string }>;
 }) {
+  const session = await getSessionContext();
+  const hasFullAccess = !!session && session.roles.some((r) => FULL_MODULE_ROLES.includes(r));
+  const utpOnly = !hasFullAccess && !!session && session.roles.includes("utp");
+  const psicologoOnly = !hasFullAccess && !utpOnly && !!session && session.roles.includes("psicologo");
+  if (utpOnly) redirect("/plataforma/convivencia/pme");
+  if (psicologoOnly) redirect("/plataforma/convivencia/informes");
+
   const { year, month, course, status, type } = await searchParams;
-  const [years, courses, caseTypes] = await Promise.all([listAcademicYears(), listCourseOptions(), listCaseTypes()]);
+  const [years, courses, caseTypes, pmeSummary] = await Promise.all([
+    listAcademicYears(),
+    listCourseOptions(),
+    listCaseTypes(),
+    getPmeDashboardSummary(),
+  ]);
 
   const data = await getConvivenciaDashboard({
     academicYearId: year || undefined,
@@ -185,6 +202,41 @@ export default async function ConvivenciaDashboardPage({
           </CardBody>
         </Card>
       </div>
+
+      {pmeSummary && (
+        <Link href="/plataforma/convivencia/pme" className="mt-6 block">
+          <Card className="transition-shadow hover:shadow-md">
+            <CardBody>
+              <div className="flex items-center gap-2 text-slate-500">
+                <ClipboardList className="h-4 w-4" strokeWidth={1.75} />
+                <span className="text-[11px] font-semibold uppercase tracking-wide">Articulación PME</span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                <div>
+                  <dt className="text-[11px] text-slate-400">Acciones PME (Convivencia)</dt>
+                  <dd className="text-xl font-semibold text-slate-900">{pmeSummary.totalPmeActions}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400">Vinculadas al Plan</dt>
+                  <dd className="text-xl font-semibold text-slate-900">{pmeSummary.linkedManagementPlanCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400">En ejecución</dt>
+                  <dd className="text-xl font-semibold text-brand-700">{pmeSummary.byStatus.en_ejecucion ?? 0}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400">Sin evidencia</dt>
+                  <dd className="text-xl font-semibold text-amber-600">{pmeSummary.withoutEvidence}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-slate-400">Próximas a vencer</dt>
+                  <dd className="text-xl font-semibold text-red-600">{pmeSummary.nearingDue}</dd>
+                </div>
+              </dl>
+            </CardBody>
+          </Card>
+        </Link>
+      )}
     </div>
   );
 }

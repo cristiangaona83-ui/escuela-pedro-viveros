@@ -4,18 +4,32 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Save, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { FormField, Input, Textarea } from "@/components/ui/Field";
+import { FormField, Input, Select, Textarea } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
+import type { PmeActionOption } from "@/services/pme";
 
 /** Acciones preventivas y formativas (punto 14) — no atadas a un caso. */
-export function PreventiveActionForm({ courses }: { courses: { id: string; level: string; letter: string }[] }) {
+export function PreventiveActionForm({
+  courses,
+  pmeActions = [],
+  documents = [],
+}: {
+  courses: { id: string; level: string; letter: string }[];
+  pmeActions?: PmeActionOption[];
+  documents?: { id: string; title: string }[];
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
+  const [selectedPmeActions, setSelectedPmeActions] = useState<string[]>([]);
 
   function toggleCourse(id: string) {
     setSelectedCourses((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
+  }
+
+  function togglePmeAction(id: string) {
+    setSelectedPmeActions((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -33,12 +47,16 @@ export function PreventiveActionForm({ courses }: { courses: { id: string; level
       return;
     }
 
+    const participantsCountRaw = String(form.get("participants_count") || "").trim();
+    const documentIdRaw = String(form.get("document_id") || "").trim();
     const payload = {
       activity: String(form.get("activity") || "").trim(),
       objective: String(form.get("objective") || "").trim() || null,
       action_date: String(form.get("action_date") || ""),
       participants: String(form.get("participants") || "").trim() || null,
+      participants_count: participantsCountRaw ? Number(participantsCountRaw) : null,
       evidence: String(form.get("evidence") || "").trim() || null,
+      document_id: documentIdRaw || null,
       evaluation: String(form.get("evaluation") || "").trim() || null,
       result: String(form.get("result") || "").trim() || null,
       responsible_id: user.id,
@@ -61,6 +79,16 @@ export function PreventiveActionForm({ courses }: { courses: { id: string; level
       await supabase
         .from("convivencia_preventive_action_courses")
         .insert(selectedCourses.map((courseId) => ({ preventive_action_id: action.id, course_id: courseId })));
+    }
+
+    if (selectedPmeActions.length > 0) {
+      await supabase.from("convivencia_preventive_action_pme_links").insert(
+        selectedPmeActions.map((pmeActionId) => ({
+          preventive_action_id: action.id,
+          pme_action_id: pmeActionId,
+          created_by: user.id,
+        }))
+      );
     }
 
     await supabase.rpc("log_audit", {
@@ -100,12 +128,48 @@ export function PreventiveActionForm({ courses }: { courses: { id: string; level
         </div>
       </div>
 
-      <FormField label="Participantes" htmlFor="participants" hint="Opcional">
-        <Textarea id="participants" name="participants" rows={2} />
-      </FormField>
+      {pmeActions.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-slate-700">Vincular con PME <span className="font-normal text-slate-400">(opcional)</span></p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {pmeActions.map((a) => (
+              <label key={a.id} className="flex items-start gap-1.5 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={selectedPmeActions.includes(a.id)}
+                  onChange={() => togglePmeAction(a.id)}
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300"
+                />
+                {a.name}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Participantes" htmlFor="participants" hint="Opcional">
+          <Textarea id="participants" name="participants" rows={2} />
+        </FormField>
+        <FormField label="N° de participantes" htmlFor="participants_count" hint="Opcional">
+          <Input id="participants_count" name="participants_count" type="number" min={0} />
+        </FormField>
+      </div>
       <FormField label="Evidencia" htmlFor="evidence" hint="Opcional">
         <Textarea id="evidence" name="evidence" rows={2} />
       </FormField>
+      {documents.length > 0 && (
+        <FormField label="Documento asociado" htmlFor="document_id" hint="Opcional — reutiliza un documento ya cargado en Documentos, sin duplicar archivos">
+          <Select id="document_id" name="document_id" defaultValue="">
+            <option value="">Sin documento</option>
+            {documents.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.title}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Evaluación" htmlFor="evaluation" hint="Opcional">
           <Textarea id="evaluation" name="evaluation" rows={2} />
