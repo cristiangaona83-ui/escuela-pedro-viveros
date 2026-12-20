@@ -9,7 +9,7 @@ do $$
 declare
   v text[] := '{}';
   v_super uuid;     -- alguien con rol superadmin
-  v_dir uuid;       -- Director que NO es superadmin
+  v_dir uuid;       -- Director (se le quita superadmin solo dentro de cada prueba)
   v_objetivo uuid;  -- cuenta sobre la que se prueba (no participa de las anteriores)
   v_rol_super uuid;
   v_rol_docente uuid;
@@ -17,9 +17,11 @@ begin
   select id into v_rol_super from public.roles where code = 'superadmin';
   select id into v_rol_docente from public.roles where code = 'docente';
   select ur.user_id into v_super from public.user_roles ur where ur.role_id = v_rol_super limit 1;
+  -- Cualquier Director sirve: si además es superadmin, dentro de cada prueba se le
+  -- quita ese rol TEMPORALMENTE (todo se deshace al terminar cada bloque).
   select ur.user_id into v_dir from public.user_roles ur join public.roles r on r.id = ur.role_id
     where r.code = 'director'
-      and not exists (select 1 from public.user_roles x where x.user_id = ur.user_id and x.role_id = v_rol_super)
+    order by exists (select 1 from public.user_roles x where x.user_id = ur.user_id and x.role_id = v_rol_super)
     limit 1;
   select p.id into v_objetivo from public.profiles p
     where p.id is distinct from v_super and p.id is distinct from v_dir
@@ -32,9 +34,10 @@ begin
 
   -- 1) Director (sin superadmin) no puede crear funcionario con rol superadmin.
   if v_dir is null then
-    v := array_append(v, 'OMITIDO: no existe un Director sin rol superadmin para probar (ninguna falla)');
+    v := array_append(v, 'FALLA: no existe ninguna cuenta con rol director para probar');
   else
     begin
+      delete from public.user_roles where user_id = v_dir and role_id = v_rol_super; -- temporal
       perform set_config('request.jwt.claim.sub', v_dir::text, true);
       perform set_config('request.jwt.claims', json_build_object('sub', v_dir, 'role', 'authenticated')::text, true);
       execute 'set local role authenticated';
@@ -53,6 +56,7 @@ begin
 
     -- 2) Director sí puede crear funcionario con un rol normal.
     begin
+      delete from public.user_roles where user_id = v_dir and role_id = v_rol_super; -- temporal
       perform set_config('request.jwt.claim.sub', v_dir::text, true);
       perform set_config('request.jwt.claims', json_build_object('sub', v_dir, 'role', 'authenticated')::text, true);
       execute 'set local role authenticated';
@@ -69,6 +73,7 @@ begin
 
     -- 3) Director no puede darse/dar el rol superadmin directamente en user_roles.
     begin
+      delete from public.user_roles where user_id = v_dir and role_id = v_rol_super; -- temporal
       perform set_config('request.jwt.claim.sub', v_dir::text, true);
       perform set_config('request.jwt.claims', json_build_object('sub', v_dir, 'role', 'authenticated')::text, true);
       execute 'set local role authenticated';
@@ -87,6 +92,7 @@ begin
 
     -- 4) Director sí puede asignar un rol normal en user_roles.
     begin
+      delete from public.user_roles where user_id = v_dir and role_id = v_rol_super; -- temporal
       perform set_config('request.jwt.claim.sub', v_dir::text, true);
       perform set_config('request.jwt.claims', json_build_object('sub', v_dir, 'role', 'authenticated')::text, true);
       execute 'set local role authenticated';
