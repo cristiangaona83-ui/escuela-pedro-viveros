@@ -118,6 +118,12 @@ export interface SubjectGradeSummary {
   evaluationCount: number;
   studentsComplete: number;
   studentsPending: number;
+  /**
+   * Estudiantes SIN NINGUNA nota en la asignatura (no tienen promedio). Para los
+   * informes es lo único que importa: tener menos notas que el resto (llegó a
+   * mitad de año, faltó a una prueba, eximido de una evaluación) no es un error.
+   */
+  studentsWithoutGrades: number;
   status: "sin_evaluaciones" | "completo" | "pendiente";
 }
 
@@ -169,10 +175,12 @@ export async function getCourseGradeDetail(courseId: string, academicYearId: str
   const subjects: SubjectGradeSummary[] = Array.from(subjectEntries, ([subjectId, subjectName]) => {
     const subjectEvals = evaluations.filter((e) => e.subject_id === subjectId);
     let studentsComplete = 0;
+    let studentsWithoutGrades = 0;
     if (subjectEvals.length > 0) {
       for (const studentId of studentIds) {
         const complete = subjectEvals.every((ev) => gradedByEval.get(ev.id)?.has(studentId));
         if (complete) studentsComplete++;
+        if (!subjectEvals.some((ev) => gradedByEval.get(ev.id)?.has(studentId))) studentsWithoutGrades++;
       }
     }
     const status: SubjectGradeSummary["status"] =
@@ -183,6 +191,7 @@ export async function getCourseGradeDetail(courseId: string, academicYearId: str
       evaluationCount: subjectEvals.length,
       studentsComplete,
       studentsPending: studentIds.length - studentsComplete,
+      studentsWithoutGrades,
       status,
     };
   }).sort((a, b) => a.subjectName.localeCompare(b.subjectName));
