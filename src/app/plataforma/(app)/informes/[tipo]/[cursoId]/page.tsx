@@ -106,9 +106,16 @@ export default async function InformesCursoPage({
   const canPromoteHere = (p: PromotionRow) =>
     regulated && p.evaluation.attendance === "bajo" && p.evaluation.academic === "cumple" && p.closure?.status !== "resuelto";
   const missingDates = isSemester && !(periodDates?.data?.start_date && periodDates.data.end_date);
+  // Solo se avisa lo que deja un informe sin promedio: una asignatura sin
+  // evaluaciones o estudiantes sin ninguna nota en ella. Tener menos notas que
+  // el resto del curso (llegó a mitad de año, faltó a una prueba) no es alerta.
   const subjectsPending = (gradeDetail?.subjects ?? [])
-    .filter((s) => s.status !== "completo")
-    .map((s) => (s.status === "sin_evaluaciones" ? `${s.subjectName} (sin evaluaciones)` : `${s.subjectName}: ${s.studentsPending} pendiente${s.studentsPending === 1 ? "" : "s"}`));
+    .filter((s) => s.status === "sin_evaluaciones" || s.studentsWithoutGrades > 0)
+    .map((s) =>
+      s.status === "sin_evaluaciones"
+        ? `${s.subjectName} (sin evaluaciones)`
+        : `${s.subjectName}: ${s.studentsWithoutGrades} estudiante${s.studentsWithoutGrades === 1 ? "" : "s"} sin notas`
+    );
 
   return (
     <div>

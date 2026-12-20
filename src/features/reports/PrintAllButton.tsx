@@ -36,7 +36,7 @@ export function PrintAllButton({
   period?: string;
   pendingCount: number;
   availableCount: number;
-  /** Detalle de asignaturas con calificaciones incompletas (no confundir con pendingCount, que mide informes sin notas suficientes -- ver getCourseGradeDetail). Solo se usa para enriquecer el aviso previo a imprimir; no bloquea la impresión. */
+  /** Asignaturas sin evaluaciones o con estudiantes sin ninguna nota (no confundir con pendingCount, que mide informes sin notas suficientes -- ver getCourseGradeDetail). Solo se usa para enriquecer el aviso previo a imprimir; no bloquea la impresión. */
   subjectsPending?: string[];
 }) {
   const [loading, setLoading] = useState(false);
@@ -49,7 +49,7 @@ export function PrintAllButton({
       return;
     }
     if (pendingCount > 0 || subjectsPending.length > 0) {
-      const detail = subjectsPending.length > 0 ? `\n\nCalificaciones pendientes:\n${subjectsPending.map((s) => `- ${s}`).join("\n")}` : "";
+      const detail = subjectsPending.length > 0 ? `\n\nAsignaturas sin notas:\n${subjectsPending.map((s) => `- ${s}`).join("\n")}` : "";
       const proceed = window.confirm(
         `Este curso tiene ${pendingCount} informe${pendingCount === 1 ? "" : "s"} pendiente${pendingCount === 1 ? "" : "s"} de completar.${detail}\n\n` +
           `Puede imprimir únicamente los ${availableCount} informes disponibles, o cancelar para revisar las calificaciones pendientes.\n\n` +
@@ -72,7 +72,7 @@ export function PrintAllButton({
         <div className="mb-3 flex flex-wrap items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            Calificaciones pendientes: {subjectsPending.join(" · ")}.{" "}
+            Asignaturas sin notas: {subjectsPending.join(" · ")}.{" "}
             <Link
               href={`/plataforma/calificaciones/${courseId}?year=${year}${period ? `&period=${period}` : ""}`}
               className="inline-flex items-center gap-1 font-medium text-amber-900 hover:underline"
