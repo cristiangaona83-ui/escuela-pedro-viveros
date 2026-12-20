@@ -94,5 +94,18 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|documents/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico|documents/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+      // Las precargas de <Link> (40-45 por página: menú, pestañas, listas) no
+      // pasan por aquí: no traen datos de la página (no hay loading.tsx) y cada
+      // una hacía 2 llamadas a Supabase (auth/v1/user + profiles), ~85 % del
+      // total y de los registros de Supabase. La navegación real sí pasa por
+      // aquí, y el layout y cada página vuelven a verificar sesión y roles.
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
 };
