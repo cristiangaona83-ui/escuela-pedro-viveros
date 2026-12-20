@@ -8,10 +8,19 @@ import { FormField, Select } from "@/components/ui/Field";
 import { createClient } from "@/lib/supabase/client";
 import type { ProfileRow, RoleRow } from "@/types/database";
 
-export function AssignRoleForm({ profiles, roles }: { profiles: ProfileRow[]; roles: RoleRow[] }) {
+export function AssignRoleForm({
+  profiles,
+  roles,
+  canAssignSuperadmin,
+}: {
+  profiles: ProfileRow[];
+  roles: RoleRow[];
+  canAssignSuperadmin: boolean;
+}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const assignableRoles = canAssignSuperadmin ? roles : roles.filter((r) => r.code !== "superadmin");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,10 +58,15 @@ export function AssignRoleForm({ profiles, roles }: { profiles: ProfileRow[]; ro
           ))}
         </Select>
       </FormField>
-      <FormField label="Rol" htmlFor="role_id" required>
+      <FormField
+        label="Rol"
+        htmlFor="role_id"
+        required
+        hint={!canAssignSuperadmin ? "Solo Superadministrador puede asignar el rol Superadministrador." : undefined}
+      >
         <Select id="role_id" name="role_id" required defaultValue="">
           <option value="" disabled>Selecciona…</option>
-          {roles.map((r) => (
+          {assignableRoles.map((r) => (
             <option key={r.id} value={r.id}>{r.name}</option>
           ))}
         </Select>

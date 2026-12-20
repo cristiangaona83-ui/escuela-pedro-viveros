@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Usuarios y roles" };
 
 export default async function UsuariosPage() {
   const [profiles, roles, session] = await Promise.all([listProfilesWithRoles(), listRoles(), getSessionContext()]);
+  const isSuperadmin = session?.roles.includes("superadmin") ?? false;
 
   return (
     <div>
@@ -22,11 +23,12 @@ export default async function UsuariosPage() {
       <p className="mt-1 text-sm text-slate-500">
         Crea las cuentas de los funcionarios con «Crear funcionario». Aquí también se asignan o quitan roles y se
         desactiva el acceso de quien deja la escuela (se conservan sus registros).
+        {!isSuperadmin && " Solo Superadministrador puede asignar o quitar el rol Superadministrador."}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <Card>
-          <CardBody>
+          <CardBody className="overflow-x-auto">
             {profiles.length > 0 ? (
               <ul className="divide-y divide-slate-100">
                 {profiles.map((p) => {
@@ -46,13 +48,14 @@ export default async function UsuariosPage() {
                         <div className="flex flex-wrap gap-1.5">
                           {p.roles.length > 0 ? (
                             p.roles.map((r) => (
-                              <Badge key={r.userRoleId} tone="brand" className="inline-flex items-center">
+                              <Badge key={r.userRoleId} tone={r.code === "superadmin" ? "accent" : "brand"} className="inline-flex items-center">
                                 {r.name}
                                 <RevokeRoleButton
                                   userRoleId={r.userRoleId}
                                   roleName={r.name}
                                   userName={p.full_name}
                                   isSelf={isSelf}
+                                  canRevoke={r.code !== "superadmin" || isSuperadmin}
                                 />
                               </Badge>
                             ))
@@ -78,7 +81,7 @@ export default async function UsuariosPage() {
               <h2 className="font-semibold text-slate-900">Crear funcionario</h2>
               <p className="mt-1 text-xs text-slate-500">Crea su cuenta para entrar a la plataforma, con su rol.</p>
               <div className="mt-4">
-                <CreateStaffForm roles={roles} />
+                <CreateStaffForm roles={isSuperadmin ? roles : roles.filter((r) => r.code !== "superadmin")} />
               </div>
             </CardBody>
           </Card>
@@ -86,7 +89,7 @@ export default async function UsuariosPage() {
             <CardBody>
               <h2 className="font-semibold text-slate-900">Asignar rol</h2>
               <div className="mt-4">
-                <AssignRoleForm profiles={profiles} roles={roles} />
+                <AssignRoleForm profiles={profiles} roles={roles} canAssignSuperadmin={isSuperadmin} />
               </div>
             </CardBody>
           </Card>

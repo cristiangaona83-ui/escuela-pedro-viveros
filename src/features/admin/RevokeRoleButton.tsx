@@ -10,14 +10,18 @@ export function RevokeRoleButton({
   roleName,
   userName,
   isSelf,
+  canRevoke = true,
 }: {
   userRoleId: string;
   roleName: string;
   userName: string;
   isSelf: boolean;
+  canRevoke?: boolean;
 }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+
+  if (!canRevoke) return null;
 
   async function handleRevoke() {
     const confirmMessage = isSelf
