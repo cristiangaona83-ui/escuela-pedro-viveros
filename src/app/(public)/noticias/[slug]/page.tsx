@@ -49,7 +49,7 @@ export default async function NoticiaDetailPage({ params }: { params: Promise<{ 
         administración sin agregar una dependencia nueva.
       */}
       <div
-        className="mt-8 max-w-none text-slate-700 [&_a]:text-brand-700 [&_a]:underline [&_a:hover]:text-brand-800 [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-medium [&_h2]:text-slate-900 [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:font-heading [&_h3]:text-xl [&_h3]:font-medium [&_h3]:text-slate-900 [&_li]:mb-1 [&_li_p]:my-0 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-4 [&_p:first-child]:mt-0 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6"
+        className="news-content mt-8 max-w-none text-slate-700 [&_a]:text-brand-700 [&_a]:underline [&_a:hover]:text-brand-800 [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-medium [&_h2]:text-slate-900 [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:font-heading [&_h3]:text-xl [&_h3]:font-medium [&_h3]:text-slate-900 [&_li]:mb-1 [&_li_p]:my-0 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-4 [&_p:first-child]:mt-0 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6"
         dangerouslySetInnerHTML={{ __html: renderNewsHTML(parseNewsContent(news.content)) }}
       />
 

@@ -149,39 +149,57 @@ h1, h2, h3, h4, h5, h6 {
   outline-offset: 2px;
 }
 
-.bulletin-content .bulletin-table-wrap {
+.bulletin-content .bulletin-table-wrap,
+.news-content .bulletin-table-wrap {
   overflow-x: auto;
   margin-bottom: 0.75em;
 }
-.bulletin-content table {
+.bulletin-content table,
+.news-content table {
   display: block;
   overflow-x: auto;
   border-collapse: collapse;
   width: 100%;
   font-size: 0.9em;
 }
-.bulletin-content .bulletin-table-wrap table {
+.bulletin-content .bulletin-table-wrap table,
+.news-content .bulletin-table-wrap table {
   display: table;
 }
 .bulletin-content th,
-.bulletin-content td {
+.news-content th,
+.bulletin-content td,
+.news-content td {
   border: 1px solid var(--color-brand-200);
   padding: 0.4em 0.6em;
   text-align: left;
   vertical-align: top;
 }
-.bulletin-content th {
+.bulletin-content th,
+.news-content th {
   background: var(--color-brand-50);
   font-weight: 600;
   color: var(--color-brand-900);
 }
 .bulletin-content th p,
-.bulletin-content td p {
+.news-content th p,
+.bulletin-content td p,
+.news-content td p {
   margin-bottom: 0;
 }
 
 /* Tabla del editor (editable, ProseMirror) — misma apariencia institucional
    y celda seleccionada visible durante la edición. */
-.bulletin-content .selectedCell {
+.bulletin-content .selectedCell,
+.news-content .selectedCell {
   background: var(--color-brand-100);
+}
+.news-content th p,
+.news-content td p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.news-content mark {
+  border-radius: 2px;
+  padding: 0 2px;
 }

@@ -83,7 +83,7 @@ const FontSize = Extension.create({
 
 /** Celdas de tabla con color de fondo opcional — Tiptap no lo incluye por
  * defecto; se agrega el mismo atributo a tableCell y tableHeader. */
-const BulletinTableCell = TableCell.extend({
+export const BulletinTableCell = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -99,7 +99,7 @@ const BulletinTableCell = TableCell.extend({
   },
 });
 
-const BulletinTableHeader = TableHeader.extend({
+export const BulletinTableHeader = TableHeader.extend({
   addAttributes() {
     return {
       ...this.parent?.(),

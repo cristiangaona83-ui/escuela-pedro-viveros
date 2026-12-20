@@ -3,14 +3,19 @@ import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
 import Link from "@tiptap/extension-link";
+import { TextStyle } from "@tiptap/extension-text-style";
+import { Color } from "@tiptap/extension-color";
+import Highlight from "@tiptap/extension-highlight";
+import { Table, TableRow } from "@tiptap/extension-table";
+import { BulletinTableCell, BulletinTableHeader, isSafeColor } from "@/lib/bulletin-content";
 
 /**
  * Editor de Contenido de Noticias -- set mínimo pedido (negrita, cursiva,
  * subrayado, alinear/centrar/justificar, viñetas, numerada, títulos,
  * enlaces, deshacer/rehacer), no el set amplio de Informativos Semanales
- * (bulletin-content.ts): sin tablas, colores, resaltado ni sub/superíndice
- * a propósito, para que el HTML resultante sea simple de validar en
- * renderNewsHTML. "Títulos/subtítulos" son heading niveles 2 y 3 -- el
+ * (bulletin-content.ts): sin sub/superíndice ni tamaños de letra a propósito.
+ * Las tablas y los colores existen para que lo copiado desde Word llegue tal
+ * cual; el HTML resultante se valida en renderNewsHTML. "Títulos/subtítulos" son heading niveles 2 y 3 -- el
  * nivel 1 lo sigue usando el título de la noticia (news.title), fuera del
  * editor.
  */
@@ -30,6 +35,13 @@ export const NEWS_EXTENSIONS: Extensions = [
     autolink: true,
     HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
   }),
+  TextStyle,
+  Color,
+  Highlight.configure({ multicolor: true }),
+  Table.configure({ resizable: false }),
+  TableRow,
+  BulletinTableHeader,
+  BulletinTableCell,
 ];
 
 export const EMPTY_NEWS_CONTENT: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
@@ -111,6 +123,15 @@ function renderInlineHTML(nodes: JSONContent[] | undefined): string {
       if (has("italic")) html = `<em>${html}</em>`;
       if (has("underline")) html = `<u>${html}</u>`;
 
+      const color = marks.find((m) => m.type === "textStyle")?.attrs?.color;
+      if (isSafeColor(color)) html = `<span style="color:${color}">${html}</span>`;
+
+      const highlightMark = marks.find((m) => m.type === "highlight");
+      if (highlightMark) {
+        const hlColor = highlightMark.attrs?.color;
+        html = `<mark${isSafeColor(hlColor) ? ` style="background-color:${hlColor}"` : ""}>${html}</mark>`;
+      }
+
       const linkMark = marks.find((m) => m.type === "link");
       const href = linkMark?.attrs?.href;
       if (isSafeUrl(href)) {
@@ -123,6 +144,22 @@ function renderInlineHTML(nodes: JSONContent[] | undefined): string {
 
 function renderListItemsHTML(items: JSONContent[] | undefined): string {
   return (items ?? []).map((item) => `<li>${renderBlocksHTML(item.content)}</li>`).join("");
+}
+
+function renderTableCellHTML(cell: JSONContent): string {
+  const tag = cell.type === "tableHeader" ? "th" : "td";
+  const attrs: string[] = [];
+  const colspan = typeof cell.attrs?.colspan === "number" ? cell.attrs.colspan : 1;
+  const rowspan = typeof cell.attrs?.rowspan === "number" ? cell.attrs.rowspan : 1;
+  if (colspan > 1) attrs.push(`colspan="${colspan}"`);
+  if (rowspan > 1) attrs.push(`rowspan="${rowspan}"`);
+  if (isSafeColor(cell.attrs?.backgroundColor)) attrs.push(`style="background-color:${cell.attrs!.backgroundColor}"`);
+  return `<${tag}${attrs.length ? " " + attrs.join(" ") : ""}>${renderBlocksHTML(cell.content)}</${tag}>`;
+}
+
+function renderTableHTML(node: JSONContent): string {
+  const rows = (node.content ?? []).map((row) => `<tr>${(row.content ?? []).map(renderTableCellHTML).join("")}</tr>`).join("");
+  return `<div class="bulletin-table-wrap"><table>${rows}</table></div>`;
 }
 
 function renderBlocksHTML(nodes: JSONContent[] | undefined): string {
@@ -144,6 +181,8 @@ function renderBlocksHTML(nodes: JSONContent[] | undefined): string {
           return `<ul>${renderListItemsHTML(node.content)}</ul>`;
         case "orderedList":
           return `<ol>${renderListItemsHTML(node.content)}</ol>`;
+        case "table":
+          return renderTableHTML(node);
         default:
           return "";
       }
