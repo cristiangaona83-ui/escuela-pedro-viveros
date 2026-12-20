@@ -120,9 +120,81 @@ function cleanStyles(body: HTMLElement, doc: Document) {
   });
 }
 
+const NATIVE_BOLD = /^(B|STRONG|TH|H[1-6])$/;
+const NATIVE_ITALIC = /^(I|EM|CITE|ADDRESS)$/;
+const NATIVE_UNDERLINE = /^(U|INS|A)$/;
+const NATIVE_STRIKE = /^(S|STRIKE|DEL)$/;
+const NATIVE_SIZE = /^(H[1-6]|SUB|SUP|SMALL|BIG)$/;
+const TRANSPARENT = /^(rgba\(0, 0, 0, 0\)|transparent)$/;
+
+/**
+ * Word no escribe el formato en cada texto: lo deja en una hoja de estilos con
+ * clases (estilos de párrafo, de tabla, encabezados...). Para no perderlo, el
+ * HTML se carga en un marco oculto, el navegador calcula el estilo real de cada
+ * elemento y se anota en el propio elemento lo que se ve distinto de su
+ * contenedor (negrita, cursiva, subrayado, color, tamaño, fondo y alineación).
+ */
+function resolveCssStyles(doc: Document): { body: HTMLElement; doc: Document; dispose: () => void } | null {
+  let iframe: HTMLIFrameElement | null = null;
+  try {
+    iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-same-origin");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.tabIndex = -1;
+    iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:900px;height:900px;border:0;visibility:hidden;pointer-events:none";
+    document.body.appendChild(iframe);
+    const idoc = iframe.contentDocument;
+    const win = iframe.contentWindow;
+    if (!idoc || !win) throw new Error("sin marco");
+    idoc.open();
+    idoc.write("<!doctype html>" + doc.documentElement.outerHTML);
+    idoc.close();
+    const body = idoc.body;
+
+    body.querySelectorAll<HTMLElement>("*").forEach((el) => {
+      const tag = el.tagName;
+      if (tag === "STYLE") return;
+      const cs = win.getComputedStyle(el);
+      const ps = win.getComputedStyle(el.parentElement ?? body);
+
+      if (Number(cs.fontWeight) >= 600 && Number(ps.fontWeight) < 600 && !NATIVE_BOLD.test(tag)) el.style.fontWeight = "bold";
+      if (cs.fontStyle === "italic" && ps.fontStyle !== "italic" && !NATIVE_ITALIC.test(tag)) el.style.fontStyle = "italic";
+      const deco = cs.textDecorationLine;
+      if (deco.includes("underline") && !NATIVE_UNDERLINE.test(tag)) el.style.textDecorationLine = "underline";
+      else if (deco.includes("line-through") && !NATIVE_STRIKE.test(tag)) el.style.textDecorationLine = "line-through";
+      if (tag !== "A" && cs.color !== ps.color) el.style.color = cs.color;
+      if (!NATIVE_SIZE.test(tag) && cs.fontSize !== ps.fontSize) el.style.fontSize = cs.fontSize;
+      if ((tag === "P" || /^H[1-3]$/.test(tag)) && ["center", "right", "justify"].includes(cs.textAlign) && cs.textAlign !== ps.textAlign) {
+        el.style.textAlign = cs.textAlign;
+      }
+
+      if (tag === "TD" || tag === "TH") {
+        // El sombreado puede estar en la celda, en la fila o en toda la tabla.
+        let holder: Element | null = el;
+        while (holder && holder !== body) {
+          const bg = win.getComputedStyle(holder).backgroundColor;
+          if (!TRANSPARENT.test(bg)) {
+            el.style.backgroundColor = bg;
+            break;
+          }
+          holder = holder.parentElement;
+        }
+      } else if (!TRANSPARENT.test(cs.backgroundColor) && cs.backgroundColor !== ps.backgroundColor && (tag === "SPAN" || tag === "FONT")) {
+        el.style.backgroundColor = cs.backgroundColor;
+      }
+    });
+
+    const owner = iframe;
+    return { body, doc: idoc, dispose: () => owner.remove() };
+  } catch {
+    iframe?.remove();
+    return null;
+  }
+}
+
 /**
  * Ordena el HTML que Word (o Excel) deja en el portapapeles para que llegue al
- * informativo tal cual: tablas con sus colores, listas reales, colores y
+ * informativo tal cual: tablas con sus colores, listas reales, negritas, colores y
  * tamaños de letra permitidos. El contenido copiado dentro del propio editor
  * no se toca. Solo corre en el navegador.
  */
@@ -131,7 +203,7 @@ export function cleanPastedHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const body = doc.body;
 
-  body.querySelectorAll("style, script, meta, link, title").forEach((el) => el.remove());
+  doc.querySelectorAll("script, meta, link, title").forEach((el) => el.remove());
   // Etiquetas propias de Word (o:p, v:shape...): llevan solo espacios o dibujos.
   body.querySelectorAll("*").forEach((el) => {
     if (el.tagName.includes(":")) el.remove();
@@ -142,6 +214,13 @@ export function cleanPastedHtml(html: string): string {
   });
 
   convertLists(body, doc);
-  cleanStyles(body, doc);
-  return body.innerHTML;
+
+  // Si traía hoja de estilos, se calcula el formato real; si no, el que cada texto trae escrito basta.
+  const resolved = doc.querySelector("style") ? resolveCssStyles(doc) : null;
+  const target = resolved?.body ?? body;
+  target.querySelectorAll("style").forEach((el) => el.remove());
+  cleanStyles(target, resolved?.doc ?? doc);
+  const out = target.innerHTML;
+  resolved?.dispose();
+  return out;
 }
