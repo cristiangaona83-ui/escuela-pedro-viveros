@@ -100,14 +100,22 @@ export function EvaluationGradeSheet({ sheet, gradingConfig }: { sheet: Evaluati
         })
       )
     );
-    const failed = results.filter((r) => r.status === "rejected" || (r.status === "fulfilled" && !r.value.ok)).length;
+    const failures = results.filter(
+      (r): r is PromiseFulfilledResult<{ ok: false; error: string }> => r.status === "fulfilled" && !r.value.ok
+    );
+    const rejected = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+    const failed = failures.length + rejected.length;
     setSaving(false);
     setReasonModalOpen(false);
     setReason("");
     setReasonNote("");
 
     if (failed > 0) {
-      showToast("error", `${dirtyRows.length - failed} de ${dirtyRows.length} notas guardadas. ${failed} fallaron — vuelve a intentar.`);
+      const firstError = failures[0]?.value.error ?? String(rejected[0]?.reason ?? "Error desconocido.");
+      showToast(
+        "error",
+        `${dirtyRows.length - failed} de ${dirtyRows.length} notas guardadas. ${failed} fallaron: ${firstError}`
+      );
     } else {
       showToast("success", `${dirtyRows.length} nota${dirtyRows.length === 1 ? "" : "s"} guardada${dirtyRows.length === 1 ? "" : "s"}.`);
     }
