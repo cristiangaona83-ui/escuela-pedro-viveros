@@ -17,6 +17,7 @@ import {
 } from "@/lib/matricula";
 import { MEALS_DISCLAIMER, MEALS_SECTION_TITLE, mealsApply } from "@/lib/meals";
 import { MealsFields } from "./MealsFields";
+import { GuardianDocumentField } from "./GuardianDocumentField";
 import { NOT_CONDITIONING, OTHER_SUPPORT_EXAMPLES, OTHER_SUPPORT_QUESTION, PIE_OPTIONS, SUPPORT_SECTION_TITLE, pieBackgroundText, pieQuestion } from "@/lib/pie";
 
 const STEPS = [
@@ -298,9 +299,7 @@ export function MatriculaForm({
             <FormField label="Nombre completo" htmlFor="g_name" required error={err("guardian.full_name")}>
               <Input id="g_name" value={data.guardian.full_name} onChange={(e) => setContact("guardian", "full_name", e.target.value)} />
             </FormField>
-            <FormField label={mode === "staff" ? "RUN / IPA / documento" : "RUN / RUT"} htmlFor="g_run" required error={err("guardian.run")}>
-              <Input id="g_run" value={data.guardian.run} onChange={(e) => setContact("guardian", "run", e.target.value)} autoComplete="off" />
-            </FormField>
+            <GuardianDocumentField id="g_run" value={data.guardian.run} onChange={(v) => setContact("guardian", "run", v)} required error={err("guardian.run")} />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Vínculo con estudiante" htmlFor="g_rel" required error={err("guardian.relationship")}>
@@ -333,9 +332,7 @@ export function MatriculaForm({
             <FormField label="Nombre completo" htmlFor="s_name">
               <Input id="s_name" value={data.substitute.full_name} onChange={(e) => setContact("substitute", "full_name", e.target.value)} />
             </FormField>
-            <FormField label={mode === "staff" ? "RUN / IPA / documento" : "RUN / RUT"} htmlFor="s_run">
-              <Input id="s_run" value={data.substitute.run} onChange={(e) => setContact("substitute", "run", e.target.value)} autoComplete="off" />
-            </FormField>
+            <GuardianDocumentField id="s_run" value={data.substitute.run} onChange={(v) => setContact("substitute", "run", v)} error={err("substitute.run")} />
             <FormField label="Vínculo con estudiante" htmlFor="s_rel">
               <Input id="s_rel" value={data.substitute.relationship} onChange={(e) => setContact("substitute", "relationship", e.target.value)} />
             </FormField>
