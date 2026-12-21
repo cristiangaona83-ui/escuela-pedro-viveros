@@ -15,8 +15,36 @@ export function displayId(value: string | null | undefined): string {
 
 /** Un documento que no es de formato RUN (tiene letras distintas del dígito verificador K). */
 export function isOtherDocument(value: string): boolean {
-  const clean = value.replace(/[.s-]/g, "");
+  const clean = value.replace(/[.\s-]/g, "");
   return /[A-JL-Z]/i.test(clean) || /K./i.test(clean);
+}
+
+/**
+ * Documento de identidad extranjero (apoderado sin RUN ni IPA): se guarda en
+ * el mismo campo como "número (país)", p. ej. "6123456 (Bolivia)". El país
+ * hace que nunca se confunda con un RUN chileno (ver isOtherDocument).
+ */
+export function formatForeignDocument(number: string, country: string): string {
+  const n = number.trim();
+  const c = country.trim();
+  if (!n) return "";
+  return c ? `${n} (${c})` : n;
+}
+
+/** "6123456 (Bolivia)" -> { number: "6123456", country: "Bolivia" }. Otro documento: todo va en número. */
+export function parseForeignDocument(value: string): { number: string; country: string } {
+  const match = /^(.*\S)\s*\(([^()]+)\)\s*$/.exec(value.trim());
+  return match ? { number: match[1].trim(), country: match[2].trim() } : { number: value.trim(), country: "" };
+}
+
+/** Documento del apoderado: un RUN/IPA válido o un documento extranjero (con país o con letras). */
+export function isValidGuardianDocument(value: string): boolean {
+  return isValidRun(value) || isOtherDocument(value);
+}
+
+/** Cómo se guarda: un RUN/IPA se normaliza ("12345678-5"); otro documento se guarda como se escribió. */
+export function guardianDocumentValue(value: string): string {
+  return isOtherDocument(value) ? value.trim() : cleanRun(value);
 }
 
 /** Valida un RUN chileno (cuerpo numérico + dígito verificador, módulo 11). */

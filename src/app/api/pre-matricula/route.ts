@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { prematriculaSchema } from "@/lib/matricula";
-import { cleanRun } from "@/lib/run";
+import { cleanRun, guardianDocumentValue } from "@/lib/run";
 
 export const runtime = "nodejs";
 
@@ -37,8 +37,9 @@ export async function POST(request: Request) {
   const normalized = {
     ...data,
     run: cleanRun(data.run),
-    guardian: { ...data.guardian, run: cleanRun(data.guardian.run) },
-    substitute: { ...data.substitute, run: data.substitute.run ? cleanRun(data.substitute.run) : "" },
+    // RUN/IPA normalizado; un documento extranjero ("6123456 (Bolivia)") se guarda como se escribió.
+    guardian: { ...data.guardian, run: guardianDocumentValue(data.guardian.run) },
+    substitute: { ...data.substitute, run: data.substitute.run ? guardianDocumentValue(data.substitute.run) : "" },
   };
   const studentName = [data.first_names, data.paternal_last_name, data.maternal_last_name].filter(Boolean).join(" ");
 

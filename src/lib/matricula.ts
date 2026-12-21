@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cleanRun, isOtherDocument, isValidRun } from "@/lib/run";
+import { cleanRun, guardianDocumentValue, isValidGuardianDocument, isValidRun } from "@/lib/run";
 import type { PieStatus } from "@/lib/pie";
 import { MEALS_DETAIL_MAX, emptyMeals, type MealsData } from "@/lib/meals";
 
@@ -196,10 +196,15 @@ export function validateStep(data: MatriculaFormData, step: 1 | 2 | 3, mode: "st
     need("address_commune", data.address_commune);
     need("guardian.full_name", data.guardian.full_name);
     if (!data.guardian.run.trim()) errors["guardian.run"] = "Obligatorio";
-    else if (!isValidRun(data.guardian.run) && !(mode === "staff" && isOtherDocument(data.guardian.run))) errors["guardian.run"] = "RUN inválido";
+    else if (!isValidGuardianDocument(data.guardian.run))
+      errors["guardian.run"] = "RUN inválido. Si no tiene RUN ni IPA, elige «Documento extranjero» e indica el país.";
     need("guardian.relationship", data.guardian.relationship);
     need("guardian.phone", data.guardian.phone);
     if (data.guardian.email.trim() && !/^\S+@\S+\.\S+$/.test(data.guardian.email.trim())) errors["guardian.email"] = "Correo inválido";
+  }
+
+  if (step === 2 && data.substitute.run.trim() && !isValidGuardianDocument(data.substitute.run)) {
+    errors["substitute.run"] = "RUN inválido. Si no tiene RUN ni IPA, elige «Documento extranjero» e indica el país.";
   }
 
   if (step === 3 && mode === "public") {
@@ -208,8 +213,8 @@ export function validateStep(data: MatriculaFormData, step: 1 | 2 | 3, mode: "st
   return errors;
 }
 
-/** Un RUN/IPA se normaliza; otro documento (pasaporte) se guarda como se escribió. */
-const documentValue = (value: string) => (isOtherDocument(value) ? value.trim() : cleanRun(value));
+/** Un RUN/IPA se normaliza; otro documento (extranjero, pasaporte) se guarda como se escribió. */
+const documentValue = guardianDocumentValue;
 
 /** Arma el payload de la función SQL register_student_enrollment. */
 export function toRegisterPayload(
@@ -295,10 +300,10 @@ export const prematriculaSchema = z.object({
     address_sector: short,
     guardian: contactSchema.extend({
       full_name: short.min(1),
-      run: short.refine((v) => isValidRun(v), "RUN inválido"),
+      run: short.refine((v) => isValidGuardianDocument(v), "RUN inválido"),
       phone: short.min(1),
     }),
-    substitute: contactSchema,
+    substitute: contactSchema.extend({ run: short.refine((v) => !v || isValidGuardianDocument(v), "RUN inválido") }),
     emergency: z.object({ full_name: short, phone: short }),
     pickup: z.array(z.object({ full_name: short, relationship: short, phone: short })).max(8),
     pickup_restriction: long,
