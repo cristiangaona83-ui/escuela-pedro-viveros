@@ -257,10 +257,10 @@ export function MatriculaForm({
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField label="RUN / RUT" htmlFor="run" required error={err("run")} hint="Con guion, ej. 12345678-5">
+            <FormField label="RUN / RUT" htmlFor="run" required={!data.ipe.trim()} error={err("run")} hint="Con guion, ej. 12345678-5. Si es extranjero sin RUN, déjalo vacío y llena el IPE.">
               <Input id="run" value={data.run} onChange={(e) => set("run", e.target.value)} inputMode="text" autoComplete="off" />
             </FormField>
-            <FormField label="IPE (si corresponde)" htmlFor="ipe">
+            <FormField label="IPE (estudiante extranjero)" htmlFor="ipe" error={err("ipe")} hint="Identificador Provisorio Escolar">
               <Input id="ipe" value={data.ipe} onChange={(e) => set("ipe", e.target.value)} />
             </FormField>
             <FormField label="Fecha de nacimiento" htmlFor="birth_date" required error={err("birth_date")}>

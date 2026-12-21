@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { prematriculaSchema } from "@/lib/matricula";
-import { cleanRun, guardianDocumentValue } from "@/lib/run";
+import { cleanRun, guardianDocumentValue, studentIdentifier } from "@/lib/run";
 
 export const runtime = "nodejs";
 
@@ -47,7 +47,8 @@ export async function POST(request: Request) {
     id,
     campaign_id: campaign.id,
     status: "pendiente",
-    student_run: normalized.run,
+    // Sin RUN, el estudiante extranjero se identifica por su IPE.
+    student_run: studentIdentifier(normalized.run, data.ipe),
     student_name: studentName,
     level_requested: data.level_requested,
     admission_type: data.admission_type,

@@ -16,7 +16,7 @@ import { getMatriculaFichaData } from "@/services/matricula-ficha";
 import { commitmentsTemplate, responsibleFor, responsibleLine } from "@/config/enrollment-documents";
 import { getEnrollmentResponsibles } from "@/services/school-config";
 import { pieApplies } from "@/lib/pie";
-import { cleanRun } from "@/lib/run";
+import { studentIdentifier } from "@/lib/run";
 import { getEnrollmentPieStatus, getPieBackground } from "@/services/pie-status";
 import { mealsApply } from "@/lib/meals";
 import { getEnrollmentMeals } from "@/services/school-meals";
@@ -121,8 +121,8 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
   let pie: { year: number; known: boolean; background: string | null } | null = null;
   if (yearId && pieApplies(yearLabel)) {
     let studentId = continuityName ? student! : null;
-    if (!studentId && initial.run) {
-      const { data: found } = await supabase.from("students").select("id").eq("run", cleanRun(initial.run)).maybeSingle();
+    if (!studentId && studentIdentifier(initial.run, initial.ipe)) {
+      const { data: found } = await supabase.from("students").select("id").eq("run", studentIdentifier(initial.run, initial.ipe)).maybeSingle();
       studentId = found?.id ?? null;
     }
     pie = { year: Number(yearLabel), known: Boolean(studentId), background: studentId ? await getPieBackground(studentId, Number(yearLabel)) : null };
@@ -136,8 +136,8 @@ export default async function NuevaMatriculaPage({ searchParams }: { searchParam
   // del año con información registrada, esa es la que se muestra. Sin información queda sin responder (nunca "No").
   if (yearId && mealsApply(yearLabel)) {
     let studentId = continuityName ? student! : null;
-    if (!studentId && initial.run) {
-      const { data: found } = await supabase.from("students").select("id").eq("run", cleanRun(initial.run)).maybeSingle();
+    if (!studentId && studentIdentifier(initial.run, initial.ipe)) {
+      const { data: found } = await supabase.from("students").select("id").eq("run", studentIdentifier(initial.run, initial.ipe)).maybeSingle();
       studentId = found?.id ?? null;
     }
     const { data: enrolled } = studentId

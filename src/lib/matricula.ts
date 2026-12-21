@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cleanRun, guardianDocumentValue, isValidGuardianDocument, isValidRun } from "@/lib/run";
+import { guardianDocumentValue, isValidGuardianDocument, isValidRun, studentIdentifier } from "@/lib/run";
 import type { PieStatus } from "@/lib/pie";
 import { MEALS_DETAIL_MAX, emptyMeals, type MealsData } from "@/lib/meals";
 
@@ -187,8 +187,13 @@ export function validateStep(data: MatriculaFormData, step: 1 | 2 | 3, mode: "st
   if (step === 1) {
     need("first_names", data.first_names);
     need("paternal_last_name", data.paternal_last_name);
-    if (!data.run.trim()) errors.run = "Obligatorio";
-    else if (!isValidRun(data.run)) errors.run = "RUN inválido (ej. 12345678-5)";
+    // El RUN es obligatorio salvo que el estudiante extranjero tenga IPE.
+    if (data.run.trim()) {
+      if (!isValidRun(data.run)) errors.run = "RUN inválido (ej. 12345678-5)";
+    } else if (!data.ipe.trim()) {
+      errors.run = "Ingresa el RUN o, si es extranjero sin RUN, el IPE";
+    }
+    if (data.ipe.trim() && data.ipe.replace(/[.\s-]/g, "").length < 5) errors.ipe = "IPE incompleto";
     need("birth_date", data.birth_date);
     if (!data.admission_type) errors.admission_type = "Elige el tipo de matrícula";
     if (mode === "public") need("level_requested", data.level_requested, "Elige el curso al que postula");
@@ -232,7 +237,7 @@ export function toRegisterPayload(
       first_names: data.first_names,
       paternal_last_name: data.paternal_last_name,
       maternal_last_name: data.maternal_last_name,
-      run: cleanRun(data.run),
+      run: studentIdentifier(data.run, data.ipe),
       ipe: data.ipe,
       birth_date: data.birth_date,
       nationality: data.nationality,
@@ -289,7 +294,7 @@ export const prematriculaSchema = z.object({
     first_names: short.min(1),
     paternal_last_name: short.min(1),
     maternal_last_name: short,
-    run: short.refine((v) => isValidRun(v), "RUN inválido"),
+    run: short.refine((v) => !v || isValidRun(v), "RUN inválido"),
     ipe: short,
     birth_date: short.min(1),
     nationality: short,
@@ -323,6 +328,9 @@ export const prematriculaSchema = z.object({
     privacy_informed: z.literal(true),
     outings_informed: z.boolean(),
     image_authorization: z.enum(["", "autorizo", "no_autorizo"]),
+  }).refine((d) => d.run.trim() || d.ipe.replace(/[.\s-]/g, "").length >= 5, {
+    path: ["run"],
+    message: "Ingresa el RUN o, si es extranjero sin RUN, el IPE",
   }),
 });
 
