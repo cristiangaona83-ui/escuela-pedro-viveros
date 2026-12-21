@@ -1,3 +1,4 @@
+import { cleanRun } from "@/lib/run";
 import { createClient } from "@/lib/supabase/server";
 import { getStudent } from "@/services/students";
 import { listStudentGuardiansFull, listStudentGuardiansLimited } from "@/services/guardians";
@@ -113,7 +114,8 @@ export async function getMatriculaFichaData(studentId: string, academicYearId: s
     first_names: student.first_names,
     paternal_last_name: names.paternal,
     maternal_last_name: names.maternal,
-    run: student.run,
+    // Estudiante extranjero sin RUN: students.run guarda su IPE; en la ficha el RUN queda vacío.
+    run: student.ipe && cleanRun(student.ipe) === cleanRun(student.run) ? "" : student.run,
     ipe: student.ipe ?? "",
     birth_date: student.birth_date ?? "",
     nationality: student.nationality ?? "",

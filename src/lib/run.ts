@@ -62,3 +62,11 @@ export function isValidRun(value: string | null | undefined): boolean {
   const dv = rest === 11 ? "0" : rest === 10 ? "K" : String(rest);
   return dv === match[2];
 }
+
+/**
+ * Identificador del estudiante (students.run): el RUN si lo tiene; si no, el IPE
+ * (Identificador Provisorio Escolar de los estudiantes extranjeros), normalizado igual.
+ */
+export function studentIdentifier(run: string | null | undefined, ipe: string | null | undefined): string {
+  return (run ?? "").trim() ? cleanRun(run) : cleanRun(ipe);
+}
