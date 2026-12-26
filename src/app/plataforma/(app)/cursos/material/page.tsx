@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CourseResourceForm } from "@/features/course-resources/CourseResourceForm";
 import { CourseResourceActions } from "@/features/course-resources/CourseResourceActions";
-import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES, courseName } from "@/config/course-resources";
+import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES } from "@/config/course-resources";
 import { getCourseSpace } from "@/services/course-resources";
 import { getSessionContext } from "@/features/auth/session";
 import { canWrite } from "@/features/auth/can";
@@ -41,11 +41,11 @@ export default async function MaterialCursoPage() {
             <CardBody>
               <ul className="divide-y divide-slate-100">
                 {space.courses.map((course) => {
-                  const items = space.resources.filter((r) => r.course_id === course.id);
+                  const items = space.resources.filter((r) => course.ids.includes(r.course_id));
                   return (
                     <li key={course.id} className="py-3">
                       <p className="text-sm font-semibold text-slate-900">
-                        {courseName(course, space.courses)} <span className="font-normal text-slate-500">· {course.homeroom ?? "Sin jefatura"}</span>
+                        {course.name} <span className="font-normal text-slate-500">· {course.homeroom ?? "Sin jefatura"}</span>
                       </p>
                       {items.length === 0 ? (
                         <p className="mt-1 text-xs text-slate-400">Sin material.</p>
@@ -77,7 +77,7 @@ export default async function MaterialCursoPage() {
           </Card>
           <Card className="order-1 h-fit lg:order-2">
             <CardBody>
-              <CourseResourceForm courses={space.courses.map((c) => ({ id: c.id, name: courseName(c, space.courses) }))} />
+              <CourseResourceForm courses={space.courses.map((c) => ({ id: c.id, name: c.name }))} />
             </CardBody>
           </Card>
         </div>

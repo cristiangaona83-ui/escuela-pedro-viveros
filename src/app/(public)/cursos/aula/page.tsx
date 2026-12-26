@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Download, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/public/PageHeader";
-import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES, courseName } from "@/config/course-resources";
+import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES } from "@/config/course-resources";
 import { getCourseSpace } from "@/services/course-resources";
 
 export const metadata: Metadata = {
@@ -27,10 +27,10 @@ export default async function CursosAulaPage() {
         ) : (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {space.courses.map((course) => {
-              const items = space.resources.filter((r) => r.course_id === course.id && r.published);
+              const items = space.resources.filter((r) => course.ids.includes(r.course_id) && r.published);
               return (
                 <article key={course.id} className="flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h2 className="text-lg font-semibold text-slate-900">{courseName(course, space.courses)}</h2>
+                  <h2 className="text-lg font-semibold text-slate-900">{course.name}</h2>
                   <p className="mt-2 flex items-start gap-2 text-sm text-slate-600">
                     <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
                     <span>

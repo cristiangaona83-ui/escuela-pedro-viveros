@@ -1,16 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { COURSE_SPACE_YEAR, sortCourses } from "@/config/course-resources";
+import { COURSE_SPACE_YEAR, courseRooms, type CourseRoom } from "@/config/course-resources";
 import type { CourseResourceRow } from "@/types/database";
 
-export interface PublicCourseSpace {
-  id: string;
-  level: string;
-  letter: string;
-  homeroom: string | null;
-}
-
 /** Cursos del año con su jefatura y el material visible para quien consulta (RLS). null = aún no disponible. */
-export async function getCourseSpace(): Promise<{ courses: PublicCourseSpace[]; resources: CourseResourceRow[] } | null> {
+export async function getCourseSpace(): Promise<{ courses: CourseRoom[]; resources: CourseResourceRow[] } | null> {
   try {
     const supabase = await createClient();
     const { data: courses, error } = await supabase.rpc("public_courses", { p_year: COURSE_SPACE_YEAR });
@@ -18,9 +11,9 @@ export async function getCourseSpace(): Promise<{ courses: PublicCourseSpace[]; 
     const { data: resources } = await supabase
       .from("course_resources")
       .select("*")
-      .in("course_id", (courses as PublicCourseSpace[]).map((c) => c.id))
+      .in("course_id", courses.map((c) => c.id))
       .order("created_at", { ascending: true });
-    return { courses: sortCourses(courses as PublicCourseSpace[]), resources: (resources ?? []) as CourseResourceRow[] };
+    return { courses: courseRooms(courses), resources: (resources ?? []) as CourseResourceRow[] };
   } catch {
     return null;
   }

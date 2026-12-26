@@ -17,11 +17,34 @@ const position = (level: string) => {
   return i < 0 ? ORDER.length : i;
 };
 
-export function sortCourses<T extends { level: string; letter: string }>(courses: T[]): T[] {
-  return [...courses].sort((a, b) => position(a.level) - position(b.level) || a.letter.localeCompare(b.letter));
+/** Niveles que comparten sala y se muestran como un solo curso. */
+const COMBINED = ["Prekínder", "Kínder"];
+
+export interface CourseRoom {
+  /** Curso donde se guarda lo que se publique. */
+  id: string;
+  /** Todos los cursos de la sala (el combinado tiene más de uno). */
+  ids: string[];
+  name: string;
+  homeroom: string | null;
 }
 
-/** La letra solo se muestra cuando un nivel tiene más de un curso. */
-export function courseName(course: { level: string; letter: string }, all: { level: string }[]): string {
-  return all.filter((c) => c.level === course.level).length > 1 ? `${course.level} ${course.letter}` : course.level;
+/** Ordena los cursos, une Prekínder y Kínder, y muestra la letra solo si un nivel tiene más de un curso. */
+export function courseRooms(courses: { id: string; level: string; letter: string; homeroom: string | null }[]): CourseRoom[] {
+  const sorted = [...courses].sort((a, b) => position(a.level) - position(b.level) || a.letter.localeCompare(b.letter));
+  const rooms = new Map<string, typeof sorted>();
+  for (const c of sorted) {
+    const key = COMBINED.includes(c.level) ? `combinado:${c.letter}` : c.id;
+    rooms.set(key, [...(rooms.get(key) ?? []), c]);
+  }
+  return [...rooms.values()].map((room) => {
+    const names = room.map((c) => (sorted.filter((o) => o.level === c.level).length > 1 ? `${c.level} ${c.letter}` : c.level));
+    const teachers = [...new Set(room.map((c) => c.homeroom).filter(Boolean))];
+    return {
+      id: room[0].id,
+      ids: room.map((c) => c.id),
+      name: room.length > 1 ? `${names.join(" y ")} (curso combinado)` : names[0],
+      homeroom: teachers.join(" y ") || null,
+    };
+  });
 }
