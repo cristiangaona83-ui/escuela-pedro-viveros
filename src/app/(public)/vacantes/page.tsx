@@ -66,6 +66,14 @@ export default async function VacantesPage() {
                     </tr>
                   ))}
                 </tbody>
+                <tfoot className="border-t-2 border-brand-700 bg-brand-50 font-semibold text-brand-900">
+                  <tr>
+                    <th scope="row" className="px-3 py-3 text-left font-semibold sm:px-4">Total</th>
+                    <td className="px-1.5 py-3 text-center sm:px-4">{rows.length * content.capacity}</td>
+                    <td className="px-1.5 py-3 text-center sm:px-4">{rows.reduce((sum, row) => sum + row.enrolled, 0)}</td>
+                    <td className="px-2 py-3 text-center sm:px-4">{rows.reduce((sum, row) => sum + row.available, 0)}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
             <p className="mt-3 text-sm leading-6 text-slate-500">
