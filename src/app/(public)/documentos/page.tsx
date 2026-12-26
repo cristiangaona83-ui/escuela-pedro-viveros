@@ -7,17 +7,30 @@ import { Badge } from "@/components/ui/Badge";
 import { formatDate } from "@/lib/utils";
 import { formatBulletinDate } from "@/lib/bulletin-content";
 import { getPublicDocuments, getPublishedBulletins, getPublicCircularesInformativas } from "@/services/public-content";
-import { getEnrollmentContent } from "@/services/school-config";
+import { getEnrollmentContent, getVacanciesContent } from "@/services/school-config";
+import { bannerStatus } from "@/config/enrollment";
 
 export const metadata: Metadata = { title: "Documentos Institucionales" };
 
 export default async function DocumentosPage() {
-  const [documents, bulletins, circulares, enrollment] = await Promise.all([
+  const [documents, bulletins, circulares, enrollment, vacancies] = await Promise.all([
     getPublicDocuments(),
     getPublishedBulletins(),
     getPublicCircularesInformativas(),
     getEnrollmentContent(),
+    getVacanciesContent(),
   ]);
+
+  // Igual que la portada: cerrada la matrícula, se destaca el comunicado con los cupos.
+  const highlight =
+    vacancies.published && bannerStatus(enrollment) !== "visible"
+      ? {
+          title: vacancies.title,
+          text: vacancies.showTable ? "Comunicado oficial y cupos disponibles por curso." : "Comunicado oficial.",
+          href: "/vacantes",
+          button: vacancies.showTable ? "Ver comunicado y cupos" : "Ver comunicado",
+        }
+      : { title: enrollment.title, text: enrollment.bannerSubtitle, href: "/matricula", button: "Ver informativo" };
 
   return (
     <>
@@ -34,15 +47,15 @@ export default async function DocumentosPage() {
               <ClipboardSignature className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-medium text-slate-900">{enrollment.title}</p>
-              <p className="mt-1 text-sm text-slate-600">{enrollment.bannerSubtitle}</p>
+              <p className="font-medium text-slate-900">{highlight.title}</p>
+              <p className="mt-1 text-sm text-slate-600">{highlight.text}</p>
             </div>
           </div>
           <Link
-            href="/matricula"
+            href={highlight.href}
             className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-white px-3.5 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100"
           >
-            <Eye className="h-4 w-4" /> Ver informativo
+            <Eye className="h-4 w-4" /> {highlight.button}
           </Link>
         </div>
       </section>
