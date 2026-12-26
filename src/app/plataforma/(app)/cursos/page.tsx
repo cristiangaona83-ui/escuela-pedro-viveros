@@ -29,6 +29,9 @@ export default async function CursosPlataformaPage() {
         </div>
         {allowedToWrite && (
           <div className="flex flex-wrap gap-2">
+            <LinkButton href="/plataforma/cursos/material" variant="secondary">
+              Material por curso (web)
+            </LinkButton>
             <LinkButton href="/plataforma/cursos/jefaturas" variant="secondary">
               <UserCog className="h-4 w-4" /> Jefaturas
             </LinkButton>

@@ -52,6 +52,7 @@ export const PLATFORM_NAV: PlatformNavItem[] = [
   { label: "Cursos", href: "/plataforma/cursos", icon: "School", roles: ["director", "utp", "administrativo", "docente", "inspectoria_general"], group: "utp" },
   { label: "Estudiantes", href: "/plataforma/estudiantes", icon: "Users", roles: ["director", "utp", "administrativo", "docente", "pie", "convivencia", "superadmin", "inspectoria_general"], group: "utp" },
   { label: "Asignaturas", href: "/plataforma/asignaturas", icon: "BookOpen", roles: ["director", "utp", "superadmin"], group: "utp" },
+  { label: "Material por curso (web)", href: "/plataforma/cursos/material", icon: "FolderOpen", roles: ["director", "utp", "superadmin"], group: "utp" },
   { label: "Carga docente", href: "/plataforma/cursos/carga-docente", icon: "Briefcase", roles: ["director", "utp", "superadmin"], group: "utp" },
   { label: "Jefaturas", href: "/plataforma/cursos/jefaturas", icon: "UserCog", roles: ["director", "utp", "superadmin"], group: "utp" },
   { label: "Evaluaciones", href: "/plataforma/evaluaciones", icon: "ClipboardList", roles: ["director", "utp", "docente", "superadmin"], group: "utp" },

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { COURSE_SPACE_YEAR } from "@/config/course-resources";
 import { PageHeader } from "@/components/public/PageHeader";
 import { CourseTeamCard, StaffMemberCard } from "@/components/public/CourseTeamCard";
 import type { CourseTeamMember } from "@/config/course-team";
@@ -20,6 +23,18 @@ export default async function CursosPage() {
       <PageHeader eyebrow="Docentes y Asistentes" title="Nuestros Cursos" />
 
       <section className="mx-auto max-w-4xl px-4 pt-14 sm:px-6 lg:px-8">
+        <Link
+          href="/cursos/aula"
+          className="mb-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-center transition-colors hover:border-brand-700 sm:flex-row sm:text-left"
+        >
+          <span>
+            <span className="block font-heading text-lg font-medium text-slate-900">Cursos {COURSE_SPACE_YEAR}</span>
+            <span className="block text-sm text-slate-600">Profesores jefes, listas de útiles y avisos de cada curso.</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-700">
+            Ver cursos <ArrowRight className="h-4 w-4" aria-hidden />
+          </span>
+        </Link>
         <p className="text-justify text-[15px] leading-relaxed text-slate-600 sm:text-base">
           Desde Prekínder hasta 8° Básico, cada curso de nuestra escuela cuenta con un docente de jefatura que
           acompaña el proceso educativo y formativo de sus estudiantes. En los niveles que corresponde, este

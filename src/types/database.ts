@@ -744,6 +744,18 @@ export type CircularInformativaRow = {
   updated_at: string;
 }
 
+export type CourseResourceRow = {
+  id: string;
+  course_id: string;
+  category: "utiles" | "horario" | "lectura" | "aviso" | "otro";
+  title: string;
+  description: string | null;
+  file_url: string | null;
+  published: boolean;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type DocumentRow = {
   id: string;
   title: string;
@@ -1644,6 +1656,10 @@ export interface Database {
         Args: { p_year: number };
         Returns: { level: string; letter: string; combined_group: string | null; enrolled: number }[];
       };
+      public_courses: {
+        Args: { p_year: number };
+        Returns: { id: string; level: string; letter: string; homeroom: string | null }[];
+      };
       log_audit: {
         Args: {
           p_action: string;
@@ -1985,6 +2001,7 @@ export interface Database {
       bulletin_recipients: CrudTable<BulletinRecipientRow>;
       bulletin_email_log: CrudTable<BulletinEmailLogRow>;
       documents: CrudTable<DocumentRow>;
+      course_resources: CrudTable<CourseResourceRow>;
       circulares_informativas: CrudTable<CircularInformativaRow>;
       prematricula_campaigns: CrudTable<PrematriculaCampaignRow>;
       prematricula_requests: CrudTable<PrematriculaRequestRow>;
