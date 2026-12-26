@@ -8,7 +8,7 @@ import type { CourseTeamMember } from "@/config/course-team";
 import { getPublicCourseTeams, getSubjectTeachersPublic } from "@/services/public-content";
 import { resolveStaffPhoto } from "@/lib/staff-photo";
 
-export const metadata: Metadata = { title: "Nuestros Cursos" };
+export const metadata: Metadata = { title: "Nuestros Equipos de Aula" };
 
 function toMember(fullName: string, role: string, photoUrl: string | null, initials: string | null): { member: CourseTeamMember; hasPhoto: boolean } {
   const { src, hasPhoto } = resolveStaffPhoto(photoUrl);
@@ -20,7 +20,7 @@ export default async function CursosPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Docentes y Asistentes" title="Nuestros Cursos" />
+      <PageHeader eyebrow="Docentes y Asistentes" title="Nuestros Equipos de Aula" />
 
       <section className="mx-auto max-w-4xl px-4 pt-14 sm:px-6 lg:px-8">
         <Link

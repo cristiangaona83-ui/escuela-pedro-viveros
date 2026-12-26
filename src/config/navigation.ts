@@ -6,7 +6,7 @@ export const PUBLIC_NAV = [
   { label: "Proyecto Educativo", href: "/proyecto-educativo" },
   { label: "Equipo Directivo", href: "/equipo-directivo" },
   { label: "Equipo PIE", href: "/equipo-pie" },
-  { label: "Docentes y Asistentes", href: "/cursos" },
+  { label: "Equipos de Aula", href: "/cursos" },
   { label: "Asistentes de la Educación", href: "/asistentes-de-la-educacion" },
   { label: "Noticias", href: "/noticias" },
   { label: "Galería", href: "/galeria" },

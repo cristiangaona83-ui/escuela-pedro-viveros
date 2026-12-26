@@ -14,7 +14,7 @@ const NAV_LINE_BREAKS: Record<string, [string, string]> = {
   "Proyecto Educativo": ["Proyecto", "Educativo"],
   "Equipo Directivo": ["Equipo", "Directivo"],
   "Equipo PIE": ["Equipo", "PIE"],
-  "Docentes y Asistentes": ["Docentes y", "Asistentes"],
+  "Equipos de Aula": ["Equipos de", "Aula"],
   "Asistentes de la Educación": ["Asistentes de la", "Educación"],
 };
 
