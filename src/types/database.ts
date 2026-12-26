@@ -1640,6 +1640,10 @@ export interface Database {
         Args: { p_case_id: string };
         Returns: boolean;
       };
+      public_course_enrollment: {
+        Args: { p_year: number };
+        Returns: { level: string; letter: string; combined_group: string | null; enrolled: number }[];
+      };
       log_audit: {
         Args: {
           p_action: string;

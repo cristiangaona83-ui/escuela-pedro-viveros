@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ArrowRight, Newspaper, Clock, Quote } from "lucide-react";
 import { Hero } from "@/components/public/Hero";
 import { EnrollmentBanner } from "@/components/public/EnrollmentBanner";
+import { VacanciesBanner } from "@/components/public/VacanciesBanner";
 import { AdmissionAccess } from "@/components/public/AdmissionAccess";
 import { bannerStatus } from "@/config/enrollment";
 import { NewsCard } from "@/components/public/NewsCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/Button";
 import { getPublishedNews, getContentCards, getApprovedTestimonials } from "@/services/public-content";
-import { getInstitutionalProfile, getAdmissionContent, getHomeScheduleContent, getEnrollmentContent } from "@/services/school-config";
+import { getInstitutionalProfile, getAdmissionContent, getHomeScheduleContent, getEnrollmentContent, getVacanciesContent } from "@/services/school-config";
 import { resolveContentCardIcon } from "@/config/content-icons";
 import { SITE } from "@/config/site";
 
@@ -20,7 +21,7 @@ function initials(fullName: string): string {
 }
 
 export default async function HomePage() {
-  const [news, profile, admission, schedule, highlights, testimonials, enrollment] = await Promise.all([
+  const [news, profile, admission, schedule, highlights, testimonials, enrollment, vacancies] = await Promise.all([
     getPublishedNews(3),
     getInstitutionalProfile(),
     getAdmissionContent(),
@@ -28,11 +29,13 @@ export default async function HomePage() {
     getContentCards("inicio_destacados"),
     getApprovedTestimonials(3),
     getEnrollmentContent(),
+    getVacanciesContent(),
   ]);
 
   return (
     <>
       {bannerStatus(enrollment) === "visible" && <EnrollmentBanner content={enrollment} />}
+      {vacancies.published && bannerStatus(enrollment) !== "visible" && <VacanciesBanner content={vacancies} />}
 
       <Hero name={profile.name} slogan={profile.slogan} />
 

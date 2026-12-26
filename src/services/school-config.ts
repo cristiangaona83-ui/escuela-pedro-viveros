@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_VACANCIES, vacancyRows, type CourseEnrollment, type VacanciesContent, type VacancyRow } from "@/config/vacancies";
 import { DEFAULT_GRADING_CONFIG, type GradingConfig } from "@/config/grading";
 import { SITE } from "@/config/site";
 import { DEFAULT_ENROLLMENT, type EnrollmentContent } from "@/config/enrollment";
@@ -150,6 +151,28 @@ export async function getPromotionTexts(): Promise<PromotionTexts> {
 export async function getEnrollmentContent(): Promise<EnrollmentContent> {
   const stored = await getConfigValue<Partial<EnrollmentContent>>("matricula_proceso", {});
   return { ...DEFAULT_ENROLLMENT, ...stored };
+}
+
+/** Comunicado y cupos 2027 (editable en Sitio web → Cupos y comunicado). */
+export async function getVacanciesContent(): Promise<VacanciesContent> {
+  const stored = await getConfigValue<Partial<VacanciesContent>>("cupos_publicos", {});
+  return { ...DEFAULT_VACANCIES, ...stored };
+}
+
+/**
+ * Cupos por sala, calculados desde la matrícula registrada (migración 0083:
+ * solo entrega cantidades). null = todavía no se puede calcular.
+ */
+export async function getVacancyRows(content: VacanciesContent): Promise<VacancyRow[] | null> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("public_course_enrollment", { p_year: content.year });
+    if (error || !data) return null;
+    const rows = vacancyRows(data as CourseEnrollment[], content.capacity);
+    return rows.length ? rows : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Sección de Admisión (SAE / Anótate en la Lista), editable en Sitio web → Admisión SAE. */

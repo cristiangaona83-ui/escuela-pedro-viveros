@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Home, School, FileText, ArrowRight, ClipboardSignature, ListChecks } from "lucide-react";
+import { Home, School, FileText, ArrowRight, ClipboardSignature, ListChecks, Megaphone } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 
 export const metadata: Metadata = { title: "Sitio Web" };
 
 const SECTIONS = [
+  { title: "Cupos y comunicado", description: "Comunicado de cierre de matrículas y cupos disponibles por curso.", href: "/plataforma/administracion/sitio-web/cupos", icon: Megaphone },
   { title: "Admisión SAE", description: "Regularización Anótate en la Lista: fechas, pasos, avisos, enlaces oficiales y acceso en la portada.", href: "/plataforma/administracion/sitio-web/admision", icon: ListChecks },
   { title: "Matrícula", description: "Banner de la portada, informativo, calendario y documentación del proceso de matrícula.", href: "/plataforma/administracion/sitio-web/matricula", icon: ClipboardSignature },
   { title: "Inicio", description: "Horario de estudiantes y tarjetas destacadas.", href: "/plataforma/administracion/sitio-web/inicio", icon: Home },
