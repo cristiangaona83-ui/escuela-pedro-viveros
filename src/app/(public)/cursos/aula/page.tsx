@@ -10,11 +10,10 @@ export const metadata: Metadata = {
   description: `Profesor o profesora jefe de cada curso ${COURSE_SPACE_YEAR}, listas de útiles y avisos.`,
 };
 
-function SupplyListLink({ list, title, className }: { list: SupplyList; title: string; className?: string }) {
+function SupplyListLink({ list, className }: { list: SupplyList; className?: string }) {
   return (
     <li className={className}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{RESOURCE_CATEGORIES.utiles}</p>
-      <p className="text-sm font-medium text-slate-900">{title}</p>
+      <p className="text-sm font-medium text-slate-900">Lista de útiles {list.label}</p>
       <a
         href={list.file}
         target="_blank"
@@ -46,7 +45,7 @@ export default async function CursosAulaPage() {
             <h2 className="mt-10 text-xl font-semibold text-slate-900">Listas de útiles</h2>
             <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {SUPPLY_LISTS.map((list) => (
-                <SupplyListLink key={list.file} list={list} title={list.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" />
+                <SupplyListLink key={list.file} list={list} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" />
               ))}
             </ul>
           </>
@@ -68,7 +67,7 @@ export default async function CursosAulaPage() {
 
                   <ul className="mt-4 space-y-3 border-t border-slate-100 pt-4">
                     {supplies.map((list) => (
-                      <SupplyListLink key={list.file} list={list} title={`Lista de útiles ${list.label}`} />
+                      <SupplyListLink key={list.file} list={list} />
                     ))}
                     {items.length === 0 && supplies.length === 0 && <li className="text-sm text-slate-400">Aún no hay material publicado.</li>}
                     {items.map((item) => (
