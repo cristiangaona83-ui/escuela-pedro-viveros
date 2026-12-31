@@ -27,6 +27,32 @@ export interface CourseRoom {
   ids: string[];
   name: string;
   homeroom: string | null;
+  /** Niveles de la sala, en orden (el combinado tiene Prekínder y Kínder). */
+  levels: string[];
+}
+
+/** Listas de útiles oficiales (PDF en public/documents/utiles), una por nivel. 7° y 8° comparten lista. */
+export interface SupplyList {
+  levels: string[];
+  label: string;
+  file: string;
+}
+
+export const SUPPLY_LISTS: SupplyList[] = [
+  { levels: ["Prekínder"], label: "Prekínder", file: "/documents/utiles/lista-utiles-prekinder.pdf" },
+  { levels: ["Kínder"], label: "Kínder", file: "/documents/utiles/lista-utiles-kinder.pdf" },
+  { levels: ["1° Básico"], label: "1° Básico", file: "/documents/utiles/lista-utiles-1-basico.pdf" },
+  { levels: ["2° Básico"], label: "2° Básico", file: "/documents/utiles/lista-utiles-2-basico.pdf" },
+  { levels: ["3° Básico"], label: "3° Básico", file: "/documents/utiles/lista-utiles-3-basico.pdf" },
+  { levels: ["4° Básico"], label: "4° Básico", file: "/documents/utiles/lista-utiles-4-basico.pdf" },
+  { levels: ["5° Básico"], label: "5° Básico", file: "/documents/utiles/lista-utiles-5-basico.pdf" },
+  { levels: ["6° Básico"], label: "6° Básico", file: "/documents/utiles/lista-utiles-6-basico.pdf" },
+  { levels: ["7° Básico", "8° Básico"], label: "7° y 8° Básico", file: "/documents/utiles/lista-utiles-7-y-8-basico.pdf" },
+];
+
+/** Listas de útiles que corresponden a una sala (sin repetir la de 7° y 8°). */
+export function supplyListsFor(levels: string[]): SupplyList[] {
+  return SUPPLY_LISTS.filter((list) => list.levels.some((level) => levels.includes(level)));
 }
 
 /** Ordena los cursos, une Prekínder y Kínder, y muestra la letra solo si un nivel tiene más de un curso. */
@@ -45,6 +71,7 @@ export function courseRooms(courses: { id: string; level: string; letter: string
       ids: room.map((c) => c.id),
       name: room.length > 1 ? `${names.join(" y ")} (curso combinado)` : names[0],
       homeroom: teachers.join(" y ") || null,
+      levels: [...new Set(room.map((c) => c.level))],
     };
   });
 }
