@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Download, UserRound } from "lucide-react";
+import { ArrowLeft, Download, UserRound, UsersRound } from "lucide-react";
 import { PageHeader } from "@/components/public/PageHeader";
-import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES, SUPPLY_LISTS, supplyListsFor, type SupplyList } from "@/config/course-resources";
+import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES, SUPPLY_LISTS, assistantsFor, supplyListsFor, type SupplyList } from "@/config/course-resources";
 import { getCourseSpace } from "@/services/course-resources";
 
 export const metadata: Metadata = {
@@ -54,6 +54,7 @@ export default async function CursosAulaPage() {
             {space.courses.map((course) => {
               const items = space.resources.filter((r) => course.ids.includes(r.course_id) && r.published);
               const supplies = supplyListsFor(course.levels);
+              const assistants = assistantsFor(course.levels);
               return (
                 <article key={course.id} className="flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                   <h2 className="text-lg font-semibold text-slate-900">{course.name}</h2>
@@ -64,6 +65,15 @@ export default async function CursosAulaPage() {
                       {course.homeroom ?? "Por confirmar"}
                     </span>
                   </p>
+                  {assistants.map((a) => (
+                    <p key={a.name} className="mt-2 flex items-start gap-2 text-sm text-slate-600">
+                      <UsersRound className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+                      <span>
+                        <span className="block text-xs font-semibold uppercase tracking-wide text-slate-400">{a.role}</span>
+                        {a.name}
+                      </span>
+                    </p>
+                  ))}
 
                   <ul className="mt-4 space-y-3 border-t border-slate-100 pt-4">
                     {supplies.map((list) => (
