@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Newspaper, Clock, Quote } from "lucide-react";
+import { ArrowRight, Backpack, Newspaper, Clock, Quote } from "lucide-react";
 import { Hero } from "@/components/public/Hero";
 import { EnrollmentBanner } from "@/components/public/EnrollmentBanner";
 import { VacanciesBanner } from "@/components/public/VacanciesBanner";
@@ -12,6 +12,7 @@ import { getPublishedNews, getContentCards, getApprovedTestimonials } from "@/se
 import { getInstitutionalProfile, getAdmissionContent, getHomeScheduleContent, getEnrollmentContent, getVacanciesContent } from "@/services/school-config";
 import { resolveContentCardIcon } from "@/config/content-icons";
 import { SITE } from "@/config/site";
+import { COURSE_SPACE_YEAR, SUPPLY_LISTS } from "@/config/course-resources";
 
 function initials(fullName: string): string {
   const words = fullName.trim().split(/\s+/);
@@ -40,6 +41,34 @@ export default async function HomePage() {
       <Hero name={profile.name} slogan={profile.slogan} />
 
       {admission.published && admission.showHomeAccess && <AdmissionAccess content={admission} />}
+
+      <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8" aria-labelledby="listas-utiles">
+        <div className="flex flex-col gap-5 rounded-2xl border border-accent-200 bg-accent-50 px-5 py-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-white">
+              <Backpack className="h-6 w-6" strokeWidth={1.75} aria-hidden />
+            </span>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-accent-700">Apoderados y apoderadas</p>
+              <h2 id="listas-utiles" className="font-heading text-xl font-medium tracking-tight text-slate-900">
+                Listas de útiles {COURSE_SPACE_YEAR}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Revisa los materiales de cada curso y descárgalos en PDF.
+                {SUPPLY_LISTS.length > 0 && (
+                  <> Ya disponible: <span className="font-medium text-slate-900">{SUPPLY_LISTS.map((list) => list.label).join(", ")}</span>.</>
+                )}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/cursos/aula"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-500 px-5 text-sm font-medium text-white transition-colors hover:bg-accent-600"
+          >
+            Ver listas de útiles <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+      </section>
 
       <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 rounded-2xl border border-brand-100 bg-white px-5 py-5 shadow-sm sm:flex-row sm:items-center sm:gap-6 sm:px-6">
