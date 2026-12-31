@@ -27,6 +27,24 @@ export interface CourseRoom {
   ids: string[];
   name: string;
   homeroom: string | null;
+  /** Niveles de la sala, en orden (el combinado tiene Prekínder y Kínder). */
+  levels: string[];
+}
+
+/** Listas de útiles 2027 (PDF en public/documents/utiles). Se agrega una fila por cada lista que se publique. */
+export interface SupplyList {
+  levels: string[];
+  label: string;
+  file: string;
+}
+
+export const SUPPLY_LISTS: SupplyList[] = [
+  { levels: ["5° Básico"], label: "5° Básico", file: "/documents/utiles/lista-utiles-2027-5-basico.pdf" },
+];
+
+/** Listas de útiles que corresponden a una sala (sin repetir la de 7° y 8°). */
+export function supplyListsFor(levels: string[]): SupplyList[] {
+  return SUPPLY_LISTS.filter((list) => list.levels.some((level) => levels.includes(level)));
 }
 
 /** Ordena los cursos, une Prekínder y Kínder, y muestra la letra solo si un nivel tiene más de un curso. */
@@ -45,6 +63,7 @@ export function courseRooms(courses: { id: string; level: string; letter: string
       ids: room.map((c) => c.id),
       name: room.length > 1 ? `${names.join(" y ")} (curso combinado)` : names[0],
       homeroom: teachers.join(" y ") || null,
+      levels: [...new Set(room.map((c) => c.level))],
     };
   });
 }

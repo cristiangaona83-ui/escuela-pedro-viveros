@@ -2,13 +2,31 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Download, UserRound } from "lucide-react";
 import { PageHeader } from "@/components/public/PageHeader";
-import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES } from "@/config/course-resources";
+import { COURSE_SPACE_YEAR, RESOURCE_CATEGORIES, SUPPLY_LISTS, supplyListsFor, type SupplyList } from "@/config/course-resources";
 import { getCourseSpace } from "@/services/course-resources";
 
 export const metadata: Metadata = {
   title: `Cursos ${COURSE_SPACE_YEAR}: profesores jefes y listas de útiles`,
   description: `Profesor o profesora jefe de cada curso ${COURSE_SPACE_YEAR}, listas de útiles y avisos.`,
 };
+
+function SupplyListLink({ list, title, className }: { list: SupplyList; title: string; className?: string }) {
+  return (
+    <li className={className}>
+      <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{RESOURCE_CATEGORIES.utiles}</p>
+      <p className="text-sm font-medium text-slate-900">{title}</p>
+      <a
+        href={list.file}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+      >
+        <Download className="h-4 w-4 shrink-0" aria-hidden /> Ver o descargar (PDF)
+        <span className="sr-only"> lista de útiles {list.label}</span>
+      </a>
+    </li>
+  );
+}
 
 export default async function CursosAulaPage() {
   const space = await getCourseSpace();
@@ -23,11 +41,20 @@ export default async function CursosAulaPage() {
         </Link>
 
         {!space ? (
-          <p className="mt-6 text-slate-600">La información de los cursos {COURSE_SPACE_YEAR} se publicará próximamente.</p>
+          <>
+            <p className="mt-6 text-slate-600">La información de jefaturas de los cursos {COURSE_SPACE_YEAR} se publicará próximamente.</p>
+            <h2 className="mt-10 text-xl font-semibold text-slate-900">Listas de útiles</h2>
+            <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {SUPPLY_LISTS.map((list) => (
+                <SupplyListLink key={list.file} list={list} title={list.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" />
+              ))}
+            </ul>
+          </>
         ) : (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {space.courses.map((course) => {
               const items = space.resources.filter((r) => course.ids.includes(r.course_id) && r.published);
+              const supplies = supplyListsFor(course.levels);
               return (
                 <article key={course.id} className="flex flex-col rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                   <h2 className="text-lg font-semibold text-slate-900">{course.name}</h2>
@@ -40,7 +67,10 @@ export default async function CursosAulaPage() {
                   </p>
 
                   <ul className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                    {items.length === 0 && <li className="text-sm text-slate-400">Aún no hay material publicado.</li>}
+                    {supplies.map((list) => (
+                      <SupplyListLink key={list.file} list={list} title={`Lista de útiles ${list.label}`} />
+                    ))}
+                    {items.length === 0 && supplies.length === 0 && <li className="text-sm text-slate-400">Aún no hay material publicado.</li>}
                     {items.map((item) => (
                       <li key={item.id}>
                         <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{RESOURCE_CATEGORIES[item.category]}</p>
