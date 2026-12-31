@@ -39,7 +39,14 @@ export interface SupplyList {
 }
 
 export const SUPPLY_LISTS: SupplyList[] = [
+  { levels: ["Prekínder", "Kínder"], label: "Prekínder y Kínder", file: "/documents/utiles/lista-utiles-2027-prekinder-y-kinder.pdf" },
+  { levels: ["1° Básico"], label: "1° Básico", file: "/documents/utiles/lista-utiles-2027-1-basico.pdf" },
+  { levels: ["2° Básico"], label: "2° Básico", file: "/documents/utiles/lista-utiles-2027-2-basico.pdf" },
+  { levels: ["3° Básico"], label: "3° Básico", file: "/documents/utiles/lista-utiles-2027-3-basico.pdf" },
+  { levels: ["4° Básico"], label: "4° Básico", file: "/documents/utiles/lista-utiles-2027-4-basico.pdf" },
   { levels: ["5° Básico"], label: "5° Básico", file: "/documents/utiles/lista-utiles-2027-5-basico.pdf" },
+  { levels: ["7° Básico"], label: "7° Básico", file: "/documents/utiles/lista-utiles-2027-7-basico.pdf" },
+  { levels: ["8° Básico"], label: "8° Básico", file: "/documents/utiles/lista-utiles-2027-8-basico.pdf" },
 ];
 
 /** Listas de útiles que corresponden a una sala (sin repetir la de 7° y 8°). */
