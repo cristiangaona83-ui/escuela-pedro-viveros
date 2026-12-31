@@ -31,6 +31,23 @@ export interface CourseRoom {
   levels: string[];
 }
 
+/** Quienes acompañan a la jefatura en la sala (técnico o asistente de aula), por nivel. */
+export const COURSE_ASSISTANTS: Record<string, { name: string; role: string }> = {
+  "Prekínder": { name: "Fernanda Camilla Pereira", role: "Técnico en Educación Parvularia" },
+  "Kínder": { name: "Fernanda Camilla Pereira", role: "Técnico en Educación Parvularia" },
+  "1° Básico": { name: "María Patricia Ortiz", role: "Asistente de aula" },
+};
+
+/** Asistentes de una sala, sin repetir (el curso combinado comparte la misma persona). */
+export function assistantsFor(levels: string[]): { name: string; role: string }[] {
+  const seen = new Map<string, { name: string; role: string }>();
+  for (const level of levels) {
+    const a = COURSE_ASSISTANTS[level];
+    if (a && !seen.has(a.name)) seen.set(a.name, a);
+  }
+  return [...seen.values()];
+}
+
 /** Listas de útiles 2027 (PDF en public/documents/utiles). Se agrega una fila por cada lista que se publique. */
 export interface SupplyList {
   levels: string[];
