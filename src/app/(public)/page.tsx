@@ -56,7 +56,7 @@ export default async function HomePage() {
               <p className="mt-1 text-sm text-slate-600">
                 Revisa los materiales de cada curso y descárgalos en PDF.
                 {SUPPLY_LISTS.length > 0 && (
-                  <> Ya disponible: <span className="font-medium text-slate-900">{SUPPLY_LISTS.map((list) => list.label).join(", ")}</span>.</>
+                  <> {SUPPLY_LISTS.length > 1 ? "Ya disponibles" : "Ya disponible"}: <span className="font-medium text-slate-900">{SUPPLY_LISTS.map((list) => list.label).join(", ")}</span>.</>
                 )}
               </p>
             </div>
